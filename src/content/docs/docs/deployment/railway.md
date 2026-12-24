@@ -90,22 +90,25 @@ The Railway template automates service provisioning with pre-configured environm
 
 ### What Gets Deployed
 
-| Service | Image/Source | Purpose | Public Domain |
+The template deploys prebuilt images. It names the API `automem` and the bridge `mcp-automem`. The rest of this page uses the manual setup's names, `memory-service` and `mcp-sse-server`.
+
+| Service | Image | Purpose | Public Domain |
 |---|---|---|---|
-| `memory-service` | GitHub repo root | Flask API, background workers | Yes (required) |
-| `falkordb` | `falkordb/falkordb:latest` | Graph database with persistence | No (internal only) |
-| `mcp-sse-server` | GitHub repo `mcp-sse-server/` | MCP bridge for cloud AI platforms | Yes (if using ChatGPT/Claude.ai) |
+| `automem` | `ghcr.io/verygoodplugins/automem:stable` | Flask API, background workers | Yes (required) |
+| `falkordb` | `falkordb/falkordb:latest` | Graph database with persistence | Not needed (remove it if Railway created one) |
+| `qdrant` | `qdrant/qdrant` | Vector database with persistence, used unless you set `QDRANT_URL` | No (internal only) |
+| `mcp-automem` | `ghcr.io/verygoodplugins/mcp-automem:stable` | MCP bridge for cloud AI platforms | Yes (if using ChatGPT/Claude.ai) |
 
 ### Template Variables (Auto-Generated)
 
 The template uses Railway's shared variables feature to generate secrets once and reference them across services. After template deployment, add your API keys:
 
-1. Navigate to Railway Dashboard → `memory-service` → Variables
+1. Navigate to Railway Dashboard → `automem` → Variables
 2. Add required variables:
    - `OPENAI_API_KEY` — For embeddings and classification
    - `QDRANT_URL` — Qdrant Cloud endpoint (optional but recommended)
    - `QDRANT_API_KEY` — Qdrant authentication
-3. Redeploy `memory-service` to apply changes
+3. Redeploy `automem` to apply changes
 
 ## Manual Deployment
 
