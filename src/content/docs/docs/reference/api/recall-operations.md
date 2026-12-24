@@ -95,7 +95,7 @@ Context hints add an unweighted context bonus to the final score (see the formul
 | `expand_relations` | boolean | false | Follow graph edges from seed results |
 | `expand_entities` | boolean | false | Multi-hop reasoning via entity tags |
 | `relation_limit` | integer | 5 | Max relations per seed (from `RECALL_RELATION_LIMIT`) |
-| `expansion_limit` | integer | 25 | Total max expanded memories (from `RECALL_EXPANSION_LIMIT`) |
+| `expansion_limit` | integer | 25 | Max expanded memories, counted separately for relation and entity expansion (from `RECALL_EXPANSION_LIMIT`) |
 | `expand_min_importance` | float | 0.0 | Minimum importance threshold for expanded memories |
 | `expand_min_strength` | float | 0.0 | Minimum relation strength to traverse |
 | `expand_respect_tags` | boolean | false | Restrict graph expansion to memories within the active tag scope |

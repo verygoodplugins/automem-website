@@ -151,7 +151,7 @@ Entity expansion enables multi-hop graph traversal for complex queries:
 - `expand_relations: true` — Follow graph relationships from seed results
 - `expand_min_importance: 0.5` — Filter expanded results by importance threshold
 - `expand_min_strength: 0.3` — Only follow associations above strength threshold
-- `expansion_limit: 25` — Max expanded memories to consider. From v0.17.0 `limit` (default 5) caps the total returned, expanded memories included
+- `expansion_limit: 25` — Max expanded memories to consider, counted separately for relation and entity expansion. From v0.17.0 `limit` (default 5) caps the total returned, expanded memories included
 - `relation_limit: 5` — Max relationships to follow per seed result
 
 ```json

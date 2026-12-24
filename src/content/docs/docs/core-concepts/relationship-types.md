@@ -287,7 +287,7 @@ The enrichment worker creates `PRECEDED_BY` relationships to recent memories wit
 - **Trigger:** Every enriched memory
 - **Target:** Memories from the last 7 days
 - **Direction:** New memory → Older memory
-- **Properties:** `count` (`1`; versions before v0.17.0 added one on every update), `updated_at` (ISO timestamp)
+- **Properties:** `count` (`1` on edges created by v0.17.0 or later; older versions added one on every update, and those counts stay), `updated_at` (ISO timestamp)
 
 **Purpose:** Maintains conversation flow and temporal context for recall.
 

@@ -426,7 +426,7 @@ Relationships created via `/associate` are utilized during recall operations whe
 |-----------|---------|-------------|
 | `expand_relations` | `false` | Enable graph traversal from seed results |
 | `relation_limit` | `5` | Max edges to follow per seed memory |
-| `expansion_limit` | `25` | Max expanded memories to consider. From v0.17.0 `limit` (default 5) caps the total returned, expanded memories included |
+| `expansion_limit` | `25` | Max expanded memories to consider, counted separately for relation and entity expansion. From v0.17.0 `limit` (default 5) caps the total returned, expanded memories included |
 | `expand_min_strength` | `0.0` | Minimum edge strength to traverse |
 | `expand_min_importance` | `0.0` | Minimum importance of expanded memories |
 
