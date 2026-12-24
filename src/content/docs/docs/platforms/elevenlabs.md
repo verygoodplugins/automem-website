@@ -5,7 +5,7 @@ sidebar:
   order: 9
 ---
 
-ElevenLabs Agents connect to AutoMem through the same **remote MCP sidecar** used by other cloud platforms (ChatGPT, Claude.ai). ElevenLabs supports custom HTTP headers, so it can use the more secure header-based authentication. [Claude.ai (Web)](/docs/platforms/claude-web/) can use a header or a URL token too, while [ChatGPT](/docs/platforms/chatgpt/) is limited to URL-based tokens. The sidecar itself accepts a token from either place.
+ElevenLabs Agents connect to AutoMem through the same **remote MCP sidecar** used by other cloud platforms (ChatGPT, Claude.ai). ElevenLabs supports custom HTTP headers, so the token goes in an `Authorization` header and stays out of the URL. [Claude.ai (Web)](/docs/platforms/claude-web/) connects the same way. [ChatGPT](/docs/platforms/chatgpt/) has no header field and can't connect safely yet.
 
 :::note
 ElevenLabs has a **30-second idle timeout**. The sidecar's SSE transport sends heartbeats every 20 seconds to keep the connection alive. Streamable HTTP is also supported.
@@ -43,13 +43,14 @@ graph TB
 
 The sidecar is included in the AutoMem Railway one-click template. See [Claude.ai (Web)](/docs/platforms/claude-web/) for full deployment instructions.
 
-**Required environment variables:**
+**Sidecar environment variables:**
 
 | Variable | Purpose |
 |----------|---------|
 | `AUTOMEM_API_URL` | AutoMem service URL |
-| `AUTOMEM_API_TOKEN` | Default token for API authentication |
 | `PORT` | Listen port (default: `8080`) |
+
+Leave `AUTOMEM_API_TOKEN` off the sidecar. With it set, the sidecar serves requests that carry no token at all. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 
 **ElevenLabs-specific note:** The SSE transport heartbeat (every 20 seconds) is specifically designed to keep connections alive past ElevenLabs' 30-second idle timeout. Ensure the sidecar deployment does not have its own idle timeout shorter than 30 seconds.
 
@@ -59,9 +60,7 @@ The sidecar is included in the AutoMem Railway one-click template. See [Claude.a
 
 Configure the MCP server in your ElevenLabs Agent settings:
 
-### Option 1: Header-Based Authentication (Recommended)
-
-ElevenLabs supports custom HTTP headers, so you can use the more secure `Authorization` header:
+Send the token in the `Authorization` header:
 
 - **Server URL:** `https://your-mcp-bridge.up.railway.app/mcp/sse`
 - **Custom Header Name:** `Authorization`
@@ -73,20 +72,8 @@ Or using Streamable HTTP:
 - **Custom Header Name:** `Authorization`
 - **Custom Header Value:** `Bearer YOUR_AUTOMEM_TOKEN`
 
-### Option 2: URL-Based Authentication
-
-**SSE transport:**
-```
-https://your-mcp-bridge.up.railway.app/mcp/sse?api_token=YOUR_AUTOMEM_TOKEN
-```
-
-**Streamable HTTP:**
-```
-https://your-mcp-bridge.up.railway.app/mcp?api_token=YOUR_AUTOMEM_TOKEN
-```
-
-:::tip
-Use Option 1 (header-based) when possible. URL-based tokens appear in server logs, reverse proxy logs, and potentially in ElevenLabs' own analytics.
+:::caution
+Never put the token in the server URL. A URL with `?api_token=` in it ends up in server logs, reverse proxy logs, and potentially in ElevenLabs' own analytics. Older versions of this page offered that as an option. If your agent still uses it, see [If your connector URL still has a token in it](/docs/reference/authentication/#if-your-connector-url-still-has-a-token-in-it).
 :::
 
 ---
@@ -178,13 +165,16 @@ Test memory:
 2. Check TLS certificate is valid
 3. Ensure port 443 is reachable from ElevenLabs' servers
 
+Once `AUTOMEM_API_TOKEN` is off the sidecar, `upstream: unconfigured` and a `503` from `/ready` are the expected readings, not a fault.
+
 ### 401 Unauthorized
 
-1. For header auth: verify the header name is exactly `Authorization` and value is `Bearer YOUR_TOKEN`
-2. For URL auth: verify token is URL-encoded if it contains special characters
-3. Test the token against AutoMem directly, not through the sidecar: `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?query=test&limit=1"`. A `401` means AutoMem rejected the token; a `200` means the token was accepted. Do not use `/health` for this: neither the sidecar's `/health` nor AutoMem's own `/health` checks the token.
+1. Verify the header name is exactly `Authorization` and value is `Bearer YOUR_TOKEN`
+2. Test the token against AutoMem directly, not through the sidecar: `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?query=test&limit=1"`. A `401` means AutoMem rejected the token; a `200` means the token was accepted. Do not use `/health` for this: neither the sidecar's `/health` nor AutoMem's own `/health` checks the token.
 
 The sidecar itself returns `401` only when a request carries no token and `AUTOMEM_API_TOKEN` is not set on the sidecar. If `AUTOMEM_API_TOKEN` is set, a request with no token uses that default, and a token in the request is used in preference to it. A token that is present but wrong is forwarded to AutoMem. Connecting and listing tools still succeed, and a tool call that reads or writes memories fails with an MCP tool error (for example `AutoMem error: Unauthorized`) instead of an HTTP `401` from the sidecar. `check_database_health` can still succeed with a wrong token, because AutoMem's `/health` does not check it.
+
+That default is the reason to keep `AUTOMEM_API_TOKEN` off the sidecar. With it set, anyone who has the sidecar's URL gets in without a token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 
 ### Connection drops during agent conversation
 
@@ -203,5 +193,5 @@ Verify `AUTOMEM_API_URL` in sidecar environment variables points to the correct 
 ## Related Platforms
 
 Other cloud platforms using the same MCP sidecar:
-- [ChatGPT](/docs/platforms/chatgpt/) — URL auth only
-- [Claude.ai (Web)](/docs/platforms/claude-web/) — header or URL auth
+- [ChatGPT](/docs/platforms/chatgpt/): no header field, so it can't connect safely yet
+- [Claude.ai (Web)](/docs/platforms/claude-web/): header auth

@@ -35,20 +35,24 @@ function intro(page) {
   return rest.slice(0, rest.indexOf('\n\n'));
 }
 
-test('elevenlabs intro does not call header authentication unique to ElevenLabs', async () => {
+test('elevenlabs intro sends the token in a header and does not call that unique to ElevenLabs', async () => {
   const text = intro(await readElevenLabsPage());
 
   assert.doesNotMatch(text, /only cloud platform/iu);
-  assert.match(text, /ElevenLabs supports custom HTTP headers, so it can use the more secure header-based authentication/u);
   assert.match(
     text,
-    /\[Claude\.ai \(Web\)\]\(\/docs\/platforms\/claude-web\/\) can use a header or a URL token too/u,
+    /ElevenLabs supports custom HTTP headers, so the token goes in an `Authorization` header and stays out of the URL/u,
   );
   assert.match(
     text,
-    /\[ChatGPT\]\(\/docs\/platforms\/chatgpt\/\) is limited to URL-based tokens/u,
+    /\[Claude\.ai \(Web\)\]\(\/docs\/platforms\/claude-web\/\) connects the same way/u,
   );
-  assert.match(text, /The sidecar itself accepts a token from either place/u);
+  assert.match(
+    text,
+    /\[ChatGPT\]\(\/docs\/platforms\/chatgpt\/\) has no header field and can't connect safely yet/u,
+  );
+  // The intro used to present a URL token as a second way in.
+  assert.doesNotMatch(text, /URL token|URL-based tokens|accepts a token from either place/u);
 });
 
 test('elevenlabs intro links resolve to platform pages', async () => {

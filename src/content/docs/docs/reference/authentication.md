@@ -322,7 +322,52 @@ The client automatically injects the token as `Authorization: Bearer` header on 
 
 ### SSE Bridge (mcp-sse-server)
 
-For cloud-based AI platforms (ChatGPT, ElevenLabs), the SSE bridge requires `AUTOMEM_API_TOKEN` set in the Railway environment. The bridge validates incoming requests against this token and forwards them to the AutoMem API transparently.
+Cloud clients such as Claude.ai and ElevenLabs reach AutoMem through the MCP sidecar (`mcp-sse-server`). The client sends your AutoMem API token to the sidecar in a request header, and the sidecar forwards it to the AutoMem API as a `Bearer` token. Either header works:
+
+```text
+Authorization: Bearer YOUR_API_TOKEN
+X-API-Key: YOUR_API_TOKEN
+```
+
+The sidecar doesn't validate the token. It checks that one is present and leaves the verdict to AutoMem.
+
+**Never put the token in the URL.** The released sidecar (AutoMem 0.16.2 and 0.16.3) still reads a token from a query parameter, but a URL with a token in it ends up in server logs, proxy logs, browser history and screenshots. Older versions of these docs had you connect that way. A later release ignores URL tokens altogether: [automem #312](https://github.com/verygoodplugins/automem/pull/312) is merged and, as of 2026-12-24, not in a tagged release yet.
+
+[ChatGPT](/docs/platforms/chatgpt/) can't send a header, so it can't connect safely until the sidecar has OAuth sign-in.
+
+### Close an open sidecar
+
+On the released sidecar, `AUTOMEM_API_TOKEN` in the sidecar's own environment is a default token. A request that carries no token at all is served with it. **Anyone who finds the sidecar's URL can read and write your memories.** The Railway template sets the variable on the sidecar (a reference to the memory service's token), so a sidecar deployed from the template is in this state until you remove it.
+
+Check yours. This request carries no token:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://your-mcp-bridge.up.railway.app/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+`401` is the right answer. `200` means the sidecar is open. To close it:
+
+1. Look at the sidecar's health check path. If one is set, it has to be `/health`. Once the variable is gone, `/ready` answers `503` on the released sidecar, and Railway marks a deploy failed when its health check never returns a 2xx.
+2. Remove `AUTOMEM_API_TOKEN` from the sidecar service. Keep it on the memory service.
+3. Redeploy the sidecar and run the `curl` check again. You want `401`.
+
+The current Railway template names the sidecar service `mcp-automem` and the memory service `automem`. These docs call them `mcp-sse-server` and `memory-service`.
+
+Calls that carry a token keep working. The sidecar's `/health` now reports `upstream: unconfigured`, because the sidecar has no token of its own to probe AutoMem with. That reading is expected.
+
+### If your connector URL still has a token in it
+
+Older versions of these docs had you paste the token into the sidecar URL as `?api_token=...`. Stop using that URL, even if it still connects.
+
+1. Remove the connector from the client.
+2. Rotate `AUTOMEM_API_TOKEN` on the memory service. Moving the token to a header doesn't retire the old URL. The released sidecar still accepts it, and copies of it can sit in request logs. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot.
+3. Add the connector again with the plain `/mcp` URL and the new token in a header.
+4. Give every other client that uses the token the new value.
+
+A ChatGPT connector can't be moved to a header. Remove it and wait for OAuth.
 
 ---
 

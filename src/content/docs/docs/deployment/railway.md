@@ -99,6 +99,10 @@ The template deploys prebuilt images. It names the API `automem` and the bridge 
 | `qdrant` | `qdrant/qdrant` | Vector database with persistence, used unless you set `QDRANT_URL` | No (internal only) |
 | `mcp-automem` | `ghcr.io/verygoodplugins/mcp-automem:stable` | MCP bridge for cloud AI platforms | Yes (if using ChatGPT/Claude.ai) |
 
+:::danger[Remove AUTOMEM_API_TOKEN from the bridge after a template deploy]
+The template sets `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem` in the current template). With it set, the bridge serves requests that carry no token, so a bridge with a public domain is open to anyone who has its URL. Delete the variable from the bridge as soon as the deploy finishes and keep it on the memory service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+:::
+
 ### Template Variables (Auto-Generated)
 
 The template uses Railway's shared variables feature to generate secrets once and reference them across services. After template deployment, add your API keys:
@@ -195,7 +199,9 @@ Set the root directory on the service. Railway then detects the `Dockerfile` in 
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
-| `AUTOMEM_API_TOKEN` | Yes | None | Copy from `memory-service` |
+| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. With it set, the bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
+
+If you give the bridge a health check, use `/health`. `/ready` fails once the bridge has no token of its own, and Railway then marks the deploy failed.
 
 ## Networking Architecture
 
@@ -424,7 +430,7 @@ graph TB
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
-| `AUTOMEM_API_TOKEN` | Yes | None | Copy from `memory-service` |
+| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. With it set, the bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
 
 ## Troubleshooting
 
