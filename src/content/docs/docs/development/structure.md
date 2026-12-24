@@ -163,13 +163,15 @@ Self-contained consolidation engine with no Flask dependencies. Designed for bot
 `consolidation.py` is deliberately Flask-independent. It can be imported and used in CLI scripts or schedulers without Flask overhead. The `GraphLike` and `VectorStoreProtocol` protocols enable testing with in-memory mocks.
 :::
 
-#### `mcp-sse-server/` — Node.js SSE Bridge
+<span id="mcp-sse-server--nodejs-sse-bridge"></span>
 
-Translates Model Context Protocol (MCP) tool calls into AutoMem REST API requests. Enables ChatGPT, ElevenLabs, and other SSE-compatible AI platforms to access AutoMem.
+#### `mcp-sse-server/` — MCP Bridge
+
+Translates Model Context Protocol (MCP) tool calls into AutoMem REST API requests. Enables ChatGPT, ElevenLabs, and other AI platforms that use remote MCP to access AutoMem.
 
 - **Port**: 8080 (configurable via `PORT` environment variable)
 - **Connects to Flask API** at `AUTOMEM_URL` (default: `http://localhost:8001`)
-- **Key files**: `server.js` (SSE endpoint handlers, JSON-RPC to REST translation), `package.json`
+- **Key files**: `server.js` (Streamable HTTP and SSE endpoint handlers, JSON-RPC to REST translation), `package.json`
 
 ### Operational Scripts
 

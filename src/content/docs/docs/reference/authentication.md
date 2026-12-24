@@ -321,9 +321,11 @@ Desktop tools like Claude Desktop and Cursor IDE use the NPM package, which requ
 
 The client automatically injects the token as `Authorization: Bearer` header on all requests.
 
-### SSE Bridge (mcp-sse-server)
+<span id="sse-bridge-mcp-sse-server"></span>
 
-Cloud clients such as Claude.ai and ElevenLabs reach AutoMem through the MCP sidecar (`mcp-sse-server`). The client sends your AutoMem API token to the sidecar in a request header, and the sidecar forwards it to the AutoMem API as a `Bearer` token. Either header works:
+### MCP Bridge
+
+Cloud clients such as Claude.ai and ElevenLabs reach AutoMem through the MCP bridge, a sidecar service. The client sends your AutoMem API token to the sidecar in a request header, and the sidecar forwards it to the AutoMem API as a `Bearer` token. Either header works:
 
 ```text
 Authorization: Bearer YOUR_API_TOKEN
@@ -359,7 +361,7 @@ To close an open sidecar, update it to v0.17.0 or later. If you can't update it 
 2. Remove `AUTOMEM_API_TOKEN` from the sidecar service. Keep it on the memory service.
 3. Redeploy the sidecar and run the `curl` check again. You want `401`.
 
-The current Railway template names the sidecar service `mcp-automem` and the memory service `automem`. These docs call them `mcp-sse-server` and `memory-service`.
+The current Railway template names the sidecar service `mcp-automem` and the memory service `automem`. These docs use the same name for the sidecar and call the memory service `memory-service`.
 
 Calls that carry a token keep working. An older sidecar's `/health` now reports `upstream: unconfigured`, because the sidecar has no token of its own to probe AutoMem with. That reading is expected. From v0.17.0, `/health` returns only `{"status": "ok"}` or `{"status": "degraded"}`, so an `upstream` field in the reply also tells you the sidecar is older.
 

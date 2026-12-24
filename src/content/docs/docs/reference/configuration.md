@@ -69,7 +69,7 @@ graph TB
     end
 
     subgraph railway["Railway Internal Network (IPv6)"]
-        subgraph mcp["mcp-sse-server"]
+        subgraph mcp["MCP bridge"]
             MCPServer["Node.js Server<br/>Binds to ::<br/>PORT from env"]
         end
 

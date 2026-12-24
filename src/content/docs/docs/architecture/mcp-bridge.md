@@ -18,7 +18,7 @@ Key GitHub sources:
 
 The MCP Bridge connects AI platforms to AutoMem's memory service. It exists in two forms that serve different integration scenarios:
 
-1. **mcp-sse-server** (in the `automem` repo) — A Node.js/Express service that exposes AutoMem's HTTP API as an MCP server over Streamable HTTP or SSE transports, enabling **cloud-hosted AI platforms** (ChatGPT, Claude.ai, ElevenLabs) to access memory over the network.
+1. **Remote MCP bridge** (`mcp-sse-server/` in the `automem` repo) — A Node.js/Express service that exposes AutoMem's HTTP API as an MCP server over Streamable HTTP or SSE transports, enabling **cloud-hosted AI platforms** (ChatGPT, Claude.ai, ElevenLabs) to access memory over the network.
 
 2. **mcp-automem** (separate npm package) — A TypeScript package that runs as a **local stdio MCP server**, spawned directly by AI platforms on the developer's machine (Claude Desktop, Cursor, Claude Code, OpenAI Codex).
 
@@ -38,7 +38,7 @@ graph TB
         LocalAI["Claude Desktop<br/>Cursor IDE / Claude Code<br/>OpenAI Codex"]
     end
 
-    subgraph "MCP Bridge (mcp-sse-server)"
+    subgraph "Remote MCP bridge"
         Express["Express App<br/>:8080"]
         AutoMemClientSSE["AutoMemClient<br/>(HTTP)"]
         Sessions["Legacy SSE Session Map"]
@@ -62,7 +62,9 @@ graph TB
     AutoMemClientLocal -->|"HTTP REST"| Flask
 ```
 
-### mcp-sse-server Key Components
+<span id="mcp-sse-server-key-components"></span>
+
+### Remote Bridge Key Components
 
 | Component | File Location | Purpose |
 |---|---|---|
@@ -176,9 +178,11 @@ graph LR
 
 ---
 
-## mcp-sse-server: Transport Protocols
+<span id="mcp-sse-server-transport-protocols"></span>
 
-The mcp-sse-server bridge supports two MCP transport protocols with different characteristics and lifecycle models.
+## Remote Bridge: Transport Protocols
+
+The remote bridge supports two MCP transport protocols with different characteristics and lifecycle models.
 
 ### Streamable HTTP Transport (2025-03-26)
 
@@ -292,7 +296,7 @@ sequenceDiagram
     end
 ```
 
-**Key AutoMemClient Methods (mcp-sse-server):**
+**Key AutoMemClient Methods (remote bridge):**
 
 | Method | HTTP Method | Endpoint Pattern | Request Body |
 |---|---|---|---|
@@ -348,7 +352,7 @@ graph TB
     AutoMemAPI -->|"Invalid token"| ApiReject["401, returned to the client<br/>as an MCP tool error"]
 ```
 
-**Token Extraction Priority (mcp-sse-server):**
+**Token Extraction Priority (remote bridge):**
 
 1. `Authorization: Bearer` header (preferred)
 2. `X-API-Key` or `X-API-Token` header
@@ -473,9 +477,11 @@ Bridges older than v0.17.0 return the API's own response for `json`, and don't s
 
 ---
 
-## Session Management (mcp-sse-server)
+<span id="session-management-mcp-sse-server"></span>
 
-The mcp-sse-server bridge maintains stateful sessions for the legacy SSE transport only. The Streamable HTTP endpoint is request-scoped at AutoMem v0.17.0: it ignores incoming session IDs and creates a fresh MCP server/transport per request.
+## Session Management (remote bridge)
+
+The remote bridge maintains stateful sessions for the legacy SSE transport only. The Streamable HTTP endpoint is request-scoped at AutoMem v0.17.0: it ignores incoming session IDs and creates a fresh MCP server/transport per request.
 
 ### Session State Structure
 
@@ -531,7 +537,9 @@ Browser-based clients send an `Origin` header. By default the bridge accepts an 
 
 ---
 
-## Deployment Integration (mcp-sse-server)
+<span id="deployment-integration-mcp-sse-server"></span>
+
+## Deployment Integration (remote bridge)
 
 ### Railway Configuration
 
@@ -592,12 +600,12 @@ The AutoMem API listens on `PORT` and falls back to `8001` only when it is unset
 
 | Component | CPU | Memory | Monthly Cost |
 |---|---|---|---|
-| mcp-sse-server | 0.25 vCPU | 256 MB | ~$2-3 |
+| Remote MCP bridge | 0.25 vCPU | 256 MB | ~$2-3 |
 | memory-service | 0.5 vCPU | 512 MB | ~$5 |
 | FalkorDB | 1 vCPU | 1 GB | ~$10 |
 
 :::tip
-If only using Cursor or Claude Desktop (local MCP clients via mcp-automem package), you can delete the mcp-sse-server service to save $2-3/month. The mcp-sse-server is only needed for cloud-hosted AI platforms.
+If only using Cursor or Claude Desktop (local MCP clients via mcp-automem package), you can delete the bridge service to save $2-3/month. It is only needed for cloud-hosted AI platforms.
 :::
 
 ---
@@ -616,7 +624,7 @@ If only using Cursor or Claude Desktop (local MCP clients via mcp-automem packag
 
 **Token Rotation:**
 - Update `AUTOMEM_API_TOKEN` on memory-service, then update the header value in every cloud client. OAuth clients have to sign in again within the hour
-- mcp-sse-server shouldn't hold a copy of the token (see the warning under Authentication), so there is nothing to rotate on it
+- The bridge service shouldn't hold a copy of the token (see the warning under Authentication), so there is nothing to rotate on it
 
 ---
 
@@ -625,7 +633,7 @@ If only using Cursor or Claude Desktop (local MCP clients via mcp-automem packag
 | Scenario | Recommended Approach |
 |---|---|
 | Claude Desktop, Cursor, Claude Code, Codex | `mcp-automem` npm package (local stdio) |
-| ChatGPT, Claude.ai, ElevenLabs, any cloud AI | `mcp-sse-server` (Railway deployment) |
+| ChatGPT, Claude.ai, ElevenLabs, any cloud AI | Remote MCP bridge (Railway deployment) |
 | Self-hosted local AI with network access | Either approach depending on platform support |
 
 For platform-specific integration guides, see [Platform Integrations](/docs/platforms/claude-desktop/).

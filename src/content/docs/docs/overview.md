@@ -43,7 +43,7 @@ graph TB
         direction TB
 
         subgraph bridge["MCP Bridge Layer"]
-            MCPBridge["mcp-sse-server<br/>Node.js :8080<br/>Protocol Translation"]
+            MCPBridge["MCP bridge<br/>Node.js :8080<br/>Protocol Translation"]
         end
 
         subgraph app_layer["Application Layer"]
@@ -86,7 +86,7 @@ graph TB
 
 ### MCP Bridge Position
 
-The mcp-automem package implements a **bridge pattern** between AI platforms and the AutoMem service. Standard MCP platforms (Claude Desktop, Cursor, Claude Code, Codex, GitHub Copilot, Antigravity, Grok) connect via stdio transport. Cloud platforms (ChatGPT, Claude.ai, ElevenLabs) connect via HTTP/SSE sidecar. Direct API clients such as OpenClaw plugin mode can bypass the bridge entirely.
+The mcp-automem package implements a **bridge pattern** between AI platforms and the AutoMem service. Standard MCP platforms (Claude Desktop, Cursor, Claude Code, Codex, GitHub Copilot, Antigravity, Grok) connect via stdio transport. Cloud platforms (ChatGPT, Claude.ai, ElevenLabs) connect through the MCP bridge over HTTP. Direct API clients such as OpenClaw plugin mode can bypass the bridge entirely.
 
 ```mermaid
 graph TB
@@ -483,7 +483,7 @@ Platforms connect via MCP protocol using stdio transport:
 
 ### Remote MCP (Cloud Platforms)
 
-Cloud platforms connect via HTTP/SSE sidecar:
+Cloud platforms connect through the MCP bridge over HTTP:
 
 - **[ChatGPT](/docs/platforms/chatgpt/)** (Developer Mode)
 - **[Claude.ai & Mobile](/docs/platforms/claude-web/)** (web + iOS/Android)

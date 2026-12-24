@@ -11,7 +11,7 @@ For the fastest hosted setup with generated MCP config, see [InstaPods Deploymen
 
 ## Overview
 
-Railway deployment provisions three services: the AutoMem Flask API (`memory-service`), FalkorDB graph database (`falkordb`), and optionally the MCP bridge for cloud AI platforms (`mcp-sse-server`). Railway handles container orchestration, internal networking via IPv6, persistent volumes, and health checks.
+Railway deployment provisions three services: the AutoMem Flask API (`memory-service`), FalkorDB graph database (`falkordb`), and optionally the MCP bridge for cloud AI platforms (`mcp-automem`). Railway handles container orchestration, internal networking via IPv6, persistent volumes, and health checks.
 
 ### Production Deployment Architecture
 
@@ -36,8 +36,8 @@ graph TB
                 Workers["Background Workers<br/>enrichment_worker<br/>embedding_worker<br/>consolidation_worker<br/>sync_worker"]
             end
 
-            subgraph mcp["mcp-sse-server"]
-                MCPBridge["server.js<br/>Express + SSE<br/>PORT=8080"]
+            subgraph mcp["mcp-automem"]
+                MCPBridge["server.js<br/>Express<br/>PORT=8080"]
             end
 
             subgraph db["falkordb"]
@@ -90,7 +90,7 @@ The Railway template automates service provisioning with pre-configured environm
 
 ### What Gets Deployed
 
-The template deploys prebuilt images. It names the API `automem` and the bridge `mcp-automem`. The rest of this page uses the manual setup's names, `memory-service` and `mcp-sse-server`.
+The template deploys prebuilt images. It names the API `automem` and the bridge `mcp-automem`. The rest of this page calls the API `memory-service`, as in the manual setup.
 
 | Service | Image | Purpose | Public Domain |
 |---|---|---|---|
@@ -188,7 +188,7 @@ Set `AUTOMEM_API_TOKEN` before you turn the health check on. From v0.17.0 the AP
 
 ### Step 3: MCP Bridge (Optional)
 
-The `mcp-sse-server` service is only needed for cloud AI platforms (ChatGPT, Claude.ai, ElevenLabs). Skip this if you only use Cursor, Claude Desktop, or direct API access.
+The MCP bridge is only needed for cloud AI platforms (ChatGPT, Claude.ai, ElevenLabs). Skip this if you only use Cursor, Claude Desktop, or direct API access. Name the service `mcp-automem`, as the template does. Its code is in the `mcp-sse-server/` folder. A bridge you already run under another name keeps working.
 
 **Build Configuration**
 
@@ -436,7 +436,9 @@ graph TB
 | `FALKOR_PASSWORD` | Yes | None | Database authentication |
 | `REDIS_ARGS` | Recommended | None | Persistence config: `--save 60 1 --appendonly yes --appendfsync everysec` |
 
-### mcp-sse-server Variables
+<span id="mcp-sse-server-variables"></span>
+
+### mcp-automem Variables
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -563,13 +565,13 @@ Railway uses usage-based pricing with resource limits.
 |---|---|---|---|---|
 | `memory-service` | 512MB | 0.5 | - | ~$5 |
 | `falkordb` | 1GB | 1.0 | 2GB volume | ~$10 |
-| `mcp-sse-server` | 256MB | 0.25 | - | ~$2-3 |
+| `mcp-automem` | 256MB | 0.25 | - | ~$2-3 |
 
 **Total Estimated Cost**: $17-18/month (Railway Pro plan required: $20/month base)
 
 **Cost-Saving Options**
 
-1. **Remove `mcp-sse-server`** if only using Cursor/Claude Desktop
+1. **Remove `mcp-automem`** if only using Cursor/Claude Desktop
    - Saves ~$2-3/month
    - No impact on core API functionality
    - Delete service from Railway Dashboard
@@ -592,7 +594,7 @@ Railway uses usage-based pricing with resource limits.
    - Update `AUTOMEM_API_TOKEN` and `ADMIN_API_TOKEN` via Railway Dashboard
    - Redeploy affected services
 4. **Disable Public Domains on FalkorDB**
-   - Only `memory-service` and `mcp-sse-server` need public access
+   - Only `memory-service` and `mcp-automem` need public access
    - FalkorDB should only be accessible via internal network or TCP Proxy
 5. **Service Naming Stability**
    - Internal DNS is based on service name (`<name>.railway.internal`)

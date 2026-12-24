@@ -55,7 +55,7 @@ graph TB
         direction TB
 
         subgraph bridge["MCP Bridge Layer"]
-            MCPBridge["mcp-sse-server<br/>Node.js :8080<br/>Protocol Translation"]
+            MCPBridge["MCP bridge<br/>Node.js :8080<br/>Protocol Translation"]
         end
 
         subgraph app_layer["Application Layer"]
