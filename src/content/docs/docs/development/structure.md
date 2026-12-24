@@ -178,9 +178,11 @@ Production-ready Python scripts for data protection and disaster recovery.
 | Script | Purpose | Dependencies |
 |---|---|---|
 | `backup_automem.py` | Export FalkorDB + Qdrant to S3/local | `boto3`, `falkordb`, `qdrant-client` |
-| `recover_from_qdrant.py` | Rebuild FalkorDB graph from Qdrant payloads | `falkordb`, `qdrant-client` |
+| `recover_from_qdrant.py` | Insert memories missing from FalkorDB, using Qdrant payloads (no relationships) | `falkordb`, `qdrant-client` |
 | `restore_from_backup.py` | Restore from compressed JSON backups | `falkordb`, `qdrant-client` |
 | `health_monitor.py` | Detect count drift between databases | `requests`, optional webhook client |
+| `backfill_original_search.py` | Add older memories to the [original-text search](/docs/reference/api/recall-operations/#original-text-search) index | `falkordb` |
+| `backfill_content_hash.py` | Optional: add the `content_hash` that enrichment checks to older Qdrant points | `qdrant-client` |
 
 All scripts connect directly to FalkorDB and Qdrant, bypassing the Flask API. They read the same environment variables as `app.py`. The `backup_automem.py` script runs every 6 hours via a GitHub Actions workflow.
 

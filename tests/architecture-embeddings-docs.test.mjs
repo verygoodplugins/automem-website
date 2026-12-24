@@ -43,16 +43,16 @@ test('dimension validation describes adopt-by-default reconciliation at startup'
   assert.doesNotMatch(page, /Mismatches raise `ValueError`/);
 });
 
-test('strict mode raises VectorDimensionMismatchError but the startup path swallows it', async () => {
+// v0.17.0 re-raises it: automem/stores/runtime_clients.py#L193-L197, runtime_wiring.py exits 1.
+test('strict mode raises VectorDimensionMismatchError and the default server exits', async () => {
   const validation = validationSection(await readPage());
 
   assert.match(validation, /`VECTOR_SIZE_AUTODETECT=false`/);
   assert.match(validation, /raise `VectorDimensionMismatchError` \(a `RuntimeError`, not a `ValueError`\)/);
   assert.match(validation, /`ensure_qdrant_collection\(\)`/);
-  assert.match(validation, /generic exception handler/);
-  assert.match(validation, /sets the Qdrant client to `None`/);
-  assert.match(validation, /startup continues without a Qdrant client instead of exiting/);
-  assert.doesNotMatch(validation, /fails startup with `VectorDimensionMismatchError`/);
+  assert.match(validation, /From v0\.17\.0 [^\n]+ passes that error on, and `python app\.py` exits/);
+  assert.match(validation, /Under a WSGI server the error appears on the first request that uses Qdrant/);
+  assert.match(validation, /Older versions log it and continue without a Qdrant client/);
 });
 
 test('validate_vector_dimensions is documented as an uncalled legacy wrapper', async () => {

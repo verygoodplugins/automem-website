@@ -254,7 +254,10 @@ test('score_components documents the conditional temporal and entity_expansion k
   const bullet = page.match(/^- `score_components`: .*$/m);
 
   assert.ok(bullet, 'expected a score_components result-field bullet');
-  assert.match(bullet[0], /Two keys appear only conditionally:/);
+  assert.match(bullet[0], /Other keys appear only conditionally:/);
+  // v0.17.0: _original_text_search sets original_text; replacements inherit inherited_* (api/recall.py).
+  assert.match(bullet[0], /`original_text` on a match from the \[original-text search\]\(#original-text-search\)/);
+  assert.match(bullet[0], /`inherited_\*` on a `state_replacement` result/);
   assert.match(
     bullet[0],
     /`temporal` \(the result's recency relative to the other candidates, 0\.0 to 1\.0\) when the \[recency re-rank\]\(#relative-recency-bias\) changes scores/,

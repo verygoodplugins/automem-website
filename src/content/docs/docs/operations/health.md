@@ -55,14 +55,14 @@ graph TB
 
     DriftCheck -->|"Warning"| Webhooks
     DriftCheck -->|"Critical > 50%"| Webhooks
-    DriftCheck -->|"Critical + Auto-Recover"| AutoRecovery
+    DriftCheck -->|"Critical + Auto-Recover,<br/>FalkorDB has fewer"| AutoRecovery
 
     HealthMonitor -->|"Metrics"| Dashboard
 
     UptimeRobot -->|"HTTP Checks"| HealthEndpoint
     Grafana -->|"Metrics Aggregation"| HealthEndpoint
 
-    AutoRecovery -->|"Rebuild Graph"| FalkorDB
+    AutoRecovery -->|"Insert missing memories"| FalkorDB
     AutoRecovery -->|"Source Data"| Qdrant
 ```
 
@@ -90,6 +90,7 @@ The health endpoint provides real-time service status, database connectivity che
   "memory_count": 884,
   "vector_count": 884,
   "sync_status": "synced",
+  "original_text_index": "ready",
   "vector_dimensions": {
     "configured": 1024,
     "effective": 1024,
@@ -105,6 +106,17 @@ The health endpoint provides real-time service status, database connectivity che
     "inflight": 0,
     "processed": 1247,
     "failed": 0
+  },
+  "embedding": {
+    "successes": 1251,
+    "failures": 2,
+    "retries": 2,
+    "exhausted": 0,
+    "skipped": 0,
+    "last_error": null,
+    "queue_depth": 0,
+    "pending": 0,
+    "inflight": 0
   }
 }
 ```
@@ -119,8 +131,10 @@ The health endpoint provides real-time service status, database connectivity che
 | `memory_count` | integer\|null | Total memories in FalkorDB (null if query fails) |
 | `vector_count` | integer\|null | Total points in Qdrant collection (null if unavailable) |
 | `sync_status` | string | FalkorDB/Qdrant count comparison: `"synced"`, `"drift_detected"`, `"orphaned_vectors"`, or `"unknown"` |
+| `original_text_index` | string | State of the original-text search index: `"ready"`, `"building"`, `"failed"`, `"unavailable"`, or `"unknown"` (from v0.17.0) |
 | `vector_dimensions` | object | Configured, effective, and Qdrant collection vector dimensions (see below) |
 | `enrichment` | object | Enrichment queue metrics (see below) |
+| `embedding` | object | Embedding worker counters and queue sizes, from v0.17.0. See the [Health API](/docs/reference/api/health/#embedding-object-fields) |
 | `graph` | string | FalkorDB graph name (`FALKORDB_GRAPH` env variable) |
 | `timestamp` | string | ISO 8601 timestamp of health check |
 
@@ -156,6 +170,7 @@ The `enrichment` object provides visibility into the background enrichment pipel
 | `falkordb` | `connected`, `disconnected` | FalkorDB connection state |
 | `qdrant` | `connected`, `disconnected` | Qdrant connection state (optional service) |
 | `sync_status` | `synced`, `drift_detected`, `orphaned_vectors`, `unknown` | Count comparison between FalkorDB memories and Qdrant vectors |
+| `original_text_index` | `ready`, `building`, `failed`, `unavailable`, `unknown` | `failed` and `unavailable` make `status` `degraded` |
 | `enrichment.status` | `running`, `stopped` | Background enrichment worker state |
 
 #### Health Check Flow
@@ -193,7 +208,7 @@ sequenceDiagram
 
     API->>API: Check enrichment queue<br/>ServiceState.enrichment_queue
 
-    API-->>Client: 200 OK<br/>{status, falkordb, qdrant,<br/>memory_count, sync_status,<br/>vector_dimensions, enrichment}
+    API-->>Client: 200 OK<br/>{status, falkordb, qdrant,<br/>memory_count, sync_status,<br/>vector_dimensions, enrichment, embedding}
 ```
 
 #### Example Requests
@@ -216,6 +231,7 @@ AutoMem continues operating even when components are unavailable:
 - **Qdrant unavailable**: `status` becomes `"degraded"`, `qdrant` shows `"disconnected"`, vector fields are `null`/`unknown`
 - **FalkorDB unavailable**: `status` becomes `"degraded"`, `falkordb` shows `"disconnected"`
 - **Count drift**: `sync_status` becomes `"drift_detected"` or `"orphaned_vectors"`; missing vectors degrade the overall status
+- **Original-text index failed**: `status` becomes `"degraded"`. Recall keeps working without that search channel
 - **Enrichment worker stopped**: Service remains healthy but enrichment pipeline stops processing
 
 #### Health Check Response Codes
@@ -223,6 +239,7 @@ AutoMem continues operating even when components are unavailable:
 | Status Code | Meaning | Action |
 |---|---|---|
 | `200` | Health handler returned a JSON body | Inspect the body `status`, database fields, `sync_status`, and `vector_dimensions` |
+| `503` | `AUTOMEM_API_TOKEN` isn't set on the server (from v0.17.0) | Set the token and restart. See [Authentication](/docs/reference/authentication/#503-api-token-not-configured) |
 | `500` | Health handler failed before returning JSON | Investigate application logs and service startup state |
 
 #### Integration with Railway
@@ -381,10 +398,10 @@ sequenceDiagram
         HM->>WH: POST critical alert
         Note over WH: "Critical: 52% drift detected"
 
-        alt Auto-Recover Enabled
+        alt Auto-Recover Enabled and FalkorDB has fewer
             HM->>REC: Execute recovery script
             REC->>QD: Read all vectors + payloads
-            REC->>FK: Rebuild graph structure
+            REC->>FK: Insert missing memories
             REC-->>HM: Recovery complete
             HM->>WH: POST success notification
         else Manual Mode
@@ -456,7 +473,7 @@ graph LR
 |---|---|---|---|
 | **Normal** | < 5% | None | Acceptable in-flight writes |
 | **Warning** | 5-50% | Alert webhook | Possible failed writes to one store |
-| **Critical** | > 50% | Alert webhook + Optional auto-recovery | Data loss event likely |
+| **Critical** | > 50% | Alert webhook + Optional auto-recovery when FalkorDB has fewer memories | Data loss event likely |
 
 **Common Causes of Drift:**
 
@@ -481,7 +498,8 @@ flowchart TD
     Check -->|"> 50%"| Critical["Critical<br/>--critical-threshold<br/>Data loss event<br/>Trigger recovery"]
 
     Alert --> Manual["Manual review:<br/>Check logs<br/>Verify writes"]
-    Critical --> Auto["Auto-recovery (if enabled):<br/>recover_from_qdrant.py"]
+    Critical -->|"FalkorDB has fewer"| Auto["Auto-recovery (if enabled):<br/>recover_from_qdrant.py"]
+    Critical -->|"Qdrant has fewer"| Repair["Alert only:<br/>POST /admin/sync"]
 ```
 
 ## Deployment Options
@@ -587,13 +605,10 @@ Implement your own webhook receiver to handle health alerts by accepting POST re
 
 ### Recovery Mechanism
 
-When critical drift is detected (> 50% by default), AutoMem can automatically rebuild the FalkorDB graph from Qdrant vectors.
+When drift is critical (> 50% by default) and FalkorDB has fewer memories than Qdrant, the monitor can insert the missing memories from Qdrant. It never repairs a Qdrant that has fewer: it sends a critical alert, and you call [`POST /admin/sync`](/docs/reference/api/admin/).
 
 :::caution[Warning]
-Auto-recovery will automatically rebuild your FalkorDB graph when critical drift is detected. Only enable this if:
-1. Qdrant is your source of truth
-2. You trust the automated recovery process
-3. You have tested recovery in a non-production environment
+Auto-recovery restores memories, not the relationships between them. It can also bring back a deleted memory [whose point stayed in Qdrant](/docs/operations/backup/#method-1-qdrant-based-recovery). If you have a FalkorDB backup, [restore that instead](/docs/operations/backup/#method-2-backup-file-restoration) with `restore_from_backup.py --falkordb-only`. Before v0.17.0 the recovery script cleared the graph first and also ran when Qdrant had fewer, so don't turn auto-recovery on with an older version.
 :::
 
 ### Enabling Auto-Recovery
@@ -608,11 +623,10 @@ python scripts/health_monitor.py --auto-recover
 
 The recovery script performs these steps:
 
-1. **Read all vectors from Qdrant** — Retrieves payloads containing memory data
-2. **Clear FalkorDB graph** — Removes corrupted/incomplete data
-3. **Rebuild memory nodes** — Creates Memory nodes with all properties
-4. **Restore relationships** — Rebuilds graph relationships from metadata
-5. **Verify counts** — Confirms successful recovery
+1. **Read every payload from Qdrant.** Nothing is written yet
+2. **Check every payload.** If one is invalid or the collection is empty, it stops and leaves the graph unchanged
+3. **Insert the missing memories.** Memories already in the graph stay as they are
+4. **Print the result.** `Confirmed: N; failed: M`, with a nonzero exit code if any failed
 
 For detailed recovery procedures, see [Backup & Recovery](/docs/operations/backup/).
 
@@ -628,7 +642,7 @@ For detailed recovery procedures, see [Backup & Recovery](/docs/operations/backu
 | `--drift-threshold` | `5` | Warning threshold (percentage) |
 | `--critical-threshold` | `50` | Critical threshold for recovery (percentage) |
 
-The script copies `--drift-threshold` and `--critical-threshold` into the `HEALTH_MONITOR_DRIFT_THRESHOLD` and `HEALTH_MONITOR_CRITICAL_THRESHOLD` environment variables before it creates the monitor. Because the flags default to 5 and 50, a value set only in the environment is overwritten. Set the thresholds with the flags.
+From v0.17.0 a threshold flag wins over its environment variable (`HEALTH_MONITOR_DRIFT_THRESHOLD`, `HEALTH_MONITOR_CRITICAL_THRESHOLD`), which wins over the default. Older versions ignore the two variables, so set the thresholds with the flags there.
 
 ## Monitoring Best Practices
 
@@ -690,17 +704,19 @@ Qdrant: 778 vectors
 
 1. **< 5% drift**: Normal — in-flight writes during check
 2. **5-50% drift**: Possible failed writes — check logs for errors
-3. **> 50% drift**: Run recovery script manually:
+3. **> 50% drift, FalkorDB has fewer**: Restore a FalkorDB backup if you have one. Otherwise run the recovery script:
    ```bash
    python scripts/recover_from_qdrant.py
    ```
+4. **Qdrant has fewer**: Call `POST /admin/sync` to create the missing vectors. It answers when it has finished, so allow a long client timeout and check `failed` in the response
 
 ### Problem: Health Endpoint Reports Degraded
 
 **Causes:**
 - FalkorDB connection failed
 - Qdrant connection failed (if configured)
-- FalkorDB and Qdrant counts drifted
+- Qdrant has fewer memories than FalkorDB
+- `original_text_index` is `failed` or `unavailable` (from v0.17.0)
 - Service still starting up
 
 **Solutions:**
@@ -718,6 +734,7 @@ Qdrant: 778 vectors
 
 **Solutions:**
 - Start the monitor with `--auto-recover`
+- Check which side has fewer memories. From v0.17.0 the monitor recovers only when FalkorDB does
 - Check that `scripts/recover_from_qdrant.py` is accessible
 - Review health monitor logs for permission errors
 
@@ -729,4 +746,4 @@ None of the three monitoring endpoints logs a structured event on a successful r
 - `/analyze`: logs only a failure, as an error message
 - `/startup-recall`: logs only a failure, as an error message
 
-Structured `extra={}` events such as `recall_complete` (`GET /recall`) and `memory_stored` (`POST /memory`) do carry machine-parseable fields. The stock log format prints only the message, so those fields appear only if you add a custom or JSON formatter. See [Performance Tuning](/docs/operations/performance/) for the logging fields and how to parse them.
+Structured `extra={}` events such as `recall_complete` (`GET /recall`) and `memory_stored` (`POST /memory`) do carry machine-parseable fields. From v0.17.0 the server prints them as JSON at the end of the log line. Older versions print only the message. See [Performance Tuning](/docs/operations/performance/) for the logging fields and how to parse them.

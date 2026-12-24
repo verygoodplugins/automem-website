@@ -7,6 +7,52 @@ All notable releases for **AutoMem** (the memory server) and **MCP AutoMem** (th
 
 ---
 
+## December 2026
+
+### 0.17.0 · OAuth Sign-In & Original-Text Search
+**2026-12-24**
+
+The MCP bridge adds OAuth sign-in for remote clients, with an approval page and read-only access, and it ignores tokens in URLs on every endpoint. Text queries also search the full text of memories the server summarized, and a script adds older memories to that index. Recall counts expanded memories toward `limit`, hides the content of related memories that are out of date (and, with `expand_respect_tags`, of those outside the tag filter), and returns `503` when FalkorDB fails while recall looks for newer versions of a memory. Failed enrichment jobs and embeddings are retried, and editing a memory's content enriches it again. `recover_from_qdrant.py` adds missing memories without clearing the graph. Voyage recall queries use `input_type=query` by default. The API returns `503` until `AUTOMEM_API_TOKEN` is set. The Docker Compose file pins FalkorDB to `v4.20.7`. Read the [upgrade notes](/docs/whats-new/#upgrade-notes) before you update.
+
+---
+
+## November 2026
+
+### MCP 0.18.0 to 0.19.3 · Cursor Plugin & Setup Fixes
+**2026-11-05 to 2026-11-08**
+
+Cursor can be set up as a plugin or with files (`--cursor-mode`). The installer has a shorter setup, detects a local Docker server on a changed port, and recovers when a port is already in use. It also notices when `AUTOMEM_API_URL` points to the remote MCP bridge instead of the API.
+
+### 0.16.3 · Local Database Ports
+**2026-11-08**
+
+Docker Compose publishes the FalkorDB and Qdrant ports on `127.0.0.1` by default. Set `AUTOMEM_DB_BIND_ADDRESS` to use another address.
+
+---
+
+## October 2026
+
+### MCP 0.17.0 · Cursor Setup & Recall Limits
+**2026-10-20**
+
+Adds a complete Cursor setup with recall at session start. The size limit on recall responses now covers the whole response, and recall errors are returned as tool errors.
+
+---
+
+## August 2026
+
+### 0.16.2 · Quota Pause & Live Events
+**2026-08-28**
+
+Enrichment pauses its OpenAI calls when the quota runs out. `GET /stream` reports stores, recalls, edits, deletes, and associations, not only enrichment and consolidation. Backups read large graphs in pages by node ID, new Qdrant collections keep their data on disk, and the `type` field is indexed so that filtered searches no longer fail. The bridge's compact recall output shows the date a memory was stored.
+
+### MCP 0.16.0 · Grok Build & Copilot
+**2026-08-25**
+
+Adds installers for Grok Build, GitHub Copilot CLI, and VS Code, and makes the guided installer easier to follow. Recall responses show a preview of long memories.
+
+---
+
 ## July 2026
 
 ### 0.16.1 · Recall & Admin Bug Fixes

@@ -107,7 +107,7 @@ In `auto`, Ollama is considered when `OLLAMA_BASE_URL` or `OLLAMA_MODEL` is set.
 Dimension reconciliation happens at startup — **not** on every write:
 
 - **Default (`VECTOR_SIZE_AUTODETECT=true`):** `get_effective_vector_size()` in [automem/utils/validation.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/validation.py#L36-L87) reads the existing collection's dimension. If it differs from `VECTOR_SIZE`, AutoMem logs a warning, adopts the collection's dimension, and builds the embedding provider at that size.
-- **Strict mode (`VECTOR_SIZE_AUTODETECT=false`):** a mismatch makes `get_effective_vector_size()` raise `VectorDimensionMismatchError` (a `RuntimeError`, not a `ValueError`) with both dimensions and fix options in the message. In the 0.16.2 startup path, [`ensure_qdrant_collection()`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/stores/runtime_clients.py#L129-L183) catches that error with its generic exception handler, logs the traceback, and sets the Qdrant client to `None`, so startup continues without a Qdrant client instead of exiting.
+- **Strict mode (`VECTOR_SIZE_AUTODETECT=false`):** a mismatch makes `get_effective_vector_size()` raise `VectorDimensionMismatchError` (a `RuntimeError`, not a `ValueError`) with both dimensions and fix options in the message. From v0.17.0 [`ensure_qdrant_collection()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/runtime_clients.py#L193-L197) passes that error on, and `python app.py` exits. Under a WSGI server the error appears on the first request that uses Qdrant. Older versions log it and continue without a Qdrant client.
 - **Provider check:** once the effective dimension is set, Voyage is the only provider with a hard dimension check at init ([`_PROVIDER_DIMENSION_CONSTRAINTS`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/provider_init.py#L12-L40)): the dimension must be 256, 512, 1024, or 2048. With `EMBEDDING_PROVIDER=voyage`, any other dimension (for example an adopted 1536d or 3072d collection) raises a `RuntimeError` and startup fails. In `auto` mode the same failure is logged as a warning and selection moves on to the next provider.
 - `validate_vector_dimensions()` is a [legacy wrapper](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/validation.py#L100-L117) kept for backwards compatibility. `app.py` imports it but nothing calls it.
 - Length checks happen where vectors are produced, not at the Qdrant call. [`generate_real_embeddings_batch()`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/runtime_helpers.py#L118-L169) compares every vector with the effective dimension, retries a failed or mismatched batch item by item, and replaces items that still fail with placeholder vectors (or raises when called with `allow_placeholder_fallback=False`). A client-supplied `embedding` with the wrong length is rejected with a 400 by [`coerce_embedding()`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/runtime_helpers.py#L30-L47) on `POST /memory`.
@@ -186,8 +186,7 @@ Dimension reconciliation happens at startup — **not** on every write:
 **Use cases:**
 - Development without API keys
 - Testing and CI pipelines
-- Graceful degradation when all providers fail
-- Temporary fallback during API outages
+- Recall queries, `PATCH` content edits, and `POST /memory/batch` while the provider is failing. Edits and batches store the placeholder in Qdrant, where it stays until you run [`POST /admin/reembed`](/docs/reference/api/admin/). The background worker retries instead
 
 ---
 
@@ -232,6 +231,8 @@ This ensures low-traffic periods don't cause indefinite delays while high-traffi
 |---|---|---|
 | `EMBEDDING_BATCH_SIZE` | 20 | Maximum items per batch before forcing processing |
 | `EMBEDDING_BATCH_TIMEOUT_SECONDS` | 2.0 | Maximum wait time for batch accumulation (seconds) |
+| `EMBEDDING_MAX_ATTEMPTS` | 3 | Total attempts per memory, including the first (from v0.17.0) |
+| `EMBEDDING_RETRY_BACKOFF_SECONDS` | 1 | Wait before the first retry, doubling for each later one (from v0.17.0) |
 
 **Batch size limits by provider:**
 
@@ -287,7 +288,7 @@ The `process_embedding_batch()` function sends multiple texts to the configured 
 - Single provider method call for all texts in batch (vs. N separate calls)
 - Returns embeddings in same order as input texts
 - Handles provider-specific errors with logging
-- Falls back to placeholder vectors on provider failure
+- Tries the texts one at a time when the batch call fails, and never stores placeholder vectors for a failed provider
 - Validates dimension consistency before storage
 
 ### Storage Phase
@@ -296,6 +297,7 @@ The `store_embedding_in_qdrant()` helper function persists each embedding.
 
 **Payload Requirements:**
 - Must include all searchable fields: `content`, `tags`, `tag_prefixes`, `type`, `importance`, `timestamp`, `metadata`
+- Also carries `relevance_score`, and from v0.17.0 `content_hash`, `archived`, `t_valid`, and `t_invalid`. Upgrading doesn't add the new fields to existing points. `POST /admin/reembed` with `{"force": true}` does
 - Payload fields are fetched from FalkorDB before the Qdrant upsert
 - Ensures Qdrant can be used as backup/recovery source
 
@@ -307,10 +309,10 @@ The `store_embedding_in_qdrant()` helper function persists each embedding.
 
 | Scenario | Behavior |
 |---|---|
-| OpenAI API failure | Log error, skip embedding, continue with next batch |
-| Qdrant connection failure | Log warning, memory remains in FalkorDB (graceful degradation) |
-| Batch generation exception | Log error, mark queued jobs done, and rely on the canonical FalkorDB record |
-| Per-memory Qdrant upsert exception | Log error for that memory and continue processing the batch |
+| Provider call fails | Try the texts one at a time, then retry the batch's remaining memories with a doubling wait |
+| Qdrant write fails for a memory | Retry that memory only, reusing the vector it already has |
+| Memory text changed while the job ran | Embed the new text on the next attempt |
+| `EMBEDDING_MAX_ATTEMPTS` used up | Log `Embedding retries exhausted`. The memory stays in FalkorDB without a vector until the sync worker queues it again or `POST /admin/sync` creates it |
 | Queue full | Use `queue.put()` without timeout (blocks until space available) |
 
 ### Graceful Degradation

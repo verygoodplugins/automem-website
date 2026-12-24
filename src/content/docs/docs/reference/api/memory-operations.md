@@ -50,7 +50,7 @@ Creates a new memory node in FalkorDB and optionally stores its embedding in Qdr
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `type` | string | One of `Decision`, `Pattern`, `Preference`, `Style`, `Habit`, `Insight`, `Context` (default: auto-classified) |
+| `type` | string | One of `Decision`, `Pattern`, `Preference`, `Style`, `Habit`, `Insight`, `Context` (default: auto-classified). See [Memory Type Classification](#memory-type-classification) for other values |
 | `confidence` | float | 0.0–1.0, classification confidence (default: 0.9 if type provided) |
 | `tags` | array | Categorization tags, supports hierarchical syntax with `:` or `/` delimiters |
 | `importance` | float | 0.0–1.0, importance score (default: 0.5) |
@@ -120,6 +120,8 @@ The system uses `MemoryClassifier` to automatically determine memory type when n
 2. **Regex Patterns**: Match content against predefined patterns for each memory type (fast, free)
 3. **LLM Classification**: Use OpenAI GPT-4o-mini as fallback for complex content. The call is skipped while the enrichment quota circuit is open (see `ENRICHMENT_CIRCUIT_COOLDOWN_SECONDS`)
 4. **Default**: Assign the generic `Memory` type with low confidence (0.3) if no pattern matches and the LLM returns no usable result. `Memory` is not one of the seven types in the table below
+
+**Explicit values, from v0.17.0:** `type` must be a non-empty string, or the request returns `400`. Known aliases are converted, for example `insight` to `Insight` and `analysis` to `Insight`. Any other string is stored as you sent it, with a warning in the server log. The same rules apply to `PATCH` and batch writes.
 
 **Memory Type Reference:**
 
@@ -454,7 +456,7 @@ Updates an existing memory node in FalkorDB and synchronizes changes to Qdrant. 
 
 | Field | Notes |
 |-------|-------|
-| `content` | Triggers re-embedding if changed |
+| `content` | Triggers re-embedding if changed, and from v0.17.0 a new enrichment run |
 | `tags` | Recomputes `tag_prefixes` automatically |
 | `importance`, `confidence`, `type` | Update directly |
 | `metadata` | Replaces existing metadata entirely (not merged) |
@@ -509,7 +511,10 @@ sequenceDiagram
 3. **Graph Update**: Execute Cypher `SET` operation with changed fields
 4. **Re-embedding**: A content change synchronously generates a fresh embedding and upserts it to Qdrant
 5. **Qdrant Sync**: Without a content change, retrieve the existing vector (or regenerate it) and upsert the refreshed payload
-6. **Response**: Return the successful update after the synchronous graph write; Qdrant upsert failures are logged
+6. **Enrichment**: From v0.17.0 a content change queues the memory for enrichment again
+7. **Response**: Return the successful update after the synchronous graph write; Qdrant upsert failures are logged
+
+Because the old derived data describes the old text, a content change also removes it: the summary, `metadata.entities`, `metadata.enrichment`, and the `entity:` tags that enrichment added. If you send `tags` in the same request, they are stored as sent.
 
 ### Metadata Replace Behavior
 
@@ -732,7 +737,7 @@ Validation failures use the same `status` / `code` / `message` shape; the messag
 | 400 Bad Request | Invalid or missing required fields |
 | 401 Unauthorized | Missing or invalid API token |
 | 404 Not Found | Memory ID does not exist |
-| 503 Service Unavailable | FalkorDB unavailable |
+| 503 Service Unavailable | FalkorDB unavailable, or `AUTOMEM_API_TOKEN` not set on the server (from v0.17.0) |
 
 ---
 

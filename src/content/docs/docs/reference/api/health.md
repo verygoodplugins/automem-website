@@ -6,12 +6,12 @@ sidebar:
 ---
 
 :::note[Source files]
-- [automem/api/health.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/health.py) — `/health` endpoint
+- [automem/api/health.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/health.py) — `/health` endpoint
 - [automem/api/recall.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py) — `/analyze` and `/startup-recall` endpoints
 - [app.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/app.py) — Thin bootstrap; `@app.before_request` delegates to `require_api_token()`
-- [automem/api/auth_helpers.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/auth_helpers.py) — Token validation and `/health` auth exemption
-- [automem/runtime_environment.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/runtime_environment.py) — Process logging configuration
-- [scripts/health_monitor.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/scripts/health_monitor.py#L40-L352) - Polling health monitor, drift thresholds, and alerts
+- [automem/api/auth_helpers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/auth_helpers.py) — Token validation and `/health` auth exemption
+- [automem/runtime_environment.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_environment.py) — Process logging configuration
+- [scripts/health_monitor.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/health_monitor.py#L40-L365) - Polling health monitor, drift thresholds, and alerts
 :::
 
 AutoMem provides three monitoring and introspection endpoints that give visibility into service health, database connectivity, enrichment queue state, and memory graph statistics. These endpoints are essential for deployment monitoring, debugging, and understanding the characteristics of stored memories.
@@ -36,7 +36,7 @@ The health endpoint provides real-time service status, database connectivity che
 
 **Authentication:** None required
 
-**Response:** Always returns JSON with HTTP 200, including when the status is `"degraded"`.
+**Response:** JSON with HTTP 200, including when the status is `"degraded"`. From v0.17.0 it returns HTTP 503 with "API token not configured" while `AUTOMEM_API_TOKEN` is unset on the server.
 
 ### Health Check Flow
 
@@ -86,6 +86,7 @@ sequenceDiagram
   "memory_count": 1247,
   "vector_count": 1247,
   "sync_status": "synced",
+  "original_text_index": "ready",
   "vector_dimensions": {
     "configured": 1024,
     "effective": 1024,
@@ -100,6 +101,17 @@ sequenceDiagram
     "processed": 5823,
     "failed": 4
   },
+  "embedding": {
+    "successes": 1247,
+    "failures": 2,
+    "retries": 2,
+    "exhausted": 0,
+    "skipped": 0,
+    "last_error": null,
+    "queue_depth": 0,
+    "pending": 0,
+    "inflight": 0
+  },
   "graph": "automem",
   "timestamp": "2025-01-15T10:30:00Z"
 }
@@ -109,14 +121,16 @@ sequenceDiagram
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `status` | string | Overall health: `"healthy"` or `"degraded"` (degraded when FalkorDB or Qdrant is unavailable, or when `sync_status` is `"drift_detected"`) |
+| `status` | string | Overall health: `"healthy"` or `"degraded"` (degraded when FalkorDB or Qdrant is unavailable, or when `sync_status` is `"drift_detected"`, or when `original_text_index` is `"failed"` or `"unavailable"`) |
 | `falkordb` | string | FalkorDB status: `"connected"` or `"disconnected"` |
 | `qdrant` | string | Qdrant status: `"connected"` or `"disconnected"` |
 | `memory_count` | integer \| null | User-facing memories in FalkorDB, excluding `RECALL_EXCLUDED_TYPES` (default `MetaPattern`; null if query fails) |
 | `vector_count` | integer \| null | Vector-sync-eligible points in Qdrant, excluding the same types (null if unavailable) |
 | `sync_status` | string | Drift status between FalkorDB and Qdrant: `"synced"`, `"drift_detected"`, `"orphaned_vectors"`, or `"unknown"` |
+| `original_text_index` | string | State of the FalkorDB index behind original-text search: `"ready"`, `"building"`, `"failed"`, `"unavailable"`, or `"unknown"` (from v0.17.0) |
 | `vector_dimensions` | object | Embedding dimension info: `configured` (from `VECTOR_SIZE`), `effective` (provider-reported), `collection` (Qdrant collection size), `mismatch` (boolean: `true` when `collection` differs from `configured`; `false` when Qdrant is unavailable; it does not change `status`) |
 | `enrichment` | object | Enrichment queue metrics (see below) |
+| `embedding` | object | Embedding worker metrics (see below), from v0.17.0 |
 | `graph` | string | FalkorDB graph name (`FALKORDB_GRAPH` env variable) |
 | `timestamp` | string | ISO 8601 timestamp of health check |
 
@@ -131,7 +145,25 @@ The `enrichment` object provides visibility into the background enrichment pipel
 | `pending` | integer | Jobs waiting to be processed |
 | `inflight` | integer | Jobs currently being processed |
 | `processed` | integer | Total jobs completed since service start |
-| `failed` | integer | Total jobs that failed permanently |
+| `failed` | integer | Failed attempts since service start, including ones that were retried |
+
+### Embedding Object Fields
+
+From v0.17.0 the `embedding` object reports on the background embedding worker. The counters start at zero when the process starts:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `successes` | integer | Memories embedded and stored in Qdrant |
+| `failures` | integer | Failed attempts, including ones that were retried |
+| `retries` | integer | Memories tried again after a failure |
+| `exhausted` | integer | Memories that used up `EMBEDDING_MAX_ATTEMPTS` |
+| `skipped` | integer | Memories deleted before their vector was stored |
+| `last_error` | string \| null | Text of the last error |
+| `queue_depth` | integer | Jobs in the queue |
+| `pending` | integer | Memories waiting for the worker |
+| `inflight` | integer | Memories being embedded, including ones waiting for a retry |
+
+If `exhausted` goes up, check `last_error`. The sync worker queues memories with no vector again on its next check, or call [`POST /admin/sync`](/docs/reference/api/admin/).
 
 ### Example Request
 
@@ -148,10 +180,11 @@ AutoMem continues operating even when some components are unavailable:
 | Qdrant unavailable | `"degraded"` | 200 | `qdrant` shows `"disconnected"`, vector search disabled |
 | FalkorDB unavailable | `"degraded"` | 200 | All memory operations fail |
 | Vector count below memory count | `"degraded"` | 200 | `sync_status` is `"drift_detected"` |
+| Original-text index failed or unavailable | `"degraded"` | 200 | Recall works without original-text search |
 | Enrichment worker stopped | `"healthy"` | 200 | Service runs but enrichment pipeline stops |
 
 :::tip[Drift detection]
-Compare `memory_count` (FalkorDB) against `vector_count` (Qdrant) to detect database drift. A significant difference indicates that some memories are missing their vector embeddings and may need `/admin/reembed`. The `sync_status` field summarizes this automatically.
+Compare `memory_count` (FalkorDB) against `vector_count` (Qdrant) to detect database drift. A significant difference indicates that some memories are missing their vector embeddings and may need `/admin/sync`. The `sync_status` field summarizes this automatically.
 :::
 
 ---
@@ -272,7 +305,7 @@ curl "https://your-automem-instance/analyze" \
 
 The startup recall endpoint returns a curated set of memories suitable for initializing AI agent context at session start. It prioritizes high-importance memories and falls back to recent memories to ensure the agent always has relevant context.
 
-**Authentication:** Required when `AUTOMEM_API_TOKEN` is configured (`Authorization: Bearer <token>`, `X-API-Key: <token>`, or `?api_key=<token>`)
+**Authentication:** Required (`Authorization: Bearer <token>`, `X-API-Key: <token>`, or `?api_key=<token>`)
 
 **Query Parameters:** None
 
@@ -415,7 +448,7 @@ For production deployments, the health monitor script (`scripts/health_monitor.p
 - Calls `/health` and logs whether it answered HTTP 200. It does not read `status`, so a `"degraded"` response does not raise an alert
 - Queries FalkorDB and Qdrant directly and compares their own counts, not the `memory_count` and `vector_count` fields from `/health`. Drift is the absolute count difference as a percentage of the Qdrant count
 - Sends a warning alert if drift exceeds 5% (`--drift-threshold`)
-- Sends a critical alert if drift exceeds 50% (`--critical-threshold`). With `--auto-recover` it then runs `scripts/recover_from_qdrant.py`; without that flag it only alerts and asks for a manual recovery
+- Sends a critical alert if drift exceeds 50% (`--critical-threshold`). With `--auto-recover`, if FalkorDB has fewer memories than Qdrant, it then runs `scripts/recover_from_qdrant.py`; without that flag it only alerts and asks for a manual recovery. When Qdrant has fewer, it only alerts
 - Alerts are written to the log and posted to the webhook set with `--webhook` or `HEALTH_MONITOR_WEBHOOK`
 
 ### Structured Logging
@@ -428,7 +461,7 @@ At the current source baseline, process logging is configured at `INFO` and writ
 |-----------|------------------|
 | `status: "degraded"` with `falkordb` or `qdrant` showing `"disconnected"` | Immediate page — FalkorDB or Qdrant unavailable |
 | `qdrant` shows `"disconnected"` | Warning — vector search degraded |
-| `memory_count` vs `vector_count` drift > 5% | Warning — run `/admin/reembed`. `/health` itself reports `status: "degraded"` (with `sync_status: "drift_detected"`) as soon as `vector_count` is below `memory_count`, with no 5% tolerance |
+| `memory_count` vs `vector_count` drift > 5% | Warning — if `vector_count` is the lower one, run `/admin/sync`. `/health` itself reports `status: "degraded"` (with `sync_status: "drift_detected"`) as soon as `vector_count` is below `memory_count`, with no 5% tolerance |
 | `enrichment.status: "stopped"` | Warning — enrichment stopped, restart service |
 | `enrichment.failed` count growing | Investigation — check application logs |
 

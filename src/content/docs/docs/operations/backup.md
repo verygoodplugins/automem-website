@@ -25,7 +25,7 @@ graph TB
     subgraph "Layer 2: Dual Storage Redundancy"
         FalkorDB["FalkorDB<br/>Canonical record<br/>Graph + metadata"]
         Qdrant["Qdrant<br/>Backup record<br/>Vectors + payloads"]
-        RecoverQdrant["recover_from_qdrant.py<br/>Recovery: 10 minutes<br/>Success rate: 99.7%"]
+        RecoverQdrant["recover_from_qdrant.py<br/>Restores missing memories<br/>Not relationships"]
 
         FalkorDB <-->|"Redundancy"| Qdrant
         Qdrant --> RecoverQdrant
@@ -302,12 +302,13 @@ Use GitHub Actions for automated backups with S3 storage. Railway volumes provid
 
 | Failure Scenario | Data Available | Recovery Method | Primary Tool | RTO |
 |---|---|---|---|---|
-| FalkorDB data loss | Qdrant intact | Qdrant-based rebuild | `recover_from_qdrant.py` | 2-5 min |
-| FalkorDB persistence disabled | Qdrant intact | Qdrant-based rebuild | `recover_from_qdrant.py` | 2-5 min |
+| FalkorDB data loss | FalkorDB backup | Full graph restore, relationships included | `restore_from_backup.py --falkordb-only` | 10-20 min |
+| FalkorDB data loss, no backup | Qdrant intact | Memories only, no relationships | `recover_from_qdrant.py` | 2-5 min |
 | Qdrant data loss | FalkorDB intact | Background re-embedding | Enrichment queue | 30-60 min |
-| Both databases corrupted | Backup files (S3/local) | File restoration | `restore_from_backup.py` + recovery | 10-20 min |
+| Both databases corrupted | Backup files (S3/local) | File restoration | `restore_from_backup.py` | 10-20 min |
 | Railway volume failure | Railway snapshots | Volume restore | Railway dashboard | 5-10 min |
-| Drift detected (5-50%) | Both databases available | Selective sync | `health_monitor.py --auto-recover` | 1-2 min |
+| Drift, Qdrant has fewer | Both databases available | Re-create the missing vectors | Sync worker or `POST /admin/sync` | Depends on the embedding provider |
+| Drift, FalkorDB has fewer | Both databases available | Insert the missing memories | `recover_from_qdrant.py` | 1-2 min |
 
 ### Recovery Decision Tree
 
@@ -321,7 +322,9 @@ flowchart TD
     FalkorLost -->|Yes| QdrantIntact{"Qdrant<br/>intact?"}
     FalkorLost -->|No| NoAction1["No action needed"]
 
-    QdrantIntact -->|Yes| RecoverQdrant["Use recover_from_qdrant.py<br/>⚡ 10 min / 99.7% success"]
+    QdrantIntact -->|Yes| GraphBackup{"FalkorDB<br/>backup?"}
+    GraphBackup -->|Yes| RestoreGraph["restore_from_backup.py --falkordb-only<br/>Relationships included"]
+    GraphBackup -->|No| RecoverQdrant["Use recover_from_qdrant.py<br/>Memories only, no relationships"]
     QdrantIntact -->|No| BothLost["Both databases lost"]
 
     QdrantLost -->|Yes| FalkorIntact{"FalkorDB<br/>intact?"}
@@ -334,9 +337,10 @@ flowchart TD
     RailwayBackup -->|Yes| RailwayRestore["Railway Dashboard restore<br/>⚡ 5 min / FalkorDB only<br/>Then rebuild Qdrant"]
     RailwayBackup -->|No| S3Backup{"S3 or local<br/>backups?"}
 
-    S3Backup -->|Yes| S3Restore["1. Restore Qdrant from S3<br/>2. recover_from_qdrant.py<br/>⏱️ 30 min total"]
+    S3Backup -->|Yes| S3Restore["restore_from_backup.py<br/>Both stores, relationships included<br/>⏱️ 30 min total"]
     S3Backup -->|No| CompleteFailure["Complete data loss<br/>Start fresh"]
 
+    RestoreGraph --> Verify
     RecoverQdrant --> Verify["Verify Integrity<br/>Compare counts<br/>Check sample memories"]
     RebuildQdrant --> Verify
     RailwayRestore --> Verify
@@ -347,24 +351,29 @@ flowchart TD
 
 ## Method 1: Qdrant-Based Recovery
 
-The fastest and most reliable recovery method. Clears the FalkorDB graph and re-creates `Memory` nodes from Qdrant's vector payloads. Relationships are not restored.
+Inserts the memories that are missing from FalkorDB, using Qdrant's payloads. It doesn't clear the graph or change memories that are already there, and it can't restore relationships or entities, because Qdrant doesn't store them. If you have a FalkorDB backup, use [Method 2](#method-2-backup-file-restoration) for a full restore.
+
+:::caution[Before v0.17.0 the script clears the graph]
+The script in older releases deletes everything in FalkorDB before it rebuilds the memories, relationships included. Use the v0.17.0 script if any of your graph is worth keeping.
+:::
 
 **When to use:**
-- FalkorDB lost all data (container restart, persistence misconfiguration)
-- FalkorDB corrupted but Qdrant intact
-- Health monitor detects >50% drift with Qdrant having more data
+- FalkorDB lost data and you have no FalkorDB backup
+- Qdrant has more memories than FalkorDB, and you have confirmed that FalkorDB lost them
+
+:::caution[Extra memories in Qdrant can be ones you deleted]
+Deleting a memory removes it from FalkorDB first. If Qdrant fails at that moment, AutoMem only logs the error and the memory's point stays in Qdrant. The script, and the health monitor's auto-recovery, would bring that memory back. Look at a few of the extra memories before you run it.
+:::
 
 **Recovery process details:**
 
 | Function | Purpose | Code Location |
 |---|---|---|
-| `qdrant_client.scroll()` | Fetch all vectors with payloads | Qdrant SDK call |
-| `restore_memory_to_graph_only()` | Filters `RESERVED_FIELDS` from metadata inline (no separate filter function) | [`scripts/recover_from_qdrant.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/scripts/recover_from_qdrant.py) |
-| `CREATE (m:Memory {...})` | Rebuild memory nodes | Cypher query in recovery loop |
+| `get_all_memories()` | Reads every payload from Qdrant before anything is written | [recover_from_qdrant.py:40-63](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L40-L63) |
+| `memory_properties()` | Checks each payload and builds the memory's properties | [recover_from_qdrant.py:66-144](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L66-L144) |
+| `restore_memory_to_graph_only()` | Inserts the memory if its ID isn't in the graph (`MERGE ... ON CREATE SET`) | [recover_from_qdrant.py:147-167](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L147-L167) |
 
-:::note[Critical Fix (v0.5.0)]
-The script now filters `RESERVED_FIELDS = {"type", "confidence", "content", "timestamp", "importance", "tags", "id"}` to prevent metadata pollution that occurred in earlier versions where recovery overwrote memory types.
-:::
+The script checks all payloads first. If the collection is empty or any payload is invalid, it changes nothing and exits with an error. Most errors name the memory. A timestamp or `metadata` value that can't be parsed doesn't.
 
 **Execution steps:**
 
@@ -380,12 +389,13 @@ QDRANT_URL=https://your-qdrant-url \
 QDRANT_API_KEY=your-key \
 python scripts/recover_from_qdrant.py
 
-# Step 3: Monitor recovery progress in stdout
+# Step 3: Check the last lines of output, for example "Confirmed: 780; failed: 0".
+# The count includes memories that were already in the graph.
 ```
 
 **Known limitations:**
-- **99.7% recovery rate:** In testing, 2/780 memories failed due to malformed data
-- **Relationship loss:** The script re-creates `Memory` nodes only, so relationship edges are not recovered
+- **One bad payload stops the run:** Qdrant may hold the only copy of that memory, so take a [snapshot](https://qdrant.tech/documentation/snapshots/) of the collection first. Then correct the point's payload in Qdrant and run the script again. Don't delete a point whose text you haven't saved
+- **Relationship loss:** The script re-creates `Memory` nodes only, so relationship edges are not recovered. [`POST /enrichment/reprocess`](/docs/reference/api/admin/) can rebuild some derived links, not the original ones
 - **Recent writes:** Memories written in the last 2 seconds (before embedding completes) may be missing from Qdrant
 
 ---
@@ -413,11 +423,7 @@ backups/
 
 Each Qdrant backup is a JSON object with `timestamp`, `collection_name`, `points`, and `stats`. `stats` holds `points_count` and `vector_size`. Each entry in `points` has `id` (the memory ID), `vector` (float array, dimensions match `VECTOR_SIZE` config), and `payload` (the memory's stored fields, such as `content`, `tags`, `tag_prefixes`, `importance`, `timestamp`, `type`, `confidence`, `updated_at`, `last_accessed`, and `metadata`).
 
-The exact payload keys depend on which code path wrote the point, and the backup stores them as found. Every AutoMem code path that builds a Qdrant memory payload writes `content`, `tags`, `importance`, `timestamp`, `type`, `confidence`, `updated_at`, `last_accessed`, and `metadata`. Beyond that core set:
-
-- `tag_prefixes` is written by every path except the `/admin/reembed` and `/admin/sync` endpoints and `scripts/reembed_embeddings.py`.
-- `t_valid` and `t_invalid` are written only when a client supplies the embedding on create or when a memory is updated.
-- The embedding worker also writes `relevance_score`, and consolidation can later set `relevance_score` and `archived` on existing points.
+The exact payload keys depend on which version wrote the point, and the backup stores them as found. Every version writes `content`, `tags`, `importance`, `timestamp`, `type`, `confidence`, `updated_at`, `last_accessed`, and `metadata`. From v0.17.0 every payload also has `content_hash`, `tag_prefixes`, `t_valid`, `t_invalid`, `archived`, and `relevance_score`. Points written by an older version can lack some of these until they are rewritten, for example by `POST /admin/reembed` with `{"force": true}`.
 
 ### Restoration Flow
 
@@ -427,44 +433,37 @@ sequenceDiagram
     participant S3 as S3 Bucket / Local
     participant Restore as restore_from_backup.py
     participant Qdrant
-    participant Recovery as recover_from_qdrant.py
     participant FalkorDB
 
-    Operator->>S3: Download backup<br/>aws s3 cp or local copy
-    Operator->>Restore: Execute with backup path
+    Operator->>S3: Download both backup files<br/>aws s3 cp or local copy
+    Operator->>Restore: Execute with backup timestamp
 
     Restore->>Restore: Decompress JSON.gz<br/>gzip.open()
     Restore->>Restore: Parse JSON object<br/>json.load()
-
-    loop For each point
-        Restore->>Qdrant: Upsert point<br/>qdrant_client.upsert()
-    end
-
-    Restore-->>Operator: Qdrant restoration complete<br/>780 points restored
-
-    Operator->>Recovery: python recover_from_qdrant.py
-    Recovery->>Qdrant: Scroll all points
-    Recovery->>FalkorDB: Rebuild graph
-    Recovery-->>Operator: Full recovery complete
+    Restore->>Operator: Ask before replacing existing data
+    Restore->>FalkorDB: Restore nodes and relationships
+    Restore->>Qdrant: Restore points in batches
+    Restore-->>Operator: Restore completed successfully
 ```
 
 **Execution steps:**
 
 ```bash
-# Step 1: Download backup file into the directory structure restore_from_backup.py
-# expects — <backup-dir>/qdrant/qdrant_<timestamp>.json.gz — and leave it compressed.
-# backup_automem.py uploads objects under automem-backups/<store>/<file>;
-# the restore script decompresses the local file itself via gzip.open().
-mkdir -p ./backups/qdrant
+# Step 1: Download both files of one backup into the directories the restore script
+# expects, <backup-dir>/<store>/<store>_<timestamp>.json.gz, and leave them compressed.
+# backup_automem.py uploads them under automem-backups/<store>/<file>.
+mkdir -p ./backups/falkordb ./backups/qdrant
+aws s3 cp s3://my-automem-backups/automem-backups/falkordb/falkordb_20251020_143000.json.gz ./backups/falkordb/
 aws s3 cp s3://my-automem-backups/automem-backups/qdrant/qdrant_20251020_143000.json.gz ./backups/qdrant/
 
-# Step 2: Restore to Qdrant (--backup-dir defaults to ./backups; --qdrant-only
-# restores just Qdrant here)
-python scripts/restore_from_backup.py --backup-timestamp 20251020_143000 --qdrant-only
-
-# Step 3: Rebuild FalkorDB from Qdrant
-python scripts/recover_from_qdrant.py
+# Step 2: Restore both databases (--backup-dir defaults to ./backups).
+# It asks once per database before it deletes existing data. --force skips the questions.
+python scripts/restore_from_backup.py --backup-timestamp 20251020_143000
 ```
+
+Answering no for one database doesn't stop the script from restoring the other, and it still ends with `Restore completed successfully`. Look for `Restore cancelled` in the output.
+
+If only one database is damaged, add `--falkordb-only` or `--qdrant-only`. If you have a Qdrant file but no FalkorDB file, restore with `--qdrant-only` and then run `python scripts/recover_from_qdrant.py`. That brings back the memories without their relationships.
 
 ### Recovery Time Estimate
 
@@ -504,13 +503,12 @@ Uses Railway's built-in volume snapshots for instant recovery of FalkorDB data.
 
 ## Method 4: Drift-Based Selective Recovery
 
-Uses the health monitor to detect and automatically fix inconsistencies between FalkorDB and Qdrant without full recovery.
+The health monitor compares the two databases and can run `recover_from_qdrant.py` for you. It does that only when both of these are true:
 
-**When to use:**
-- Health monitor detects 5-50% drift
-- Both databases online but inconsistent
-- Partial write failures suspected
-- Preventive maintenance
+- Drift is above the critical threshold (50% by default)
+- FalkorDB has fewer memories than Qdrant
+
+Below the critical threshold it only sends an alert. If Qdrant is the one with fewer, it sends a critical alert titled "Vector Store Deficit - Manual Repair Required" and leaves the graph alone. Call [`POST /admin/sync`](/docs/reference/api/admin/) to create the missing vectors. It works through all of them before it answers, so allow a long client timeout, then check `failed` in the response. Before v0.17.0 the monitor ran the recovery script in that case too.
 
 ```bash
 # Auto-recovery is a CLI flag, not an environment variable — there is no
@@ -632,13 +630,14 @@ Monitor the system for 24 hours after recovery:
 
 **Solution:** Verify `FALKORDB_HOST`, `FALKORDB_PORT`, and `FALKORDB_PASSWORD` environment variables match the FalkorDB service configuration. For Railway deployments, use the internal hostname `falkordb.railway.internal` (or TCP proxy endpoint for external access).
 
-### Qdrant Recovery Shows 0% Success Rate
+### Recovery Stops With "Source validation failed"
 
-**Problem:** Script reports "Recovered 0/780 memories"
+**Problem:** The script prints `Source validation failed; graph left unchanged` and exits
 
 **Solutions:**
-- If collection doesn't exist: Use backup restoration method (Method 2)
-- If payloads are missing: Qdrant was used for vectors only; recovery not possible without payloads
+- "No memories found in Qdrant" or a missing collection: use a backup file (Method 2)
+- An error that names a memory: snapshot the collection, correct that point's payload in Qdrant, and run the script again
+- `Invalid ISO timestamp` or a JSON error with no memory ID: look through the payloads for a bad `timestamp`, `updated_at`, `last_accessed`, `t_valid`, `t_invalid`, or `metadata` value
 
 ### Memory Types Corrupted After Recovery
 
@@ -653,7 +652,7 @@ Monitor the system for 24 hours after recovery:
 **Problem:** Health monitor still reports >5% drift after running recovery
 
 **Solutions:**
-- If FalkorDB has more: Recent Qdrant writes may have failed; check Qdrant API key
+- If FalkorDB has more: Recent Qdrant writes may have failed; check the Qdrant API key, then call `POST /admin/sync`
 - If Qdrant has more: FalkorDB may be read-only; check `REDIS_ARGS` includes `--save` and `--appendonly`
 - If inconsistent: May need bidirectional sync; open a GitHub issue
 

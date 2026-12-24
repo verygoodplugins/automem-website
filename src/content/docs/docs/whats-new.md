@@ -5,11 +5,53 @@ sidebar:
   order: 1
 ---
 
-The latest releases — **AutoMem server 0.16.1** and **mcp-automem 0.15.0** (June–July 2026) — focus on recall correctness, batch operations, two new install paths, and data-driven tuning. This page summarizes the highlights; each item links to the page that documents it in full.
+The latest releases are **AutoMem server 0.17.0** (December 24, 2026) and **mcp-automem 0.19.3** (November 8, 2026). This page lists the highlights, newest server release first, and links to the page that covers each one. If you run your own server, read the [upgrade notes](#upgrade-notes) before you update to 0.17.0.
 
 For the complete commit-level history, see the [Changelog](/docs/development/changelog/) and the release notes on [automem](https://github.com/verygoodplugins/automem/releases) and [mcp-automem](https://github.com/verygoodplugins/mcp-automem/releases).
 
 ---
+
+## AutoMem server 0.17.0
+
+### OAuth sign-in for remote clients
+
+The MCP bridge can now act as its own sign-in server, so ChatGPT and Claude.ai can connect with OAuth instead of a token in the address. You approve each app on a page your server hosts, and you can limit an app to reading. See [MCP Bridge](/docs/architecture/mcp-bridge/) and [ChatGPT](/docs/platforms/chatgpt/).
+
+### Tokens in URLs no longer work on the bridge
+
+The bridge ignores `?api_token=` and similar parameters on every endpoint. Clients send the token in a header or sign in with OAuth. See [Authentication](/docs/reference/authentication/).
+
+### Search the original text of summarized memories
+
+When the server shortens a long memory, recall now searches the text you sent as well as the summary. See [Original-Text Search](/docs/reference/api/recall-operations/#original-text-search).
+
+### Recall returns what you asked for
+
+- `limit` now covers the whole response, including memories added by expansion
+- Related memories that are out of date show only their ID. With `expand_respect_tags=true`, so do those outside your tag filter
+- If FalkorDB fails while recall looks for a newer version of a memory, recall returns `503` instead of a memory that may be out of date
+
+See [Recall Operations](/docs/reference/api/recall-operations/).
+
+### Background work retries
+
+Failed enrichment jobs and failed embeddings are retried. Editing a memory's content clears the details taken from the old text and enriches it again. See [Background Processing](/docs/architecture/background-processing/).
+
+### Safer recovery
+
+`recover_from_qdrant.py` adds the memories missing from FalkorDB and no longer clears the graph first. See [Backup & Recovery](/docs/operations/backup/).
+
+### Voyage query embeddings
+
+With Voyage, recall queries are now embedded as queries by default. You don't need to re-embed anything. See [Embedding Generation](/docs/architecture/embeddings/).
+
+## AutoMem server 0.16.3 and 0.16.2 (patches)
+
+- **Local databases stay local** (0.16.3): Docker Compose publishes the FalkorDB and Qdrant ports on `127.0.0.1` by default. See [Docker Compose](/docs/deployment/docker/).
+- **Fewer failed OpenAI calls** (0.16.2): when the OpenAI quota runs out, enrichment pauses its calls for a while. See [Enrichment Pipeline](/docs/architecture/enrichment/).
+- **Live events** (0.16.2): `GET /stream` reports stores, recalls, edits, deletes, and associations. Before, it sent only enrichment and consolidation events.
+- **Lower memory use** (0.16.2): new Qdrant collections keep their data on disk.
+- **Backups of large graphs** (0.16.2): the export reads the graph in pages by node ID. See [Backup & Recovery](/docs/operations/backup/).
 
 ## AutoMem server 0.16.0
 
@@ -55,6 +97,14 @@ A stability follow-up to the 0.16.0 ranking overhaul:
 
 ---
 
+## mcp-automem 0.16.0 to 0.19.3
+
+- **More clients:** installers for Grok Build, GitHub Copilot CLI, and VS Code, and a fuller Cursor setup that can install as a plugin. See [Platform Installers](/docs/cli/platform-installers/).
+- **Easier setup:** the guided installer has clearer steps, finds a local Docker server on a changed port, and recovers when a port is taken. See [Guided Cloud Setup](/docs/cli/guided-cloud-setup/).
+- **Recall responses:** previews of long memories, a size limit on the whole response, and errors that the client can recognize as errors.
+
+---
+
 ## mcp-automem 0.15.0
 
 ### Two new install paths
@@ -81,6 +131,22 @@ Summary-first, token-aware budgeted recall formats keep responses well under the
 ---
 
 ## Upgrade notes
+
+### Upgrading the server to 0.17.0
+
+| Change | Impact | What to do |
+|---|---|---|
+| The API needs `AUTOMEM_API_TOKEN` | Without it, API requests and `/health` return `503`, and a Railway deployment fails its health check | Set the token before you upgrade. See [Authentication](/docs/reference/authentication/#503-api-token-not-configured) |
+| The bridge ignores tokens in URLs | Connectors that use `?api_token=` get `401` | Move the token to a header, or sign in with OAuth. See [Authentication](/docs/reference/authentication/) |
+| The bridge has no default token | Clients that sent no token and relied on the bridge's own `AUTOMEM_API_TOKEN` get `401` | Give each client a token or use OAuth |
+| The bridge checks the hostname | A bridge behind a custom domain or a proxy returns `403 Invalid Host`. `localhost` and its Railway domains keep working | Set `MCP_ALLOWED_HOSTS` to the hostname before you upgrade. See [MCP Bridge](/docs/architecture/mcp-bridge/#host-and-origin-checks) |
+| `limit` includes expanded memories | Recall with expansion can return fewer memories | Raise `limit` if you need more |
+| Original-text search starts empty | Memories stored before the upgrade are not in the new index | Optional: run the [backfill script](/docs/reference/api/recall-operations/#original-text-search) |
+| `VECTOR_SIZE_AUTODETECT=false` is strict | The server stops at startup if `VECTOR_SIZE` doesn't match the collection | Fix the mismatch first. See [Troubleshooting](/docs/operations/troubleshooting/) |
+| Docker Compose pins FalkorDB to `v4.20.7` | Earlier files used `latest`, which has been FalkorDB 6 since 2026-09-29. FalkorDB 4.x may not start on data written by 6 | Check which version you run and set the image to match before you upgrade. See [Docker Compose](/docs/deployment/docker/#service-details) |
+| Railway config files removed | The repository no longer has `railway.json` or `railway.toml` | If you deploy from a fork, set the build and health check in Railway. See [Railway](/docs/deployment/railway/) |
+
+### Earlier changes
 
 | Change | Impact | What to do |
 |---|---|---|

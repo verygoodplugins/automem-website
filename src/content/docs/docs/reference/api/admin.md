@@ -60,7 +60,7 @@ graph TB
         Options["OPTIONS"]
     end
 
-    subgraph "API Token Required (when AUTOMEM_API_TOKEN configured)"
+    subgraph "API Token Required"
         Status["/enrichment/status"]
     end
 
@@ -95,9 +95,9 @@ Authentication failures and other errors raised through Flask's HTTP exception p
 
 ## GET /enrichment/status
 
-**Authentication:** API token (when `AUTOMEM_API_TOKEN` is configured)
+**Authentication:** API token
 
-**Purpose:** Monitor the enrichment pipeline's health and processing statistics. Unlike `/health`, this endpoint is protected by the global API token guard whenever `AUTOMEM_API_TOKEN` is set.
+**Purpose:** Monitor the enrichment pipeline's health and processing statistics. Unlike `/health`, this endpoint is protected by the global API token guard.
 
 ### Response Schema
 
@@ -126,7 +126,7 @@ Authentication failures and other errors raised through Flask's HTTP exception p
 | `queue_size` | integer | Current number of jobs in the enrichment queue |
 | `pending` | integer | Count of memories waiting to be processed |
 | `inflight` | integer | Count of memories currently being processed |
-| `max_attempts` | integer | Maximum attempts for a forced job before giving up; non-forced jobs are not retried (from `ENRICHMENT_MAX_ATTEMPTS`) |
+| `max_attempts` | integer | Total attempts per enrichment job, including the first (from `ENRICHMENT_MAX_ATTEMPTS`) |
 | `stats` | object | Lifetime enrichment statistics (nested object with processing counters) |
 | `classification` | object | Classification service counters (LLM vs regex usage statistics) |
 | `circuit` | object | LLM quota circuit-breaker state: `open` (`true` while the cooldown is running), `circuit_open_skips` (LLM calls skipped because the circuit was open or a recovery probe was already running), and `recoveries` (recovery probes that succeeded and closed the circuit) |

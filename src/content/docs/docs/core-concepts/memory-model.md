@@ -359,7 +359,7 @@ Memories are stored as points with payloads mirroring FalkorDB properties:
 - FalkorDB is the **source of truth** (required)
 - Qdrant is **optional** but enables semantic search
 - On `POST /memory`, FalkorDB is written synchronously. Qdrant is written in the same request only when the request supplies `embedding`; otherwise the vector is queued for generation, or skipped when Qdrant is not configured
-- If graph data is lost, `scripts/recover_from_qdrant.py` re-creates `Memory` nodes from the Qdrant payloads. It clears the graph first and does not restore relationships
+- If graph data is lost, `scripts/recover_from_qdrant.py` re-creates the missing `Memory` nodes from the Qdrant payloads. It leaves existing graph data alone and does not restore relationships
 
 :::note
 If Qdrant is unavailable, the system gracefully degrades to graph-only search mode. Vector similarity scoring is disabled but keyword and graph traversal continue to work.
@@ -380,12 +380,12 @@ stateDiagram-v2
     Enriching --> Enriched: Success<br/>Entities extracted<br/>Relationships created
     Enriching --> EnrichmentFailed: Failure
 
-    EnrichmentFailed --> Enriching: Forced jobs only<br/>Flat backoff
-    EnrichmentFailed --> Abandoned: Non-forced job<br/>or max attempts
+    EnrichmentFailed --> Enriching: Attempts left<br/>Flat backoff
+    EnrichmentFailed --> Abandoned: Max attempts
 
     Enriched --> Active: Searchable<br/>In graph
 
-    Active --> Active: PATCH /memory/:id<br/>No enrichment job queued
+    Active --> EnrichmentQueued: PATCH /memory/:id<br/>Content changed
 
     Active --> Decaying: Consolidation<br/>relevance_score decreases
 
@@ -408,7 +408,7 @@ stateDiagram-v2
    - Job added to in-memory queue
    - Worker thread blocks on the queue and wakes at least every `ENRICHMENT_IDLE_SLEEP_SECONDS` (default 2 seconds)
    - Up to `ENRICHMENT_MAX_ATTEMPTS` attempts (default 3), with a flat `ENRICHMENT_FAILURE_BACKOFF_SECONDS` sleep (default 5 seconds) before each re-enqueue
-   - The re-enqueue goes through the in-flight duplicate check, which drops it for non-forced jobs (the kind `POST /memory` queues), so only forced jobs from `POST /enrichment/reprocess` are retried
+   - Every job is retried. Before v0.17.0 only jobs from `POST /enrichment/reprocess` were
 
 3. **Enriching**:
    - Entity extraction (spaCy NER + regex)
@@ -421,7 +421,7 @@ stateDiagram-v2
    - Fully searchable via `/recall`
    - Included in graph queries
    - Participates in consolidation
-   - `PATCH /memory/:id` saves the edit without queuing enrichment, so entities, summary, and links are not refreshed; `POST /enrichment/reprocess` re-runs it
+   - A `PATCH /memory/:id` that changes `content` clears the old summary and extracted entities and queues enrichment again. Other edits don't
 
 5. **Decaying**:
    - `relevance_score` decreases exponentially

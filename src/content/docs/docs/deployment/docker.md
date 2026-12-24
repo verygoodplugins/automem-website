@@ -176,7 +176,7 @@ Docker Compose creates an isolated network where services communicate using serv
 | 6333 | 6333 | qdrant | HTTP | Qdrant vector search API |
 | 6334 | 6334 | qdrant | gRPC | Qdrant vector search API (gRPC) |
 
-These mappings name no host IP, so Docker publishes every port on all host interfaces, not only on `localhost`. See [Restricting Network Exposure](#restricting-network-exposure) before you run the stack anywhere other than a trusted machine.
+The API port is published on all host interfaces, not only on `localhost`. From v0.16.3 the FalkorDB and Qdrant ports are published on `127.0.0.1` only, unless you set `AUTOMEM_DB_BIND_ADDRESS`. See [Restricting Network Exposure](#restricting-network-exposure) before you run the stack anywhere other than a trusted machine.
 
 ### Internal DNS Resolution
 
@@ -258,7 +258,7 @@ Docker Compose is optimized for development. Production deployments require secu
 |---|---|---|
 | **Debug Mode** | Server runs with `debug=False` | Keep the production process configured without the Flask debugger |
 | **API Tokens** | Defaults to `test-token`, `test-admin-token` | Generate cryptographically secure tokens (32+ chars) |
-| **Port Exposure** | Ports published on all host interfaces (no host IP in the mappings) | Bind to `127.0.0.1`; to filter instead, use Docker's `DOCKER-USER` iptables chain or an external firewall (on Linux, ufw and firewalld rules do not apply to Docker-published ports); use a reverse proxy (nginx, Traefik) and expose only necessary ports |
+| **Port Exposure** | API port published on all host interfaces; database ports on `127.0.0.1` | Bind the API to `127.0.0.1` too; to filter instead, use Docker's `DOCKER-USER` iptables chain or an external firewall (on Linux, ufw and firewalld rules do not apply to Docker-published ports); use a reverse proxy (nginx, Traefik) and expose only necessary ports |
 | **Volume Backups** | Manual exports to `./backups/` | Automated backups to S3/remote storage (see [Backup & Recovery](/docs/operations/backup/)) |
 | **Resource Limits** | Unlimited | Set `deploy.resources.limits` in docker-compose.yml |
 | **Restart Policy** | `restart: unless-stopped` | Use `restart: always` with health checks |
@@ -268,11 +268,11 @@ Docker Compose is optimized for development. Production deployments require secu
 
 ### Restricting Network Exposure
 
-`docker-compose.yml` lists each published port without a host IP (for example `"${AUTOMEM_API_HOST_PORT:-8001}:8001"`), so Docker binds it on all host interfaces. That is standard Docker behavior: other machines that can reach this host can reach the stack, not only `localhost`. The compose file also falls back to `test-token` and `test-admin-token` when `AUTOMEM_API_TOKEN` and `ADMIN_API_TOKEN` are unset, and it sets no FalkorDB password or Qdrant API key by default.
+`docker-compose.yml` publishes the API port without a host IP (`"${AUTOMEM_API_HOST_PORT:-8001}:8001"`), so Docker binds it on all host interfaces, and other machines that can reach this host can reach the API. From v0.16.3 the FalkorDB and Qdrant ports bind to `127.0.0.1` by default. Compose files older than that publish them on all interfaces too, and so does `AUTOMEM_DB_BIND_ADDRESS=0.0.0.0`. The compose file also falls back to `test-token` and `test-admin-token` when `AUTOMEM_API_TOKEN` and `ADMIN_API_TOKEN` are unset, and it sets no FalkorDB password or Qdrant API key by default.
 
 Before you use the stack on a shared network or a server:
 
-- **Bind to loopback.** Add `127.0.0.1:` to each port mapping you keep, for example `"127.0.0.1:${AUTOMEM_API_HOST_PORT:-8001}:8001"`. If you filter the ports instead, use rules in Docker's `DOCKER-USER` iptables chain or a firewall outside the host, such as a cloud security group. On Linux, ufw and firewalld rules do not apply to Docker-published ports, so `ufw deny 6379` does not close the FalkorDB port.
+- **Bind to loopback.** Add `127.0.0.1:` to the API's port mapping: `"127.0.0.1:${AUTOMEM_API_HOST_PORT:-8001}:8001"`. Leave `AUTOMEM_DB_BIND_ADDRESS` unset. On a Compose file older than v0.16.3, add `127.0.0.1:` to the database ports too. If you filter the ports instead, use rules in Docker's `DOCKER-USER` iptables chain or a firewall outside the host, such as a cloud security group. On Linux, ufw and firewalld rules do not apply to Docker-published ports, so `ufw deny 6379` does not close the FalkorDB port.
 - **Drop ports you do not use.** The Flask API reaches FalkorDB and Qdrant over the Compose network (`FALKORDB_HOST=falkordb`, `QDRANT_URL=http://qdrant:6333`), so only your own tools need the `6379`, `3000`, `6333`, and `6334` host ports.
 - **Set real secrets.** Put strong `AUTOMEM_API_TOKEN` and `ADMIN_API_TOKEN` values in `.env`, and set `FALKORDB_PASSWORD`, before you expose any port.
 

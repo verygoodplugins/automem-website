@@ -23,18 +23,16 @@ function between(text, startMarker, endMarker) {
   return rest.slice(0, end);
 }
 
-test('overview: the embedding worker does not retry a failed batch', async () => {
+// v0.17.0 automem/embedding/runtime_pipeline.py#L97-L178 retries what has no stored vector yet.
+test('overview: the embedding worker retries a failed batch', async () => {
   const page = await readDoc('overview.md');
   const workers = between(page, '**Worker responsibilities:**', '\n---');
   const bullet = workers.split('\n').find((line) => line.startsWith('- **EmbeddingWorker**'));
 
   assert.ok(bullet, 'expected the EmbeddingWorker bullet');
   assert.match(bullet, /Batches requests \(20 items, 2-second timeout\)/u);
-  assert.match(bullet, /A failed batch is not re-queued/u);
-  assert.match(bullet, /falls back to per-item calls/u);
-  assert.match(bullet, /placeholder vector/u);
-  assert.doesNotMatch(bullet, /retries on failure/u);
-  assert.doesNotMatch(bullet, /max 3 attempts/u);
+  assert.match(bullet, /the worker tries the items one at a time/u);
+  assert.match(bullet, /the batch is retried up to `EMBEDDING_MAX_ATTEMPTS`, and no placeholder vector is stored/u);
 });
 
 test('overview: the consolidation scheduler lists five tasks including the disabled-by-default identity task', async () => {
@@ -78,17 +76,16 @@ test('memory model: temporal links use PRECEDED_BY', async () => {
   assert.doesNotMatch(enriching, /OCCURRED_BEFORE/u);
 });
 
-test('memory model: PATCH does not queue re-enrichment in the lifecycle', async () => {
+// v0.17.0 automem/api/memory.py calls enqueue_enrichment only when PATCH changes content.
+test('memory model: a content PATCH queues re-enrichment in the lifecycle', async () => {
   const page = await readDoc('core-concepts/memory-model.md');
   const lifecycle = between(page, '## Memory Lifecycle', '## Implementation Details');
   const active = between(lifecycle, '4. **Active**:', '5. **Decaying**:');
 
-  assert.match(lifecycle, /Active --> Active: PATCH \/memory\/:id<br\/>No enrichment job queued/u);
+  assert.match(lifecycle, /Active --> EnrichmentQueued: PATCH \/memory\/:id<br\/>Content changed/u);
   assert.doesNotMatch(lifecycle, /ReEnrichment/u);
   assert.doesNotMatch(lifecycle, /Active --> Updated/u);
-  assert.doesNotMatch(lifecycle, /Content changed/u);
-  assert.match(active, /`PATCH \/memory\/:id` saves the edit without queuing enrichment/u);
-  assert.match(active, /`POST \/enrichment\/reprocess` re-runs it/u);
+  assert.match(active, /`PATCH \/memory\/:id` that changes `content` clears the old summary and extracted entities and queues enrichment again\. Other edits don't/u);
 });
 
 test('memory model: FalkorDB has no created indexes and Qdrant indexes tags, tag_prefixes, and type', async () => {
@@ -113,7 +110,7 @@ test('memory model: the Qdrant recovery script restores nodes only and archived 
 
   assert.match(
     stores,
-    /`scripts\/recover_from_qdrant\.py` re-creates `Memory` nodes from the Qdrant payloads\. It clears the graph first and does not restore relationships/u,
+    /`scripts\/recover_from_qdrant\.py` re-creates the missing `Memory` nodes from the Qdrant payloads\. It leaves existing graph data alone and does not restore relationships/u,
   );
   assert.doesNotMatch(stores, /Qdrant can rebuild FalkorDB if graph data is lost/u);
 
@@ -129,15 +126,15 @@ test('memory model: the classification cost tip names the default model', async 
   assert.match(tip, /Other `CLASSIFICATION_MODEL` values are priced differently/u);
 });
 
-test('enrichment: the job creation table lists batch creation, not PATCH', async () => {
+test('enrichment: the job creation table lists batch creation and content edits', async () => {
   const page = await readDoc('architecture/enrichment.md');
   const creation = between(page, '### Job Creation', '### Retry Logic');
 
   assert.match(creation, /\| Batch creation \| `POST \/memory\/batch` \| Automatic enqueue for each stored memory \|/u);
   assert.doesNotMatch(creation, /\| Memory update \|/u);
   assert.doesNotMatch(creation, /Re-enqueue if content\/tags changed/u);
-  assert.match(creation, /`PATCH \/memory\/:id` does not enqueue enrichment/u);
-  assert.match(creation, /Run `POST \/enrichment\/reprocess` to re-enrich it/u);
+  assert.match(creation, /\| Content edit \| `PATCH \/memory\/:id` \| Automatic enqueue when `content` changes \(from v0\.17\.0\) \|/u);
+  assert.match(creation, /A `PATCH` that leaves `content` alone queues nothing/u);
 });
 
 test('enrichment: a missing memory is a skipped success, not a recorded failure', async () => {

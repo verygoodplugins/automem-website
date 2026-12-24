@@ -91,13 +91,13 @@ test('health troubleshooting example matches the monitor arithmetic', async () =
   assert.doesNotMatch(troubleshooting, /Warning: 12% drift detected/);
 });
 
-test('health explains that the CLI threshold flags override the threshold env vars', async () => {
+// v0.17.0 health_monitor.py copies a threshold flag into the environment only when it was passed.
+test('health explains the order of threshold flags, env vars, and defaults', async () => {
   const page = await readDoc('health.md');
   const options = section(page, '### Monitor Command Options', '## Monitoring Best Practices');
 
-  assert.match(options, /copies `--drift-threshold` and `--critical-threshold` into the `HEALTH_MONITOR_DRIFT_THRESHOLD` and `HEALTH_MONITOR_CRITICAL_THRESHOLD` environment variables/);
-  assert.match(options, /a value set only in the environment is overwritten/);
-  assert.match(options, /Set the thresholds with the flags/);
+  assert.match(options, /From v0\.17\.0 a threshold flag wins over its environment variable \(`HEALTH_MONITOR_DRIFT_THRESHOLD`, `HEALTH_MONITOR_CRITICAL_THRESHOLD`\), which wins over the default/);
+  assert.match(options, /Older versions ignore the two variables, so set the thresholds with the flags there/);
 });
 
 test('health does not claim the webhook payload works for Slack and Discord as is', async () => {
@@ -134,8 +134,8 @@ test('health structured logging section reports what the endpoints really log', 
   assert.match(logging, /`\/analyze`: logs only a failure/);
   assert.match(logging, /`\/startup-recall`: logs only a failure/);
   assert.match(logging, /`recall_complete` \(`GET \/recall`\)/);
-  assert.match(logging, /stock log format prints only the message/);
-  assert.match(logging, /custom or JSON formatter/);
+  assert.match(logging, /From v0\.17\.0 the server prints them as JSON at the end of the log line/);
+  assert.match(logging, /Older versions print only the message/);
 });
 
 test('performance memory-create diagram shows the 201 the route returns', async () => {
@@ -182,12 +182,12 @@ test('performance enrichment status lists only the values /health returns', asyn
   assert.doesNotMatch(monitoring, /"error"/);
 });
 
-test('performance log volume claim depends on a formatter that renders extra fields', async () => {
+test('performance log volume claim is scoped to versions that print extra fields', async () => {
   const page = await readDoc('performance.md');
 
   assert.match(
     page,
-    /\*\*Structured Logging\*\*: With a formatter that renders `extra` fields, log volume increases by ~200 bytes per request \(the stock format prints only the message\)/,
+    /\*\*Structured Logging\*\*: From v0\.17\.0 the logged fields add roughly 200 bytes per request/,
   );
   assert.doesNotMatch(page, /\*\*Structured Logging\*\*: Log volume increases by/);
 });

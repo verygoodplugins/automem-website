@@ -38,7 +38,9 @@ test('backup page says Qdrant recovery restores Memory nodes without relationshi
   assert.doesNotMatch(page, /rebuild the entire FalkorDB graph structure/u);
   assert.doesNotMatch(page, /Parse `metadata\.relationships` array/u);
   assert.doesNotMatch(page, /If relationships were stored only in FalkorDB/u);
-  assert.match(page, /Clears the FalkorDB graph and re-creates `Memory` nodes from Qdrant's vector payloads\. Relationships are not restored\./u);
+  // v0.17.0 recover_from_qdrant.py uses MERGE ... ON CREATE SET and never clears the graph.
+  assert.match(page, /It doesn't clear the graph or change memories that are already there, and it can't restore relationships or entities/u);
+  assert.match(page, /The script in older releases deletes everything in FalkorDB before it rebuilds the memories/u);
   assert.match(page, /The script re-creates `Memory` nodes only, so relationship edges are not recovered/u);
 });
 
@@ -73,7 +75,7 @@ test('overview keeps the CHANGELOG-sourced batching figure', async () => {
   const page = await readDoc('overview.md');
 
   // AutoMem's CHANGELOG (v0.6.0, "Embedding Batching (40-50% Cost Reduction)") is the source.
-  assert.match(page, /- \*\*EmbeddingWorker\*\*: Batches requests \(20 items, 2-second timeout\) to reduce API costs by 40-50%\. A failed batch is not re-queued/u);
+  assert.match(page, /- \*\*EmbeddingWorker\*\*: Batches requests \(20 items, 2-second timeout\) to reduce API costs by 40-50%\./u);
 });
 
 test('enrichment temporal links describe the fixed 7-day, 5-memory window', async () => {

@@ -101,10 +101,11 @@ test('guided cloud setup attributes a 401 to the authenticated recall probe, not
   assert.match(page, /sends an authenticated `GET \/recall\?limit=1` request after the health check/u);
 });
 
-// Item 2: Compose publishes ports with no host IP, so Docker binds all host interfaces.
+// Item 2: Compose publishes the API port with no host IP, so Docker binds all host interfaces.
+// Since v0.16.3 the database ports use ${AUTOMEM_DB_BIND_ADDRESS:-127.0.0.1} (docker-compose.yml).
 const dockerPages = ['getting-started/docker.md', 'deployment/docker.md'];
 
-test('Docker pages say Compose ports are published on all host interfaces', async () => {
+test('Docker pages say which Compose ports are published on all host interfaces', async () => {
   for (const path of dockerPages) {
     const page = await readDoc(path);
 
@@ -112,16 +113,16 @@ test('Docker pages say Compose ports are published on all host interfaces', asyn
     assert.doesNotMatch(page, /\| External Access \| Local only \| Local only \|/u);
     assert.match(
       page,
-      /\| \*\*Port Exposure\*\* \| Ports published on all host interfaces \(no host IP in the mappings\) \| Bind to `127\.0\.0\.1`; to filter instead, use Docker's `DOCKER-USER` iptables chain or an external firewall \(on Linux, ufw and firewalld rules do not apply to Docker-published ports\);/u,
+      /\| \*\*Port Exposure\*\* \| API port published on all host interfaces; database ports on `127\.0\.0\.1` \| Bind the API to `127\.0\.0\.1` too; to filter instead, use Docker's `DOCKER-USER` iptables chain or an external firewall \(on Linux, ufw and firewalld rules do not apply to Docker-published ports\);/u,
       `${path} should describe the real port exposure`,
     );
-    assert.match(page, /These mappings name no host IP, so Docker publishes every port on all host interfaces/u);
+    assert.match(page, /The API port is published on all host interfaces[^\n]+From v0\.16\.3 the FalkorDB and Qdrant ports are published on `127\.0\.0\.1` only, unless you set `AUTOMEM_DB_BIND_ADDRESS`/u);
   }
 
   const gettingStarted = await readDoc('getting-started/docker.md');
   assert.match(
     gettingStarted,
-    /\| External Access \| Ports published on all host interfaces by default \(\[see below\]\(#restricting-network-exposure\)\) \| `app\.py` listens on all interfaces \|/u,
+    /\| External Access \| API port published on all host interfaces, databases on `127\.0\.0\.1` \(\[see below\]\(#restricting-network-exposure\)\) \| `app\.py` listens on all interfaces \|/u,
   );
 });
 
@@ -255,58 +256,54 @@ test('log level source links added by the sweep use a pinned AutoMem release', a
   }
 });
 
-// Item 6: enrichment retries are forced-only. The worker re-enqueues a failed job while its
-// memory ID is still in flight, so the duplicate check drops every non-forced retry.
-test('enrichment page limits retries to forced jobs', async () => {
+// Item 6: since v0.17.0 every failed job is retried: runtime_worker.py#L162-L179 moves the ID from
+// in flight to pending in one step. Before that only forced jobs were.
+test('enrichment page says every job is retried', async () => {
   const page = await readDoc('architecture/enrichment.md');
   const retryLogic = page.match(/### Retry Logic\n([\s\S]*?)\n---/u);
   const mechanics = page.match(/### Retry Mechanics\n([\s\S]*?)\n---/u);
 
   assert.ok(retryLogic && mechanics, 'expected the Retry Logic and Retry Mechanics sections');
-  assert.match(retryLogic[1], /^Only forced jobs are retried\./mu);
-  assert.match(retryLogic[1], /the failed memory ID is still marked in flight, so a non-forced job/u);
-  assert.match(retryLogic[1], /A non-forced job gets one attempt\./u);
-  assert.match(retryLogic[1], /so the worker does not retry it\. `POST \/enrichment\/reprocess` queues the memory again\./u);
+  assert.match(retryLogic[1], /This applies to every job, including the ones `POST \/memory` queues/u);
+  assert.match(retryLogic[1], /Before v0\.17\.0 only jobs from that endpoint were retried\./u);
   assert.doesNotMatch(page, /stays unenriched/u);
-  assert.match(retryLogic[1], /error \(non-forced job, or no attempts left\)/u);
-  assert.match(mechanics[1], /A non-forced job is never re-queued, because the in-flight duplicate check drops its re-enqueue\./u);
+  assert.match(retryLogic[1], /error \(no attempts left\)/u);
+  assert.match(mechanics[1], /When `attempt \+ 1` reaches `ENRICHMENT_MAX_ATTEMPTS`, the worker logs `Giving up on enrichment`/u);
 
   assert.doesNotMatch(page, /Jobs that fail during processing are retried up to/u);
   assert.doesNotMatch(page, /\| FalkorDB write failure \| Retry with flat backoff \| Max 3 attempts \|/u);
   assert.doesNotMatch(page, /\| Extraction exception \| Catch, log, retry \| Max 3 attempts \|/u);
   assert.doesNotMatch(page, /Maximum retry attempts before giving up/u);
-  assert.match(page, /It is removed from `enrichment_inflight` when the attempt ends, after any retry re-enqueue has been attempted/u);
+  assert.match(page, /A retry moves the ID from `enrichment_inflight` back to `enrichment_pending` in one step/u);
 });
 
-test('background processing page no longer promises automatic enrichment retries', async () => {
+test('background processing page says every enrichment job is retried', async () => {
   const page = await readDoc('architecture/background-processing.md');
   const retries = page.match(/### Enrichment Retries\n([\s\S]*?)\n### Embedding Retries/u);
 
   assert.ok(retries, 'expected the Enrichment Retries section');
-  assert.doesNotMatch(page, /Failed enrichment jobs are automatically retried/u);
-  assert.match(retries[1], /Only forced enrichment jobs \(from `POST \/enrichment\/reprocess`\) are retried/u);
-  assert.match(retries[1], /A non-forced job \(the kind `POST \/memory` queues\) is not retried\./u);
-  assert.match(retries[1], /The worker does not retry it\. `POST \/enrichment\/reprocess` queues the memory again\./u);
+  assert.match(retries[1], /Every enrichment job is retried after a failure/u);
+  assert.match(retries[1], /Before v0\.17\.0 only jobs from `POST \/enrichment\/reprocess` were retried\./u);
   assert.doesNotMatch(page, /stays unenriched/u);
   assert.doesNotMatch(page, /\| `ENRICHMENT_MAX_ATTEMPTS` \| 3 \| Max retries per memory \|/u);
 });
 
-test('every enrichment retry statement in the docs is scoped to forced jobs', async () => {
+test('no enrichment retry statement in the docs is limited to forced jobs', async () => {
   const memoryModel = await readDoc('core-concepts/memory-model.md');
-  assert.match(memoryModel, /so only forced jobs from `POST \/enrichment\/reprocess` are retried/u);
+  assert.match(memoryModel, /Every job is retried\. Before v0\.17\.0 only jobs from `POST \/enrichment\/reprocess` were/u);
 
   const overview = await readDoc('overview.md');
   assert.doesNotMatch(overview, /Failed jobs remain in queue with retry tracking/u);
-  assert.match(overview, /only forced jobs are retried, and `POST \/enrichment\/reprocess` re-queues memories that were not enriched/u);
+  assert.match(overview, /retried up to `ENRICHMENT_MAX_ATTEMPTS`; after that, `POST \/enrichment\/reprocess` re-queues memories that were not enriched/u);
 
   const rows = {
-    'getting-started/environment-variables.md': /\| `ENRICHMENT_MAX_ATTEMPTS` \| No \| `3` \| Max attempts for a forced job before giving up; non-forced jobs are not retried \|/u,
-    'reference/configuration.md': /\| `ENRICHMENT_MAX_ATTEMPTS` \| int \| No \| `3` \| Max attempts for a forced job before giving up; non-forced jobs are not retried \|/u,
-    'development/local-setup.md': /\| `ENRICHMENT_MAX_ATTEMPTS` \| `3` \| Max attempts for a forced enrichment job; non-forced jobs are not retried \|/u,
-    'reference/api/admin.md': /\| `max_attempts` \| integer \| Maximum attempts for a forced job before giving up; non-forced jobs are not retried/u,
+    'getting-started/environment-variables.md': /\| `ENRICHMENT_MAX_ATTEMPTS` \| No \| `3` \| Total attempts per enrichment job, including the first \|/u,
+    'reference/configuration.md': /\| `ENRICHMENT_MAX_ATTEMPTS` \| int \| No \| `3` \| Total attempts per enrichment job, including the first \|/u,
+    'development/local-setup.md': /\| `ENRICHMENT_MAX_ATTEMPTS` \| `3` \| Total attempts per enrichment job, including the first \|/u,
+    'reference/api/admin.md': /\| `max_attempts` \| integer \| Total attempts per enrichment job, including the first/u,
   };
   for (const [path, row] of Object.entries(rows)) {
-    assert.match(await readDoc(path), row, `${path} should scope ENRICHMENT_MAX_ATTEMPTS to forced jobs`);
+    assert.match(await readDoc(path), row, `${path} should describe ENRICHMENT_MAX_ATTEMPTS as total attempts`);
   }
 });
 
@@ -314,7 +311,7 @@ test('background processing retry link added by the sweep uses a pinned AutoMem 
   const page = await readDoc('architecture/background-processing.md');
   const links = [
     ...page.matchAll(
-      /automem\/blob\/([0-9a-f]{40})\/automem\/enrichment\/runtime_worker\.py#L37-L41/gu,
+      /automem\/blob\/([0-9a-f]{40})\/automem\/enrichment\/runtime_worker\.py#L162-L179/gu,
     ),
   ];
 
@@ -767,7 +764,7 @@ test('configuration reference does not say every endpoint except /health needs t
   assert.doesNotMatch(page, /All endpoints except `\/health` require authentication/u);
   assert.match(
     page,
-    /Every endpoint except `\/health`, `\/backup`, and `\/viewer\*` \(plus `OPTIONS` preflight requests\) requires the API token when `AUTOMEM_API_TOKEN` is set\. `\/backup` skips that guard but requires the admin token instead:/u,
+    /Every endpoint except `\/health`, `\/backup`, and `\/viewer\*` \(plus `OPTIONS` preflight requests\) requires the API token\. `\/backup` skips that guard but requires the admin token instead\. From v0\.17\.0, while `AUTOMEM_API_TOKEN` is unset the guarded endpoints and `\/health` answer `503`:/u,
   );
 });
 
@@ -826,7 +823,8 @@ test('recall limit facts that remain on the docs match the pinned server behavio
   assert.match(configuration, /^\| `RECALL_MAX_LIMIT` \| int \| No \| `100` \| Maximum results returned by `\/recall` \|$/mu);
 
   const hybrid = await readDoc('core-concepts/hybrid-search.md');
-  assert.match(hybrid, /^\| `limit` \| integer \| 5 \| Maximum seed results \|$/mu);
+  // Since v0.17.0 limit caps the total, expansions included (automem PR 288).
+  assert.match(hybrid, /^\| `limit` \| integer \| 5 \| Maximum results, including expanded memories from v0\.17\.0 \|$/mu);
 });
 
 // Fix round 1: memory-operations.md keeps the substring that tests/memory-operations-docs.test.mjs
@@ -883,18 +881,17 @@ test('guided cloud setup says a rejected key on a fresh deploy shows as isn\'t r
   );
 });
 
-// Fix round 1: the worker sleeps only when a re-enqueue follows (runtime_worker.py:149-152), so it
-// does not sleep after the final failure, and max_attempts is a forced-job limit.
+// Fix round 1: the worker sleeps only when a re-enqueue follows (v0.17.0 runtime_worker.py#L162-L179),
+// so it does not sleep after the final failure.
 test('enrichment pages say the backoff sleep happens only for failures that are re-enqueued', async () => {
   const enrichment = await readDoc('architecture/enrichment.md');
   const background = await readDoc('architecture/background-processing.md');
 
   assert.match(enrichment, /After a failure that has attempts left, the worker sleeps `ENRICHMENT_FAILURE_BACKOFF_SECONDS`/u);
-  assert.match(enrichment, /The worker still sleeps the backoff after a failure that has attempts left, but the re-enqueue is dropped/u);
   assert.match(enrichment, /a flat sleep of `ENRICHMENT_FAILURE_BACKOFF_SECONDS` after each failure that is re-enqueued\./u);
-  assert.match(enrichment, /- `max_attempts` — Configured attempt limit for forced jobs \(`ENRICHMENT_MAX_ATTEMPTS`\)/u);
+  assert.match(enrichment, /- `max_attempts` — Configured attempt limit per job \(`ENRICHMENT_MAX_ATTEMPTS`\)/u);
   assert.doesNotMatch(enrichment, /Configured retry limit/u);
-  assert.match(background, /sleeps this flat duration after each failure that is re-enqueued, then re-enqueues the job/u);
-  assert.match(background, /The worker still sleeps the backoff after a failure that has attempts left/u);
+  assert.match(background, /The worker sleeps this long after a failure, then \[puts the job back on the queue\]/u);
+  assert.match(background, /After the last attempt the worker logs `Giving up on enrichment`/u);
   assert.doesNotMatch(background, /sleeps this flat duration on each failure/u);
 });

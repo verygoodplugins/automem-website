@@ -18,7 +18,7 @@ Key implementation files:
 - [automem/utils/tags.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/tags.py) — Tag prefix utilities
 :::
 
-This document explains AutoMem's hybrid search system, which combines semantic, lexical, graph, temporal, and metadata signals to retrieve and rank memories. Current canonical benchmark claims are **87.00% on LongMemEval full** with **97.00% recall@5**, and **84.74% on LoCoMo full**. See [Benchmarks](/benchmarks/) for the experiment log and methodology links.
+This document explains AutoMem's hybrid search system, which combines semantic, lexical, graph, temporal, and metadata signals to retrieve and rank memories. In the May 2026 run of AutoMem's own test harness, it scored **87.00% on LongMemEval full** with **97.00% recall@5**. See [Benchmarks](/benchmarks/) for the experiment log and methodology links.
 
 For information about the memory structure being searched, see [Memory Model](/docs/core-concepts/memory-model/). For details on relationship types used in graph traversal, see [Relationship Types](/docs/core-concepts/relationship-types/). For API usage, see [Recall Operations](/docs/reference/api/recall-operations/).
 
@@ -177,6 +177,12 @@ tags=entity:people&tag_match=prefix&tag_mode=all
 tags=project&tags=decision&tag_mode=all
   → Matches: Memories tagged with both "project" AND "decision"
 ```
+
+From v0.17.0 a prefix filter treats `/` and `:` as the same separator. `exclude_tags` compares plain text prefixes, so `exclude_tags=auth` also removes `auth-login`.
+
+### Original-Text Search
+
+From v0.17.0, text queries also search the text you sent for each memory, even when the server stored a summary of it. A match counts toward the keyword score. See [Recall Operations](/docs/reference/api/recall-operations/#original-text-search) for the details and for how to index memories stored before the upgrade.
 
 ### Metadata Scoring Components
 
@@ -432,7 +438,7 @@ Two more variables shape the recency component:
 | `expand_entities` | boolean | false | Enable entity expansion |
 | `expand_min_strength` | float | — | Minimum relation strength filter |
 | `expand_min_importance` | float | — | Minimum target importance filter |
-| `limit` | integer | 5 | Maximum seed results |
+| `limit` | integer | 5 | Maximum results, including expanded memories from v0.17.0 |
 | `sort` | enum | "score" | Sort order: `"score"`, `"time_asc"`, `"time_desc"`, `"updated_asc"`, `"updated_desc"` |
 
 ---
@@ -441,12 +447,12 @@ Two more variables shape the recency component:
 
 ### Benchmark Results
 
-AutoMem's current canonical results are sourced from the main repository's May 2026 benchmark verification trail, not from hand-maintained prose. The headline results are:
+These results come from the main repository's May 2026 verification run. A later run on 2026-10-22, the current internal result in the [experiment log](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/benchmarks/EXPERIMENT_LOG.md), scored 85.40% (427/500) on LongMemEval with 97.6% recall@5 (488/500).
 
 | Benchmark | Scope | Score | Retrieval | Notes |
 |---|---|---|---|---|
 | LongMemEval full | 500 questions | **87.00% (435/500)** | recall@5 **97.00% (485/500)** | `gpt-5-mini` answerer, pinned `gpt-5.4-mini-2026-03-17` judge |
-| LoCoMo full | 10 conversations, 1,986 questions | **84.74% (1683/1986)** | -- | Pinned `gpt-5.4-mini-2026-03-17` judge, 0 skips/errors |
+| LoCoMo full (diagnostic) | 10 conversations, 1,986 questions | 84.74% (1683/1986) | -- | Not an accuracy score: the harness looks up the evidence for each question itself. Use it only to compare runs of this harness |
 
 For category breakdowns, canary runs, exploratory signals, and reproduction links, see [Benchmarks](/benchmarks/).
 

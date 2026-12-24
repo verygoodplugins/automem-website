@@ -92,13 +92,13 @@ test('troubleshooting documents VECTOR_SIZE_AUTODETECT and its strict-mode runti
   assert.match(option1, /does not convert vectors from a different model/i);
   assert.match(option1, /use Option 2 or 3 to re-embed/);
 
-  // Strict mode raises, but the startup path swallows it and disables Qdrant.
+  // Since v0.17.0 strict mode stops `python app.py` (runtime_clients.py#L193-L197, runtime_wiring.py).
   assert.match(option1, /`VECTOR_SIZE_AUTODETECT=false` enforces strict matching/);
   assert.match(option1, /`VectorDimensionMismatchError`/);
   assert.match(option1, /FATAL: Vector dimension mismatch detected!/);
-  assert.match(option1, /Failed to ensure Qdrant collection; disabling client/);
-  assert.match(option1, /Qdrant client disabled/);
-  assert.doesNotMatch(option1, /exits?\b|startup fails|aborts?\b/i);
+  assert.match(option1, /passes the error on and `python app\.py` exits/);
+  assert.match(option1, /under a WSGI server, the error appears on the first request that uses Qdrant/);
+  assert.match(option1, /Older versions keep running with the Qdrant client disabled/);
 
   // The old source pointer and knob were wrong.
   assert.doesNotMatch(option1, /EMBEDDING_PROVIDER=auto/);

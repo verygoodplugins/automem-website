@@ -33,7 +33,7 @@ GET /recall
 |-----------|------|---------|-------------|
 | `query` | string | — | Natural language search query or wildcard `*` |
 | `embedding` | array[float] | — | Pre-computed embedding vector for semantic search |
-| `limit` | integer | 5 | Maximum results to return (capped at `RECALL_MAX_LIMIT=100`) |
+| `limit` | integer | 5 | Maximum results to return (capped at `RECALL_MAX_LIMIT=100`). From v0.17.0 this includes memories added by expansion |
 | `sort` / `order_by` | string | `score` | Sort mode: `score`, `time_desc`, `time_asc`, `updated_desc`, `updated_asc` |
 
 The `query` parameter triggers keyword extraction and full-text search. When `query="*"` or is omitted, the system returns trending memories ordered by importance.
@@ -43,7 +43,7 @@ The `query` parameter triggers keyword extraction and full-text search. When `qu
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `tags` | array[string] | — | Tags to filter by (can specify multiple) |
-| `exclude_tags` | array[string] | — | Tags to exclude (supports prefix matching) |
+| `exclude_tags` | array[string] | — | Tags to exclude. Always matches by prefix, whatever `tag_match` says |
 | `tag_mode` | string | `any` | Match mode: `any` or `all` |
 | `tag_match` | string | `prefix` | Match type: `prefix` or `exact` |
 
@@ -53,6 +53,9 @@ Tag filtering uses pre-computed `tag_prefixes` stored in both FalkorDB and Qdran
 - Query: `tags=slack`
 - Matches: `slack:channel:general`, `slack:user:U123`, `slack:reaction:thumbs-up`
 - Matches against the precomputed `tag_prefixes` field, which stores each tag's segment prefixes (`slack`, `slack:channel`, `slack:channel:general`), so a prefix filter is an exact membership check instead of a `STARTS WITH` scan
+- From v0.17.0, `/` and `:` count as the same separator in a prefix filter, so `tags=auth/login` matches `auth:login:password`. With `tag_match=exact` they stay different
+
+`exclude_tags` compares plain text instead of segments: `exclude_tags=auth` removes both `auth:login` and `auth-login`.
 
 **Mode behavior:**
 - `any` (default): Match if ANY filter tag present
@@ -118,6 +121,27 @@ Before 0.16, recall returned every matching memory regardless of lifecycle state
 Text queries can admit a bounded set of additional candidates when the query strongly matches whitelisted metadata values (the metadata "sidecar"). This is enabled by default and controlled by the `RECALL_METADATA_SEARCH_ENABLED` environment variable — there is **no request parameter**.
 
 The sidecar runs after vector and keyword candidates are merged. It reserves up to `max(1, min(limit, 10))` slots and can **upgrade** memories already in the candidate pool (their IDs are passed as `include_seen_ids`) so a strong metadata match is not dropped when the vector pool is full. Sidecar matches still pass the same tag, time, and state filters as other candidates.
+
+### Original-Text Search
+
+When the server summarizes a long memory, `content` holds the summary, and details from the full text may be missing from it. From v0.17.0 the server also keeps the text you sent in a FalkorDB full-text index, and text queries search that index as well. There is no request parameter or environment variable for this.
+
+- These matches pass the same tag, time, and state filters as other candidates
+- The result shows the memory's `content` as usual, not the original text. `score_components.original_text` is the share of query words found in the original
+- If the index is unavailable, the other searches still run. `original_text_index` in [`GET /health`](/docs/reference/api/health/) shows its state
+
+Memories stored before the upgrade are not in the index. To add them, run the backfill script from a checkout of the AutoMem repository, against your FalkorDB. It prints a plan and changes nothing until you pass `--apply`:
+
+```bash
+# See what would change
+python scripts/backfill_original_search.py --host 127.0.0.1 --port 6379 --dry-run
+
+# Write the changes, then check them
+python scripts/backfill_original_search.py --host 127.0.0.1 --port 6379 --apply
+python scripts/backfill_original_search.py --host 127.0.0.1 --port 6379 --verify
+```
+
+The script reads `FALKORDB_PASSWORD` from the environment, and it needs `--allow-remote` for a host other than your own machine. For memories summarized before the upgrade it indexes the summary, because an old saved original may no longer match the memory. The [backfill guide](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/original-text-backfill.md) covers that case and the other options.
 
 ### Vector Candidate Over-fetch
 
@@ -204,6 +228,8 @@ graph LR
 5. **Filtering**: Apply temporal and tag constraints
 6. **Scoring**: Combine weighted factors into final score
 7. **Relations**: Fetch connected memories (limited by `RECALL_RELATION_LIMIT`)
+
+From v0.17.0 a text query also runs an [original-text search](#original-text-search) before scoring.
 
 ---
 
@@ -374,6 +400,8 @@ graph TB
 
 The `_expand_related_memories()` function expands each seed memory by one hop, using a Cypher `MATCH` to follow typed relationship edges (e.g., `RELATES_TO`, `PREFERS_OVER`, `LEADS_TO`). Edges are ordered by update time (falling back to the related memory's `timestamp`), newest first, and capped at `relation_limit` per seed.
 
+From v0.17.0, expanded memories compete with the seeds for the `limit` places in the response. Raise `limit` if you want more of them. Before v0.17.0 they were added on top of `limit`.
+
 **Key configuration constants:**
 - `RECALL_RELATION_LIMIT` (default: 5) — Max edges per seed memory
 - `RECALL_EXPANSION_LIMIT` (default: 25) — Total expanded memories cap
@@ -525,8 +553,8 @@ The sample's numbers follow from the default weights. The query keywords are `po
 - `memory`: The stored memory record (Qdrant payload or FalkorDB node properties) with fields such as `content`, `tags`, `importance`, `timestamp`, `type`, `confidence`, and `metadata`. The memory ID is the result-level `id` (vector hits carry no ID inside `memory`) and the creation time is stored as `timestamp`; the MCP tool presents them as `memory_id` and `created_at`
 - `final_score`: Combined relevance score
 - `match_type`: Type of match — `vector`, `keyword`, `trending`, `metadata`, `tag`, `relation`, `entity_expansion`, `priority_id`, or `state_replacement`
-- `score_components`: Breakdown of scoring factors: the ten weighted components plus `context` (the context bonus), `evidence` (the strongest of the vector, keyword, metadata, and exact scores), and `relevance_gated`. Two keys appear only conditionally: `temporal` (the result's recency relative to the other candidates, 0.0 to 1.0) when the [recency re-rank](#relative-recency-bias) changes scores, and `entity_expansion` (0.15) on entity-expanded results
-- `relations`: Connected memories (if expansion enabled)
+- `score_components`: Breakdown of scoring factors: the ten weighted components plus `context` (the context bonus), `evidence` (the strongest of the vector, keyword, metadata, and exact scores), and `relevance_gated`. Other keys appear only conditionally: `original_text` on a match from the [original-text search](#original-text-search), `inherited_*` on a `state_replacement` result (the scores of the memory it replaced), `temporal` (the result's recency relative to the other candidates, 0.0 to 1.0) when the [recency re-rank](#relative-recency-bias) changes scores, and `entity_expansion` (0.15) on entity-expanded results
+- `relations`: Connected memories, up to `RECALL_RELATION_LIMIT` per result. Vector and keyword matches include them even when expansion is off. From v0.17.0 a related memory that is out of date is reduced to its `id`. With `expand_respect_tags=true`, so is one outside the request's `tags` or `exclude_tags`. By default its content is returned. For out-of-date memories, `state_mode=history` returns the content
 - `expanded_from_entity`: Entity that triggered expansion (if applicable)
 - `deduped_from`: IDs of duplicate results removed
 
@@ -540,6 +568,7 @@ When `expand_relations=true`:
     "enabled": true,
     "seed_count": 3,
     "expanded_count": 5,
+    "candidate_count": 9,
     "relation_limit": 5,
     "expansion_limit": 25,
     "respect_tags": false
@@ -554,10 +583,13 @@ When `expand_entities=true`:
   "entity_expansion": {
     "enabled": true,
     "expanded_count": 4,
+    "candidate_count": 6,
     "entities_found": ["rachel", "platform team"]
   }
 }
 ```
+
+From v0.17.0, `expanded_count` is the number of expanded memories in the response, and `candidate_count` is the number that passed the expansion filters, before duplicates, out-of-date memories, and `limit` reduce it.
 
 `entities_found` lists up to 10 entity names, lowercased, collected from the seed and relation-expanded results. Expansion searches at most 5 of them, so a listed name did not necessarily produce a result.
 
@@ -821,7 +853,8 @@ The MCP response also includes `structuredContent` with the (possibly budget-tri
 
 | Condition | Behavior | HTTP Status |
 |-----------|----------|------------|
-| FalkorDB unavailable | Graph-backed steps (keyword, trending, metadata, relation expansion) are skipped; vector search still runs | 200 |
+| FalkorDB not connected (the server never reached it) | Graph-backed steps (keyword, trending, metadata, original-text, relation expansion) are skipped. Vector search still runs, but can't tell whether a memory has been replaced | 200 |
+| FalkorDB fails after the server connected | From v0.17.0, a recall with `state_mode=current` (the default) that finds any memory fails, because it can't check for replacements. With `state_mode=history`, vector search still answers | 503, or 200 with `history` |
 | Qdrant unavailable | Graph-only mode (keyword + metadata) | 200 |
 | Embedding generation fails | Falls back to a deterministic placeholder vector, so vector hits are not semantically meaningful | 200 |
 | No query and no tags | Returns trending memories | 200 |
@@ -837,6 +870,7 @@ The system implements graceful degradation where vector search failures don't bl
 | Invalid `state_mode` | 400 | Not `current` or `history` |
 | Limit exceeds maximum | 200 | Clamped to `RECALL_MAX_LIMIT` |
 | Missing authentication | 401 | No valid token provided |
+| Current memory state could not be verified | 503 | From v0.17.0: with `state_mode=current`, FalkorDB failed while the server looked up replacements. Try again, or use `state_mode=history` |
 
 An unrecognized `time_query` expression is not an error: it is ignored, and only `start` and `end`, if given, set the time window. Error responses use the body `{"status": "error", "code": <HTTP status>, "message": "<description>"}`.
 

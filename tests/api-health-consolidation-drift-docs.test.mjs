@@ -159,7 +159,9 @@ test('health docs describe the polling monitor as scripts/health_monitor.py beha
   assert.match(monitoring, /percentage of the Qdrant count/);
   assert.match(monitoring, /Sends a warning alert if drift exceeds 5% \(`--drift-threshold`\)/);
   assert.match(monitoring, /Sends a critical alert if drift exceeds 50% \(`--critical-threshold`\)/);
-  assert.match(monitoring, /With `--auto-recover` it then runs `scripts\/recover_from_qdrant\.py`; without that flag it only alerts/);
+  // v0.17.0 health_monitor.py runs recovery only when FalkorDB has fewer memories than Qdrant.
+  assert.match(monitoring, /With `--auto-recover`, if FalkorDB has fewer memories than Qdrant, it then runs `scripts\/recover_from_qdrant\.py`; without that flag it only alerts/);
+  assert.match(monitoring, /When Qdrant has fewer, it only alerts/);
   assert.match(monitoring, /posted to the webhook set with `--webhook` or `HEALTH_MONITOR_WEBHOOK`/);
 
   assert.match(monitoring, /Monitor-->\|"Direct count query"\|FalkorDB/);
@@ -174,7 +176,7 @@ test('health docs describe the polling monitor as scripts/health_monitor.py beha
   assert.match(
     page,
     new RegExp(
-      `github\\.com/verygoodplugins/automem/blob/${pinnedShaPattern('automem')}/scripts/health_monitor\\.py#L40-L352`,
+      `github\\.com/verygoodplugins/automem/blob/${pinnedShaPattern('automem')}/scripts/health_monitor\\.py#L40-L365`,
     ),
   );
 });
@@ -197,7 +199,9 @@ test('health alert thresholds say drift already makes /health degraded', async (
 test('health docs name the AUTOMEM_API_TOKEN environment variable, not API_TOKEN', async () => {
   const page = await readDoc('health.md');
 
-  assert.match(page, /\*\*Authentication:\*\* Required when `AUTOMEM_API_TOKEN` is configured/);
+  // Since v0.17.0 an unset AUTOMEM_API_TOKEN is a 503, not open access (app.py, api_guard).
+  assert.match(page, /HTTP 503 with "API token not configured" while `AUTOMEM_API_TOKEN` is unset/);
+  assert.doesNotMatch(page, /Required when `AUTOMEM_API_TOKEN` is configured/);
   assert.doesNotMatch(page, /`API_TOKEN`/);
   assert.doesNotMatch(page, /Required when `API_TOKEN`/);
 });

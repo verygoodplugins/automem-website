@@ -40,12 +40,14 @@ test('recall log sample and parsing commands use the recall_complete message', a
 
   assert.equal(page.match(/Recall completed/gi), null, 'no stale "Recall completed" message');
   assert.match(page, /logger\.info\("recall_complete", extra=\{/);
-  assert.match(page, /railway logs \| grep "recall_complete" \| jq 'select\(\.latency_ms > 500\)'/);
-  assert.match(page, /railway logs \| grep "recall_complete" \| jq '\.query' \| sort \| uniq -c/);
-  assert.equal(page.match(/recall_complete/g).length, 3, 'sample plus two grep commands');
+  assert.match(page, /railway logs \| grep "recall_complete" \| sed 's\/\^\[\^\{\]\*\/\/' \| jq 'select\(\.latency_ms > 500\)'/);
+  assert.match(page, /railway logs \| grep "recall_complete" \| sed 's\/\^\[\^\{\]\*\/\/' \| jq '\.results'/);
+  assert.doesNotMatch(page, /jq '\.query'/);
+  assert.equal(page.match(/recall_complete/g).length, 4, 'code sample, log line, and two grep commands');
 });
 
-test('recall logged-fields table lists all twelve emitted fields', async () => {
+// v0.17.0 no longer logs the query text (automem/api/recall.py, recall_complete).
+test('recall logged-fields table lists all eleven emitted fields', async () => {
   const page = await readPerformancePage();
   const table = section(
     page,
@@ -65,7 +67,6 @@ test('recall logged-fields table lists all twelve emitted fields', async () => {
       'is_multi',
       'latency_ms',
       'limit',
-      'query',
       'results',
       'vector_enabled',
       'vector_matches',
@@ -87,24 +88,25 @@ test('recall logging code sample emits the same fields as the table', async () =
 
   assert.ok(sample, 'expected the recall_complete logging sample');
   const keys = [...sample[1].matchAll(/^\s+"([a-z_]+)":/gm)].map(([, name]) => name);
-  assert.equal(keys.length, 12);
+  assert.equal(keys.length, 11);
+  assert.ok(!keys.includes('query'));
   for (const key of ['has_exclude_filter', 'dedup_removed', 'is_multi', 'context_language']) {
     assert.ok(keys.includes(key), `sample is missing ${key}`);
   }
 });
 
-test('log parsing examples and the structured logging premise require a JSON formatter', async () => {
+// v0.17.0 StructuredFormatter appends the extra fields as JSON (automem/runtime_environment.py).
+test('log parsing examples strip the text before the JSON fields', async () => {
   const page = await readPerformancePage();
   const purpose = section(page, '### Purpose', '### Implementation Pattern');
   const parsing = section(page, '### Log Parsing and Analysis', '## Monitoring and Observability');
 
-  assert.match(purpose, /With a JSON log formatter that renders `extra` fields \(stock AutoMem does not ship one\)/);
+  assert.match(purpose, /From v0\.17\.0 the server prints those fields as JSON at the end of the log line/);
   assert.doesNotMatch(purpose, /provides machine-parseable performance data in log output/);
-  assert.match(parsing, /need a JSON log formatter that renders `extra` fields/);
-  assert.match(parsing, /Stock AutoMem does not ship one/);
-  assert.match(parsing, /default format prints only the message/);
+  assert.match(parsing, /The `sed` command below removes the text before the JSON/);
+  assert.match(parsing, /Older versions print only the message, without the fields/);
   assert.ok(
-    parsing.indexOf('JSON log formatter') < parsing.indexOf('```bash'),
+    parsing.indexOf('Older versions') < parsing.indexOf('```bash'),
     'qualifier must come before the commands',
   );
 });

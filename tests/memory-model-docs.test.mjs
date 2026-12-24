@@ -264,22 +264,22 @@ test('LLM classification documents the configurable model, token parameter, and 
   assert.doesNotMatch(validation, /Returned type must exist in `MEMORY_TYPES`/);
 });
 
-test('the lifecycle describes flat backoff and forced-only enrichment retries', async () => {
+test('the lifecycle describes flat backoff and retries for every enrichment job', async () => {
   const page = await readPage();
   const lifecycle = between(page, '## Memory Lifecycle', '## Implementation Details');
   const queued = between(lifecycle, '2. **Enrichment Queued**:', '3. **Enriching**:');
 
   assert.doesNotMatch(page, /exponential backoff/i);
-  assert.doesNotMatch(lifecycle, /Retry \(max 3\)|Backoff retry|Max attempts\n/);
+  assert.doesNotMatch(lifecycle, /Retry \(max 3\)|Backoff retry/);
   assert.doesNotMatch(queued, /polls queue every 2 seconds/);
   assert.match(queued, /wakes at least every `ENRICHMENT_IDLE_SLEEP_SECONDS` \(default 2 seconds\)/);
   assert.match(queued, /Up to `ENRICHMENT_MAX_ATTEMPTS` attempts \(default 3\)/);
   assert.match(queued, /flat `ENRICHMENT_FAILURE_BACKOFF_SECONDS` sleep \(default 5 seconds\)/);
-  assert.match(queued, /in-flight duplicate check, which drops it for non-forced jobs/);
-  assert.match(queued, /only forced jobs from `POST \/enrichment\/reprocess` are retried/);
+  // v0.17.0 runtime_worker.py#L162-L179 re-queues forced and non-forced jobs alike.
+  assert.match(queued, /Every job is retried\./);
 
-  assert.match(lifecycle, /EnrichmentFailed --> Enriching: Forced jobs only<br\/>Flat backoff/);
-  assert.match(lifecycle, /EnrichmentFailed --> Abandoned: Non-forced job<br\/>or max attempts/);
+  assert.match(lifecycle, /EnrichmentFailed --> Enriching: Attempts left<br\/>Flat backoff/);
+  assert.match(lifecycle, /EnrichmentFailed --> Abandoned: Max attempts/);
 });
 
 test('validation rules match what POST /memory enforces', async () => {

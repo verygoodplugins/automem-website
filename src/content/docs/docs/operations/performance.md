@@ -53,7 +53,7 @@ graph TB
     subgraph "Optimization 4: Structured Logging"
         APIRequest["API Request"]
         PerfCounters["time.perf_counter()<br/>Start/End timestamps"]
-        StructuredLog["logger.info()<br/>extra={'query': ..., 'latency_ms': ..., 'results': ...}"]
+        StructuredLog["logger.info()<br/>extra={'latency_ms': ..., 'results': ...}"]
         QueryTimeField["Response JSON<br/>query_time_ms field"]
 
         APIRequest --> PerfCounters
@@ -215,7 +215,7 @@ Selected API endpoints track query execution time using `time.perf_counter()` an
 
 ### Purpose
 
-Structured logging attaches machine-parseable performance data to log records. With a JSON log formatter that renders `extra` fields (stock AutoMem does not ship one), this enables:
+Structured logging attaches machine-parseable performance data to log records. From v0.17.0 the server prints those fields as JSON at the end of the log line. This enables:
 
 - Automated performance analysis
 - Bottleneck identification
@@ -228,7 +228,6 @@ Logs use the `extra={}` parameter to include structured data alongside log messa
 
 ```python
 logger.info("recall_complete", extra={
-    "query": query,
     "results": len(memories),
     "latency_ms": elapsed_ms,
     "vector_enabled": qdrant_available,
@@ -247,8 +246,7 @@ logger.info("recall_complete", extra={
 
 | Field | Type | Description |
 |---|---|---|
-| `query` | string | Query text |
-| `results` | int | Number of results returned |
+| `results` | int | Direct matches, before expansion and score filters. The response `count` has the number returned |
 | `latency_ms` | float | Query execution time |
 | `vector_enabled` | bool | Qdrant availability |
 | `vector_matches` | int | Semantic search hits (if applicable) |
@@ -259,6 +257,8 @@ logger.info("recall_complete", extra={
 | `dedup_removed` | int | Results dropped as duplicates (same memory ID or content fingerprint) |
 | `is_multi` | bool | Multi-query mode: `queries` supplied, or `auto_decompose` generated sub-queries |
 | `context_language` | string \| null | Language from the context profile |
+
+From v0.17.0 the query text is no longer logged, and the service's own access log replaces everything after `?` in a URL with `[REDACTED]`. A proxy in front of AutoMem can still log the full URL, so send the API key in a header. Logs from older versions can contain query text and API keys sent as `?api_key=`.
 
 ### Memory Store Logged Fields
 
@@ -276,17 +276,23 @@ logger.info("recall_complete", extra={
 
 ### Log Parsing and Analysis
 
-These commands need a JSON log formatter that renders `extra` fields. Stock AutoMem does not ship one: its default format prints only the message, so the fields never appear in the output.
+From v0.17.0 a log line looks like this, with the fields at the end:
+
+```
+2026-12-24 10:30:00,000 | INFO | automem.api | recall_complete | {"latency_ms": 47.3, "limit": 5, "results": 5}
+```
+
+The `sed` command below removes the text before the JSON. Older versions print only the message, without the fields.
 
 ```bash
 # Find slow recall queries (>500ms)
-railway logs | grep "recall_complete" | jq 'select(.latency_ms > 500)'
+railway logs | grep "recall_complete" | sed 's/^[^{]*//' | jq 'select(.latency_ms > 500)'
 
-# Count results by query pattern
-railway logs | grep "recall_complete" | jq '.query' | sort | uniq -c
+# Count recalls by number of direct matches (before expansion and score filters)
+railway logs | grep "recall_complete" | sed 's/^[^{]*//' | jq '.results' | sort -n | uniq -c
 
 # Monitor embedding queue status
-railway logs | grep "embedding_status" | jq '{status: .embedding_status, id: .memory_id}'
+railway logs | grep "embedding_status" | sed 's/^[^{]*//' | jq '{status: .embedding_status, id: .memory_id}'
 ```
 
 ---
@@ -423,7 +429,7 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=86400
 
 **Query Time Tracking**: `time.perf_counter()` adds <0.1ms per request (negligible)
 
-**Structured Logging**: With a formatter that renders `extra` fields, log volume increases by ~200 bytes per request (the stock format prints only the message)
+**Structured Logging**: From v0.17.0 the logged fields add roughly 200 bytes per request
 - Impact: Minimal for most log aggregation services
 - Mitigation: Configure log retention policies appropriately
 
