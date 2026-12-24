@@ -76,7 +76,7 @@ See [Authentication](/docs/reference/authentication/) for token generation and u
 | `OPENAI_BASE_URL` | No | _unset_ | Custom base URL for OpenAI-compatible APIs (OpenRouter, LiteLLM, vLLM) |
 | `VOYAGE_API_KEY` | No | _unset_ | Voyage AI API key |
 | `VOYAGE_MODEL` | No | `voyage-4` | Voyage AI embedding model (also: `voyage-4-large`, `voyage-4-lite`) |
-| `VOYAGE_INPUT_TYPES` | No | `query` | Voyage `input_type` roles: `query` sends `input_type=query` on recall only (works on existing stores, no re-embed); `off` sends no `input_type`; `both` also embeds stored memories as `document` (switching to/from `both` requires a full re-embed) |
+| `VOYAGE_INPUT_TYPES` | No | `query` | Which Voyage `input_type` to send, from v0.17.0: `query` (recall queries only, no re-embed), `off` (none, as before v0.17.0) or `both` (also embeds stored memories as `document`; switching to or from it needs a [full re-embed](/docs/architecture/embeddings/#manual-re-embedding)) |
 | `OLLAMA_BASE_URL` | No | `http://localhost:11434` | Ollama server endpoint |
 | `OLLAMA_MODEL` | No | `nomic-embed-text` | Ollama embedding model |
 | `OLLAMA_TIMEOUT` | No | `30` | Ollama request timeout in seconds |
@@ -214,7 +214,7 @@ Used only for the AutoMem test suite — do not set in production.
 
 ---
 
-Source-verified against AutoMem [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L81-L83), [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py), [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/scoring.py), and [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_integration.py).
+Source-verified against AutoMem [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L81-L83), [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py#L121-L125), [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/scoring.py#L236-L239), and [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_integration.py#L53-L92).
 
 MCP watchdog defaults verified against `mcp-automem` [`9a0bbf754dd31db524da25638b0e97907e32ff37`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/index.ts#L478-L485).
 

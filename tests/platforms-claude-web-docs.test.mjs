@@ -78,7 +78,7 @@ test('port caution says the memory service defaults to 8001 and does not blame F
   assert.doesNotMatch(caution[1], /5000/u);
 });
 
-test('token extraction lists the three getAuthToken header tiers and rejects query-string tokens', async () => {
+test('token extraction lists the three headers getAuthToken reads and scopes URL tokens to older sidecars', async () => {
   const auth = section(await readClaudeWebPage(), 'Authentication Options');
   const start = auth.indexOf('**Token extraction priority**');
   assert.notEqual(start, -1, 'expected the token extraction list');
@@ -94,12 +94,13 @@ test('token extraction lists the three getAuthToken header tiers and rejects que
   assert.doesNotMatch(extraction, /^\d+\. `AUTOMEM_API_TOKEN`/mu);
   assert.doesNotMatch(extraction, /^\d+\. `\?/mu);
 
-  assert.match(extraction, /`getAuthToken\(\)` checks only those three sources\./u);
-  assert.match(extraction, /[Qq]uery-string tokens.*are \*\*not accepted\*\*/u);
-  assert.match(extraction, /sidecar responds with `401`/u);
-  assert.doesNotMatch(extraction, /fall back to the sidecar's `AUTOMEM_API_TOKEN` environment variable/u);
+  assert.match(extraction, /`getAuthToken\(\)` reads only those three headers\. It ignores a token in the URL/u);
+  assert.match(extraction, /the sidecar never uses `AUTOMEM_API_TOKEN` from its own environment/u);
+  assert.match(extraction, /none of the headers, `\/mcp` and `\/mcp\/sse` answer `401`/u);
   assert.match(extraction, /forwarded to AutoMem as a `Bearer` token/u);
-  assert.match(extraction, /on every endpoint except `\/health`.+`check_database_health` does not test the token/u);
+  assert.match(extraction, /on every endpoint except `\/health`, so `check_database_health` does not test the token/u);
+  // Readers on an older sidecar still need to know what it accepts.
+  assert.match(extraction, /Sidecars older than v0\.17\.0 also read `\?api_key=`, `\?apiKey=` and `\?api_token=`, then fall back to their own `AUTOMEM_API_TOKEN`/u);
 });
 
 test('401 troubleshooting tests the token against an endpoint that checks it, not /health', async () => {
@@ -167,6 +168,8 @@ test('AutoMem source links on the page use the validated release revision', asyn
     'mcp-sse-server/server.js#L1051-L1085',
     'mcp-sse-server/server.js#L1119-L1128',
     'mcp-sse-server/server.js#L1936-L1943',
+    'mcp-sse-server/server.js#L1963-L1979',
+    'mcp-sse-server/server.js#L2038-L2046',
     'mcp-sse-server/server.js#L223-L263',
     'automem/runtime_wiring.py#L82',
   ]) {

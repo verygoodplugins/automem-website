@@ -333,7 +333,7 @@ The sidecar doesn't validate the token. It checks that one is present and leaves
 
 **Never put the token in the URL.** The released sidecar (AutoMem 0.16.2 and 0.16.3) still reads a token from a query parameter, but a URL with a token in it ends up in server logs, proxy logs, browser history and screenshots. Older versions of these docs had you connect that way. A later release ignores URL tokens altogether: [automem #312](https://github.com/verygoodplugins/automem/pull/312) is merged and, as of 2026-12-24, not in a tagged release yet.
 
-[ChatGPT](/docs/platforms/chatgpt/) can't send a header. It signs in with OAuth instead, which AutoMem v0.16.3 doesn't include yet.
+[ChatGPT](/docs/platforms/chatgpt/) can't send a header. It signs in with OAuth instead, which needs AutoMem v0.17.0 or later.
 
 ### Close an open sidecar
 
