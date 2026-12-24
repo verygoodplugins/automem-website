@@ -148,7 +148,7 @@ test('installer setup table does not call the local Docker port localhost-only',
   assert.doesNotMatch(page, /\| \*\*Local\*\* \| `8001` \(AutoMem API\) \| Localhost only \|/u);
   assert.match(
     page,
-    /\| \*\*Local\*\* \| `8001` \(AutoMem API\); the Compose stack also publishes `6379`, `3000`, `6333`, and `6334` \(FalkorDB and Qdrant\) \| Published on all host interfaces by default \(Docker Compose port mapping\); see \[Restricting Network Exposure\]\(\/docs\/getting-started\/docker\/#restricting-network-exposure\) \|/u,
+    /\| \*\*Local\*\* \| `8001` \(AutoMem API\); the Compose stack also publishes `6379`, `3000`, `6333`, and `6334` \(FalkorDB and Qdrant\) \| The API port is published on all host interfaces by default\. From v0\.16\.3 the database ports are on `127\.0\.0\.1` only\. See \[Restricting Network Exposure\]/u,
   );
 });
 

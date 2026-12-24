@@ -63,7 +63,7 @@ make dev
 
 This launches: Flask service on `:8001`, FalkorDB on `:6379`, Qdrant on `:6333`, FalkorDB graph browser on `:3000`.
 
-Endpoint configuration: `AUTOMEM_API_URL=http://127.0.0.1:8001` (no API key required in development mode)
+Endpoint configuration: `AUTOMEM_API_URL=http://127.0.0.1:8001` and `AUTOMEM_API_KEY=test-token`. The Compose stack uses `test-token` unless you set `AUTOMEM_API_TOKEN`.
 
 **Option 2: InstaPods Hosted**
 
@@ -106,7 +106,7 @@ Best for: enterprise deployments, custom infrastructure, air-gapped environments
 
 | Deployment | Ports Used | Accessibility |
 |---|---|---|
-| **Local** | `8001` (AutoMem API); the Compose stack also publishes `6379`, `3000`, `6333`, and `6334` (FalkorDB and Qdrant) | Published on all host interfaces by default (Docker Compose port mapping); see [Restricting Network Exposure](/docs/getting-started/docker/#restricting-network-exposure) |
+| **Local** | `8001` (AutoMem API); the Compose stack also publishes `6379`, `3000`, `6333`, and `6334` (FalkorDB and Qdrant) | The API port is published on all host interfaces by default. From v0.16.3 the database ports are on `127.0.0.1` only. See [Restricting Network Exposure](/docs/getting-started/docker/#restricting-network-exposure) |
 | **InstaPods** | `443` (HTTPS) | Internet |
 | **Railway** | `443` (HTTPS) | Internet |
 | **Self-hosted** | `8001` or custom | Depends on configuration |
@@ -633,14 +633,15 @@ For a manual MCP entry — for example Claude Desktop's `claude_desktop_config.j
       "command": "npx",
       "args": ["-y", "@verygoodplugins/mcp-automem"],
       "env": {
-        "AUTOMEM_API_URL": "http://localhost:8001"
+        "AUTOMEM_API_URL": "http://localhost:8001",
+        "AUTOMEM_API_KEY": "your-token"
       }
     }
   }
 }
 ```
 
-Add `"AUTOMEM_API_KEY": "your-token"` for authenticated (hosted) endpoints. Per-platform paths and snippets live in the [Platform Guides](/docs/platforms/claude-desktop/).
+Set `AUTOMEM_API_KEY` to the server's `AUTOMEM_API_TOKEN`. Local servers need it too. Per-platform paths and snippets live in the [Platform Guides](/docs/platforms/claude-desktop/).
 
 :::caution
 Provide the API key as-is — no `Bearer` prefix. The client adds `Bearer ` to the `Authorization` header for you. And verify your JSON has no trailing commas: one syntax error stops a client from loading any MCP server.
@@ -682,6 +683,7 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 | `node is required` from the launcher | Node/npm not installed | Install Node 20.19+ (`nvm install 20`), then re-run |
 | Installer says the package has no `install` | Old npm cache | The guided installer ships in `@verygoodplugins/mcp-automem` 0.15.0+; clear the npx cache or pin `@latest` |
 | Local server won't start | Port in use (`:8001`, `:6379`, `:6333`) | The installer retries automatically on port collisions during Docker startup (0.19.2+). If it fails after retries, stop the conflicting container (`docker ps`) or free the port, then re-run |
+| `503` with "API token not configured" | The server has no `AUTOMEM_API_TOKEN` (v0.17.0 or later) | Set it on the server and restart. See [Authentication](/docs/reference/authentication/#503-api-token-not-configured) |
 | `503 Service Unavailable` | FalkorDB unreachable | Check `FALKORDB_HOST` / `FALKORDB_PORT` |
 | `"qdrant": "disconnected"` | Qdrant not configured | Expected — set `QDRANT_URL` to enable vector search |
 | `401 Unauthorized` | Wrong/missing token | Verify `AUTOMEM_API_KEY`; provide it without a `Bearer` prefix |

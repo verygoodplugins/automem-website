@@ -107,7 +107,7 @@ args = ["-y", "@verygoodplugins/mcp-automem"]
 
 [mcp_servers.memory.env]
 AUTOMEM_API_URL = "http://127.0.0.1:8001"
-# AUTOMEM_API_KEY = "your-token-here"  # Required for cloud deployments
+AUTOMEM_API_KEY = "test-token"  # Docker Compose default; use your own token if you set one
 ```
 
 **For cloud/Railway deployment:**
@@ -131,6 +131,7 @@ args = ["/path/to/mcp-automem/dist/index.js"]
 
 [mcp_servers.memory.env]
 AUTOMEM_API_URL = "http://127.0.0.1:8001"
+AUTOMEM_API_KEY = "test-token"
 ```
 
 :::note
@@ -270,7 +271,8 @@ Memory types and when to use them:
 recall_memory(
   query: "Amanda's preferences",
   expand_entities: true,
-  auto_decompose: true
+  auto_decompose: true,
+  limit: 20
 )
 ```
 
@@ -287,7 +289,8 @@ recall_memory(
   query: "authentication patterns",
   expand_relations: true,
   expand_min_importance: 0.6,
-  expand_min_strength: 0.5
+  expand_min_strength: 0.5,
+  limit: 20
 )
 ```
 

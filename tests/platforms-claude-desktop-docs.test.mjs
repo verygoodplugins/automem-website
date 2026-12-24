@@ -29,8 +29,10 @@ test('one-click install names the extension field AutoMem API URL and its local 
   assert.match(install, /1\. Enter your \*\*AutoMem API URL\*\*/);
   assert.match(install, /defaults to `http:\/\/127\.0\.0\.1:8001` for a local AutoMem/);
   assert.match(install, /replace it with your Railway URL for cloud/);
-  assert.match(install, /2\. Optionally enter your \*\*API Key\*\*/);
-  assert.match(install, /skip for local/);
+  // automem v0.17.0 auth_helpers.py answers 503 without a token, and docker-compose.yml defaults it to test-token.
+  assert.match(install, /2\. Enter your \*\*API Key\*\*: the server's `AUTOMEM_API_TOKEN`/);
+  assert.match(install, /a local server needs it too/);
+  assert.doesNotMatch(install, /skip for local/);
   assert.doesNotMatch(page, /AutoMem Endpoint/);
 });
 

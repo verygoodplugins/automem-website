@@ -82,7 +82,8 @@ Enable graph traversal to follow relationships from seed results:
   "expand_min_importance": 0.5,
   "expand_min_strength": 0.3,
   "expansion_limit": 25,
-  "relation_limit": 5
+  "relation_limit": 5,
+  "limit": 20
 }
 ```
 
@@ -91,7 +92,7 @@ API parameters exposed in [`src/mcp-surface.ts` L373–L418](https://github.com/
 - `expand_relations: true` — Follow graph relationships from seed results
 - `expand_min_importance: 0.5` — Filter expanded results by importance threshold
 - `expand_min_strength: 0.3` — Only follow associations above strength threshold
-- `expansion_limit: 25` — Max expanded memories to include
+- `expansion_limit: 25` — Max expanded memories to consider, counted separately for relation and entity expansion. From v0.17.0 `limit` (default 5) caps the total returned, expanded memories included
 - `relation_limit: 5` — Max relationships to follow per seed result
 
 **Context-Aware Coding Recall**

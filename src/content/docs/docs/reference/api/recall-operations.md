@@ -95,7 +95,7 @@ Context hints add an unweighted context bonus to the final score (see the formul
 | `expand_relations` | boolean | false | Follow graph edges from seed results |
 | `expand_entities` | boolean | false | Multi-hop reasoning via entity tags |
 | `relation_limit` | integer | 5 | Max relations per seed (from `RECALL_RELATION_LIMIT`) |
-| `expansion_limit` | integer | 25 | Total max expanded memories (from `RECALL_EXPANSION_LIMIT`) |
+| `expansion_limit` | integer | 25 | Max expanded memories, counted separately for relation and entity expansion (from `RECALL_EXPANSION_LIMIT`) |
 | `expand_min_importance` | float | 0.0 | Minimum importance threshold for expanded memories |
 | `expand_min_strength` | float | 0.0 | Minimum relation strength to traverse |
 | `expand_respect_tags` | boolean | false | Restrict graph expansion to memories within the active tag scope |
@@ -651,7 +651,7 @@ Auto-detects TypeScript context → boosts `Style` type memories → prioritizes
 ### Graph Expansion with Filtering
 
 ```bash
-curl "https://your-automem-instance/recall?query=authentication&expand_relations=true&expand_min_strength=0.3&expand_min_importance=0.5" \
+curl "https://your-automem-instance/recall?query=authentication&expand_relations=true&expand_min_strength=0.3&expand_min_importance=0.5&limit=20" \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -660,7 +660,7 @@ Performs hybrid search for seed results → follows graph edges with strength �
 ### Multi-Hop Entity Search
 
 ```bash
-curl "https://your-automem-instance/recall?query=Sarah%27s+sister%27s+job&expand_entities=true" \
+curl "https://your-automem-instance/recall?query=Sarah%27s+sister%27s+job&expand_entities=true&limit=20" \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -829,7 +829,8 @@ The MCP response also includes `structuredContent` with the (possibly budget-tri
 {
   "query": "What does Amanda's sister do?",
   "expand_entities": true,
-  "expansion_limit": 10
+  "expansion_limit": 10,
+  "limit": 20
 }
 ```
 
@@ -841,7 +842,8 @@ The MCP response also includes `structuredContent` with the (possibly budget-tri
   "expand_relations": true,
   "expand_min_strength": 0.5,
   "expand_min_importance": 0.7,
-  "relation_limit": 3
+  "relation_limit": 3,
+  "limit": 20
 }
 ```
 
