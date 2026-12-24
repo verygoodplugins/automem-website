@@ -321,6 +321,8 @@ Desktop tools like Claude Desktop and Cursor IDE use the NPM package, which requ
 
 The client automatically injects the token as `Authorization: Bearer` header on all requests.
 
+<span id="sse-bridge-mcp-sse-server"></span>
+
 ### MCP Bridge
 
 Cloud clients such as Claude.ai and ElevenLabs reach AutoMem through the MCP bridge, a sidecar service. The client sends your AutoMem API token to the sidecar in a request header, and the sidecar forwards it to the AutoMem API as a `Bearer` token. Either header works:

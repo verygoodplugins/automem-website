@@ -62,6 +62,8 @@ graph TB
     AutoMemClientLocal -->|"HTTP REST"| Flask
 ```
 
+<span id="mcp-sse-server-key-components"></span>
+
 ### Remote Bridge Key Components
 
 | Component | File Location | Purpose |
@@ -175,6 +177,8 @@ graph LR
 ```
 
 ---
+
+<span id="mcp-sse-server-transport-protocols"></span>
 
 ## Remote Bridge: Transport Protocols
 
@@ -473,6 +477,8 @@ Bridges older than v0.17.0 return the API's own response for `json`, and don't s
 
 ---
 
+<span id="session-management-mcp-sse-server"></span>
+
 ## Session Management (remote bridge)
 
 The remote bridge maintains stateful sessions for the legacy SSE transport only. The Streamable HTTP endpoint is request-scoped at AutoMem v0.17.0: it ignores incoming session IDs and creates a fresh MCP server/transport per request.
@@ -530,6 +536,8 @@ From v0.17.0 the bridge answers only on hostnames it knows and returns `403 Inva
 Browser-based clients send an `Origin` header. By default the bridge accepts an origin whose hostname is one of those, and returns `403` for any other. Setting `MCP_ALLOWED_ORIGINS` replaces that rule, so list every browser origin you use, not only the new one. ChatGPT and Claude.ai call from their servers and aren't affected.
 
 ---
+
+<span id="deployment-integration-mcp-sse-server"></span>
 
 ## Deployment Integration (remote bridge)
 

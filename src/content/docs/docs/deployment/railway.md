@@ -436,6 +436,8 @@ graph TB
 | `FALKOR_PASSWORD` | Yes | None | Database authentication |
 | `REDIS_ARGS` | Recommended | None | Persistence config: `--save 60 1 --appendonly yes --appendfsync everysec` |
 
+<span id="mcp-sse-server-variables"></span>
+
 ### mcp-automem Variables
 
 | Variable | Required | Default | Description |
