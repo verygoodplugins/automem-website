@@ -198,7 +198,7 @@ Enhanced relationship types support additional semantic properties:
 | `DERIVED_FROM` | `transformation`, `confidence` | `{"transformation": "code-generation"}` |
 | `PART_OF` | `role`, `context` | `{"role": "authentication", "context": "login-feature"}` |
 | `SIMILAR_TO` | `score`, `updated_at` | `{"score": 0.87, "updated_at": "2025-01-15T10:00:00Z"}` |
-| `PRECEDED_BY` | `count`, `updated_at` | `{"count": 3, "updated_at": "2025-01-15T10:00:00Z"}` |
+| `PRECEDED_BY` | `count`, `updated_at` | `{"count": 1, "updated_at": "2025-01-15T10:00:00Z"}` |
 | `DISCOVERED` | `kind`, `confidence`, `similarity`, `updated_at`, `origin` | `{"kind": "explains", "confidence": 0.7, "updated_at": "2025-01-15T10:00:00Z"}` |
 
 ---
@@ -287,7 +287,7 @@ The enrichment worker creates `PRECEDED_BY` relationships to recent memories wit
 - **Trigger:** Every enriched memory
 - **Target:** Memories from the last 7 days
 - **Direction:** New memory → Older memory
-- **Properties:** `count` (incremented each time the edge is updated), `updated_at` (ISO timestamp)
+- **Properties:** `count` (`1`; versions before v0.17.0 added one on every update), `updated_at` (ISO timestamp)
 
 **Purpose:** Maintains conversation flow and temporal context for recall.
 

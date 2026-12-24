@@ -91,7 +91,7 @@ pytest -m unit tests/ -k "test_relevance_score"  # Specific function
 AUTOMEM_RUN_INTEGRATION_TESTS=1 pytest -rs -m integration tests/  # Integration tests (requires Docker stack)
 ```
 
-**MCP bridge:** the bridge's tests use Node's built-in test runner. `make test-node` (or `npm test` inside `mcp-sse-server/`, which runs `node --test`) runs them, `make test` runs them after the unit tests, and AutoMem's CI `node-test` job runs them on Node 20. The three tests in `parity.test.js` skip unless `AUTOMEM_RUN_PARITY_TESTS=1` is set, and when enabled they need a live stack. `make test-parity` starts its own Docker stack on port 8011 and runs the bridge tests with that variable set, which diffs the remote bridge against the stdio `mcp-automem` transport.
+**MCP bridge:** the bridge's tests use Node's built-in test runner. `make test-node` (or `npm test` inside `mcp-sse-server/`, which runs `node --test`) runs them, `make test` runs them after the unit tests, and AutoMem's CI `node-test` job runs them on Node 20. The tests in `parity.test.js` skip unless `AUTOMEM_RUN_PARITY_TESTS=1` is set, and when enabled they need a live stack. `make test-parity` starts its own Docker stack on port 8011 and runs the bridge tests with that variable set, which diffs the remote bridge against the stdio `mcp-automem` transport.
 
 ### Test Architecture
 
@@ -324,7 +324,7 @@ assert points == ["mem_001"]
 
 #### Uncovered Components
 
-**MCP Bridge** — `make test` and AutoMem's CI `node-test` job skip the three parity tests in `parity.test.js`. Cross-transport parity runs through `make test-parity` and the `MCP Transport Parity` workflow (`.github/workflows/mcp-parity.yml`), which runs on pull requests that touch `mcp-sse-server/**`, `automem/api/**`, or `app.py`. That workflow is `continue-on-error` while the harness still fails on known parity gaps, so a parity failure does not block a pull request.
+**MCP Bridge** — `make test` and AutoMem's CI `node-test` job skip the live parity tests in `parity.test.js`. They do run `recall-parity.test.js`, which compares `recall_memory` with the stdio package and needs no live stack. The full comparison runs through `make test-parity` or the `MCP Transport Parity Audit` workflow (`.github/workflows/mcp-parity.yml`). From v0.17.0 that workflow is started by hand only, because known gaps in the other five tools still fail it.
 
 ### Performance Testing Procedures
 

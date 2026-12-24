@@ -78,7 +78,7 @@ Edit `~/.claude.json` to add the AutoMem server:
 }
 ```
 
-For local development (no API key needed):
+For local development with the Docker Compose defaults (the token is `test-token` unless you set `AUTOMEM_API_TOKEN`):
 
 ```json
 {
@@ -87,7 +87,8 @@ For local development (no API key needed):
       "command": "npx",
       "args": ["-y", "@verygoodplugins/mcp-automem"],
       "env": {
-        "AUTOMEM_API_URL": "http://127.0.0.1:8001"
+        "AUTOMEM_API_URL": "http://127.0.0.1:8001",
+        "AUTOMEM_API_KEY": "test-token"
       }
     }
   }

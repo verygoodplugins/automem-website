@@ -83,7 +83,7 @@ Browser-to-API traffic must use the API's public domain — Railway private doma
 | `automem` | `ghcr.io/verygoodplugins/automem:stable` | Yes | Auth, API routes, data access, `/viewer/*` bootstrap |
 | `automem-graph-viewer` | `ghcr.io/verygoodplugins/automem-graph-viewer:stable` | Yes | Static React/Three.js UI; no DB secrets |
 | `mcp-automem` | `ghcr.io/verygoodplugins/mcp-automem:stable` | Yes | Remote MCP bridge for hosted clients |
-| `falkordb` | `falkordb/falkordb:latest` | No | Private graph database |
+| `falkordb` | `falkordb/falkordb:v4.20.7` | No | Private graph database. Don't use `latest`. If it already holds data, keep the version that wrote it: see [Docker](/docs/deployment/docker/#service-details) |
 | `qdrant` | `qdrant/qdrant:latest` or Qdrant Cloud | No/External | Vector store |
 
 Keep the standalone viewer service served at `/`. Only set `VITE_BASE_PATH=/viewer/` when the built assets are actually served from the AutoMem API origin under `/viewer/`.

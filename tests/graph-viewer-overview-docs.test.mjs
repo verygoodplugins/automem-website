@@ -70,7 +70,7 @@ test('/viewer is described as a configured redirect, not a bundled viewer', asyn
   assert.match(intro, /without it, `\/viewer` answers 503/);
   assert.match(intro, /`ENABLE_GRAPH_VIEWER` is enabled, which is the default/);
   assert.match(intro, /skips the API-token guard, but the viewer's own API calls do not/);
-  assert.match(intro, /when `AUTOMEM_API_TOKEN` is set, they need that token/);
+  assert.match(intro, /they need your `AUTOMEM_API_TOKEN`\. From v0\.17\.0 the API answers `503` to them if the server has no token set/);
   assert.doesNotMatch(intro, /directly from a running AutoMem instance/);
   assert.doesNotMatch(intro, /compatibility routes that redirect into the graph viewer/);
 });

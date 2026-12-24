@@ -171,9 +171,7 @@ Memories stored by GitHub Copilot are accessible from any other AutoMem-connecte
 | Variable | Required | Purpose |
 |----------|---------|---------|
 | `AUTOMEM_API_URL` | Yes for the cloud agent | AutoMem service URL (must be public). It defaults to `http://127.0.0.1:8001`, which the Copilot agent cannot reach |
-| `AUTOMEM_API_KEY` | Yes* | API authentication token |
-
-\*Required for cloud deployments. Not needed for local AutoMem (but Copilot agent can't reach localhost anyway).
+| `AUTOMEM_API_KEY` | Yes | The server's `AUTOMEM_API_TOKEN` |
 
 ---
 

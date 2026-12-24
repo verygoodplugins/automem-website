@@ -151,7 +151,7 @@ Entity expansion enables multi-hop graph traversal for complex queries:
 - `expand_relations: true` — Follow graph relationships from seed results
 - `expand_min_importance: 0.5` — Filter expanded results by importance threshold
 - `expand_min_strength: 0.3` — Only follow associations above strength threshold
-- `expansion_limit: 25` — Max expanded memories to include
+- `expansion_limit: 25` — Max expanded memories to consider. From v0.17.0 `limit` (default 5) caps the total returned, expanded memories included
 - `relation_limit: 5` — Max relationships to follow per seed result
 
 ```json
@@ -160,7 +160,8 @@ Entity expansion enables multi-hop graph traversal for complex queries:
   "expand_entities": true,
   "expand_relations": true,
   "expand_min_importance": 0.5,
-  "expansion_limit": 20
+  "expansion_limit": 20,
+  "limit": 20
 }
 ```
 
@@ -394,7 +395,7 @@ recall_memory({ tags: ["my-project"], limit: 10 })
 recall_memory({ query: "auth issues", tags: ["my-project"], limit: 10 })
 
 // If still insufficient, add graph expansion
-recall_memory({ query: "auth issues", expand_entities: true, expansion_limit: 20 })
+recall_memory({ query: "auth issues", expand_entities: true, expansion_limit: 20, limit: 20 })
 ```
 
 ### 5. Testing Custom Integrations

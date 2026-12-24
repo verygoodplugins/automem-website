@@ -244,9 +244,7 @@ Importance values the template uses:
 | Variable | Required | Purpose | Example |
 |----------|---------|---------|---------|
 | `AUTOMEM_API_URL` | No | AutoMem service URL. Defaults to the local URL; set it for cloud deployments | `http://127.0.0.1:8001` |
-| `AUTOMEM_API_KEY` | No* | API authentication token | `your-token-here` |
-
-\*Required for Railway/cloud deployments. Optional for local development.
+| `AUTOMEM_API_KEY` | Yes | The server's `AUTOMEM_API_TOKEN`. Local servers need it too: Docker Compose uses `test-token` by default | `your-token-here` |
 
 **Configuration resolution order:**
 1. `env` block in `claude_desktop_config.json` (highest priority)

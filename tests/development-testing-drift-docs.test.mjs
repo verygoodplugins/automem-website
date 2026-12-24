@@ -57,9 +57,11 @@ test('MCP bridge is documented as tested, not manual-only', async () => {
   assert.match(running, /`make test-parity` starts its own Docker stack on port 8011/);
 
   assert.match(uncovered, /\*\*MCP Bridge\*\*/);
-  assert.match(uncovered, /skip the three parity tests in `parity\.test\.js`/);
+  assert.match(uncovered, /skip the live parity tests in `parity\.test\.js`/);
   assert.match(uncovered, /`\.github\/workflows\/mcp-parity\.yml`/);
-  assert.match(uncovered, /`continue-on-error`/);
+  // v0.17.0 mcp-parity.yml: `on: workflow_dispatch` only, no continue-on-error.
+  assert.match(uncovered, /From v0\.17\.0 that workflow is started by hand only/);
+  assert.doesNotMatch(uncovered, /`continue-on-error`/);
   assert.doesNotMatch(uncovered, /only checked by/);
 
   assert.doesNotMatch(future, /\*\*MCP bridge tests\*\*/);

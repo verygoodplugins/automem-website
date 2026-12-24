@@ -76,7 +76,7 @@ Antigravity spawns the AutoMem MCP server as a child process and communicates ov
 }
 ```
 
-**Local development (AutoMem running on localhost):**
+**Local development (AutoMem running on localhost, with the Docker Compose default token):**
 
 ```json
 {
@@ -85,7 +85,8 @@ Antigravity spawns the AutoMem MCP server as a child process and communicates ov
       "command": "npx",
       "args": ["-y", "@verygoodplugins/mcp-automem"],
       "env": {
-        "AUTOMEM_API_URL": "http://127.0.0.1:8001"
+        "AUTOMEM_API_URL": "http://127.0.0.1:8001",
+        "AUTOMEM_API_KEY": "test-token"
       }
     }
   }
@@ -101,7 +102,8 @@ Antigravity spawns the AutoMem MCP server as a child process and communicates ov
       "command": "node",
       "args": ["/path/to/mcp-automem/dist/index.js"],
       "env": {
-        "AUTOMEM_API_URL": "http://127.0.0.1:8001"
+        "AUTOMEM_API_URL": "http://127.0.0.1:8001",
+        "AUTOMEM_API_KEY": "test-token"
       }
     }
   }
@@ -207,9 +209,7 @@ Keep tags bare: one stable category (such as `decision`, `bugfix`, or `pattern`)
 | Variable | Required | Purpose | Example |
 |----------|---------|---------|---------|
 | `AUTOMEM_API_URL` | No | AutoMem service URL. Defaults to the local URL; set it for cloud deployments | `http://127.0.0.1:8001` |
-| `AUTOMEM_API_KEY` | No* | API authentication token | `your-token-here` |
-
-\*Required for Railway/cloud deployments. Optional for local development.
+| `AUTOMEM_API_KEY` | Yes | The server's `AUTOMEM_API_TOKEN`. Local servers need it too: Docker Compose uses `test-token` by default | `your-token-here` |
 
 ---
 
