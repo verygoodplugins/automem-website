@@ -93,12 +93,14 @@ test('architecture overview documents the API token guard on consolidation endpo
   assert.match(row('POST /enrichment/reprocess'), /\| API token \+ admin token \|$/);
   assert.doesNotMatch(row('GET /consolidate/status'), /\| No \|/);
 
-  const guard = section.match(/When `AUTOMEM_API_TOKEN` is set,[^\n]+/);
+  const guard = section.match(/A \[`before_request` guard\][^\n]+/);
   assert.ok(guard, 'expected the API token guard sentence');
   assert.match(guard[0], /every route except/);
   for (const exempt of ['`/health`', '`/viewer*`', '`/backup`', '`OPTIONS`']) {
     assert.ok(guard[0].includes(exempt), `guard sentence should name ${exempt}`);
   }
+  // v0.17.0 app.py#L280-L296: an unset token is a 503 on guarded routes and /health.
+  assert.match(guard[0], /while `AUTOMEM_API_TOKEN` is unset those guarded routes and `\/health` answer `503`/);
 });
 
 test('architecture overview configuration table gives no variable counts', async () => {
@@ -146,20 +148,21 @@ test('architecture overview scopes enrichment retry behavior to the enrichment w
   assert.doesNotMatch(section, /Each worker implements retry logic/);
   assert.match(section, /Failure handling differs by worker/);
 
-  assert.match(enrichmentRow, /Up to 2, forced jobs only/);
+  assert.match(enrichmentRow, /Up to 2 \(`ENRICHMENT_MAX_ATTEMPTS` defaults to 3 attempts/);
+  assert.doesNotMatch(enrichmentRow, /forced jobs only/);
   assert.match(enrichmentRow, /`ENRICHMENT_MAX_ATTEMPTS`/);
   assert.match(enrichmentRow, /Flat `ENRICHMENT_FAILURE_BACKOFF_SECONDS` \(default 5s\)/);
 });
 
-test('architecture overview says only forced enrichment jobs are re-queued after a failure', async () => {
+// v0.17.0 runtime_worker.py#L162-L179 moves a failed ID back to pending, forced or not.
+test('architecture overview says every enrichment job is re-queued after a failure', async () => {
   const page = await readOverviewPage();
   const section = between(page, '### Background Worker Resilience', '### API Error Responses');
   const note = section.match(/:::note\[Enrichment retries\]\n([\s\S]*?)\n:::/);
 
   assert.ok(note, 'expected an Enrichment retries note');
-  assert.match(note[1], /failed memory ID is still marked in flight/);
-  assert.match(note[1], /a non-forced job \(the kind `POST \/memory` queues\) is not re-queued/);
-  assert.match(note[1], /Forced jobs from `POST \/enrichment\/reprocess` are re-queued/);
+  assert.match(note[1], /until `ENRICHMENT_MAX_ATTEMPTS` is used up/);
+  assert.match(note[1], /Before v0\.17\.0 only forced jobs from `POST \/enrichment\/reprocess` were retried/);
 });
 
 test('architecture overview source links added or repinned use a validated AutoMem revision', async () => {
@@ -173,8 +176,8 @@ test('architecture overview source links added or repinned use a validated AutoM
       (path === 'automem/api/auth_helpers.py' && anchor.startsWith('#L')),
   );
 
-  // api/ tree, utils/graph.py, app.py guard, auth_helpers.py guard, and two runtime_worker.py anchors.
-  assert.equal(touched.length, 6);
+  // api/ tree, utils/graph.py, app.py guard, auth_helpers.py guard, and the runtime_worker.py retry.
+  assert.equal(touched.length, 5);
   assert.ok(
     touched.every(({ sha }) => isPinnedSha('automem', sha)),
     'links added or repinned for this page must use a validated AutoMem revision',

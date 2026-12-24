@@ -11,7 +11,9 @@ test('overview frames internal benchmark figures as baselines, not cross-system 
   const overview = await readFile(overviewPath, 'utf8');
 
   assert.doesNotMatch(overview, /current canonical benchmark claims/i);
-  assert.match(overview, /87\.00%[\s\S]*84\.74%[\s\S]*internal engineering baselines/i);
+  assert.match(overview, /87\.00%[\s\S]*internal engineering baseline/i);
+  // v0.17.0 docs/TESTING.md: the internal LoCoMo score is a diagnostic, not to be cited as accuracy.
+  assert.doesNotMatch(overview, /84\.74%/);
   assert.match(overview, /neutral Agent Memory Benchmark/i);
   assert.match(overview, /\[Benchmarks\]\(\/benchmarks\/\)/);
 });

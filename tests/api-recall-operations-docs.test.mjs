@@ -365,8 +365,10 @@ test('error handling matches how /recall actually fails', async () => {
 
   assert.match(
     section,
-    /\| FalkorDB unavailable \| Graph-backed steps .* vector search still runs \| 200 \|/,
+    /\| FalkorDB not connected \(the server never reached it\) \| Graph-backed steps .* Vector search still runs, but can't tell whether a memory has been replaced \| 200 \|/,
   );
+  // v0.17.0 api/recall.py _query_state_replacements() aborts 503 when the lookup fails.
+  assert.match(section, /\| FalkorDB fails after the server connected \| .*`state_mode=current` \(the default\).* \| 503, or 200 with `history` \|/);
   assert.match(section, /\| Invalid `start` or `end` \| 400 \|/);
   assert.match(section, /\| Invalid `state_mode` \| 400 \|/);
   assert.match(

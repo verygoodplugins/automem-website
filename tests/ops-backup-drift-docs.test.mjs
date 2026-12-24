@@ -89,7 +89,8 @@ test('retention table maps day targets to --keep file counts and says S3 is not 
   assert.match(retention, /every 6 hours with `--keep 14`/);
 });
 
-test('Qdrant payload keys cover the shared set and note which write paths differ', async () => {
+// v0.17.0 automem/stores/vector_payload.py build_qdrant_payload() gives every writer the same keys.
+test('Qdrant payload keys cover the shared set and note what older versions leave out', async () => {
   const page = await readBackupPage();
   const method2 = between(
     page,
@@ -117,23 +118,17 @@ test('Qdrant payload keys cover the shared set and note which write paths differ
   }
 
   const notes = method2.split('\n').find((line) => line.startsWith('The exact payload keys depend'));
-  assert.ok(notes, 'expected a paragraph on payload keys that vary by write path');
-  assert.match(notes, /Every AutoMem code path that builds a Qdrant memory payload writes/);
+  assert.ok(notes, 'expected a paragraph on payload keys that vary by version');
+  assert.match(notes, /Every version writes `content`, `tags`, `importance`/);
   assertAbsent(notes, /Every Qdrant upsert path/);
   assertAbsent(notes, /memory_id/);
   assertAbsent(notes, /created_at/);
 
-  const variants = method2.slice(method2.indexOf('Beyond that core set:'));
   assert.match(
-    variants,
-    /- `tag_prefixes` is written by every path except the `\/admin\/reembed` and `\/admin\/sync` endpoints and `scripts\/reembed_embeddings\.py`\./,
+    notes,
+    /From v0\.17\.0 every payload also has `content_hash`, `tag_prefixes`, `t_valid`, `t_invalid`, `archived`, and `relevance_score`\./,
   );
-  assert.match(
-    variants,
-    /- `t_valid` and `t_invalid` are written only when a client supplies the embedding on create or when a memory is updated\./,
-  );
-  assert.match(variants, /- The embedding worker also writes `relevance_score`/);
-  assert.match(variants, /consolidation can later set `relevance_score` and `archived`/);
+  assert.match(notes, /Points written by an older version can lack some of these until they are rewritten/);
 });
 
 test('backup secrets and sequence diagram match the FalkorDB client and Qdrant scroll calls', async () => {

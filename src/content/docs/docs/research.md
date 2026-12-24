@@ -236,12 +236,14 @@ Pure vector databases cannot represent these relationships:
 
 ## Performance Validation
 
-AutoMem includes benchmark testing against LoCoMo (ACL 2024) and LongMemEval (ICLR 2025). Current public claims are sourced from the main repository's committed experiment log and rendered on the [Benchmarks](/benchmarks/) page.
+AutoMem includes benchmark testing against LoCoMo (ACL 2024) and LongMemEval (ICLR 2025). The table shows the May 2026 run, which the [Benchmarks](/benchmarks/) page also shows. A later run on 2026-10-22, the current internal result in the [experiment log](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/benchmarks/EXPERIMENT_LOG.md), scored 85.40% (427/500) on LongMemEval with 97.6% recall@5 (488/500).
 
 | Benchmark | Scope | Score | Retrieval | Claim status |
 |---|---|---|---|---|
-| LongMemEval full | 500 questions | **87.00% (435/500)** | recall@5 **97.00% (485/500)** | Canonical |
-| LoCoMo full | 10 conversations, 1,986 questions | **84.74% (1683/1986)** | -- | Canonical |
+| LongMemEval full | 500 questions | **87.00% (435/500)** | recall@5 **97.00% (485/500)** | Internal baseline, May 2026 |
+| LoCoMo full | 10 conversations, 1,986 questions | 84.74% (1683/1986) | -- | Diagnostic only, not accuracy |
+
+The internal LoCoMo harness looks up the evidence for each question itself, so its score only shows change between runs of that harness. Don't compare it with published LoCoMo results.
 
 These are reproducibility and systems claims, not state-of-the-art claims. Exploratory BEAM, Writ, and hook-replay signals remain labeled separately until promoted by the official benchmark flow.
 

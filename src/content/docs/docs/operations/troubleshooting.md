@@ -316,7 +316,7 @@ redis-cli -h monorail.proxy.rlwy.net -p 12345 -a your-password ping
 **Log output:**
 
 ```
-⚠️  WARNING: Drift detected - FalkorDB: 850 memories, Qdrant: 892 memories (4.7% drift)
+Inconsistency detected: FalkorDB=850, Qdrant=992, drift=14.3%
 ```
 
 #### Understanding Drift Thresholds
@@ -337,7 +337,8 @@ flowchart TD
     Check -->|"> 50%"| Critical["Critical<br/>HEALTH_MONITOR_CRITICAL_THRESHOLD<br/>Data loss event<br/>Trigger recovery"]
 
     Alert --> Manual["Manual review:<br/>Check logs<br/>Verify writes"]
-    Critical --> Auto["Auto-recovery (if enabled):<br/>recover_from_qdrant.py"]
+    Critical -->|"FalkorDB has fewer"| Auto["Auto-recovery (if enabled):<br/>recover_from_qdrant.py"]
+    Critical -->|"Qdrant has fewer"| Repair["Alert only:<br/>POST /admin/sync"]
 ```
 
 **Default thresholds:**
@@ -367,7 +368,7 @@ Qdrant upsert logic is in [`automem/api/memory.py`](https://github.com/verygoodp
 
 **Option 1: Auto-Recovery (if enabled)**
 
-Auto-recovery is off by default: the monitor only sends alerts. Enable it by starting the monitor with the `--auto-recover` flag. There is no environment variable for this.
+Auto-recovery is off by default: the monitor only sends alerts. Enable it by starting the monitor with the `--auto-recover` flag. There is no environment variable for this. From v0.17.0 the monitor recovers only when FalkorDB has fewer memories than Qdrant. When Qdrant has fewer, call `POST /admin/sync` instead.
 
 ```bash
 # Run the health monitor with automatic recovery enabled
@@ -376,14 +377,15 @@ python scripts/health_monitor.py --auto-recover --interval 300
 
 **Option 2: Manual Recovery**
 
+This inserts the memories FalkorDB is missing. It doesn't restore relationships, so restore a FalkorDB backup instead if you have one. Before v0.17.0 the script clears the graph first.
+
 ```bash
 python scripts/recover_from_qdrant.py
 ```
 
 **Expected recovery time:**
 - 5-10 minutes for 1000 memories
-- 99.7% data recovery rate
-- Relationships automatically rebuilt
+- Relationships are not restored. [`POST /enrichment/reprocess`](/docs/reference/api/admin/) can rebuild some derived links, not the original ones
 
 For complete recovery procedures, see [Backup & Recovery](/docs/operations/backup/).
 
@@ -472,7 +474,8 @@ If you switch providers, existing memories may have incorrect-dimension vectors.
 
 ```bash
 curl -X POST https://your-service.up.railway.app/admin/reembed \
-  -H "Authorization: Bearer your-admin-token"
+  -H "Authorization: Bearer your-api-token" \
+  -H "X-Admin-Token: your-admin-token"
 ```
 
 ---
@@ -500,7 +503,7 @@ Failed to upsert memory to Qdrant
 
 The auto-detection logic in [`automem/utils/validation.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/validation.py#L64-L85) compares the existing collection's dimension with `VECTOR_SIZE`. It is controlled by `VECTOR_SIZE_AUTODETECT`, which defaults to `true`: leave it enabled and restart the service, and it adopts the existing collection's dimension (with a warning in the logs) instead of failing. Auto-detection only keeps the existing dimension. It does not convert vectors from a different model, so after changing providers or models use Option 2 or 3 to re-embed.
 
-Setting `VECTOR_SIZE_AUTODETECT=false` enforces strict matching instead. A mismatch then raises `VectorDimensionMismatchError` (logged as `FATAL: Vector dimension mismatch detected!`), but in this release [`ensure_qdrant_collection`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/stores/runtime_clients.py#L179-L183) catches it, logs `Failed to ensure Qdrant collection; disabling client`, and the API keeps starting with the Qdrant client disabled, so vector search is unavailable until you fix the mismatch.
+Setting `VECTOR_SIZE_AUTODETECT=false` enforces strict matching instead. A mismatch then raises `VectorDimensionMismatchError` (logged as `FATAL: Vector dimension mismatch detected!`). From v0.17.0 [`ensure_qdrant_collection`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/runtime_clients.py#L193-L197) passes the error on and `python app.py` exits. If you run the app under a WSGI server, the error appears on the first request that uses Qdrant instead. Older versions keep running with the Qdrant client disabled, so vector search is unavailable until you fix the mismatch.
 
 **Option 2: Reset Qdrant collection (data loss)**
 
@@ -512,7 +515,7 @@ curl -X DELETE https://your-qdrant-url/collections/memories \
 ```
 
 :::caution[Data loss]
-Resetting the Qdrant collection deletes all embeddings. Recover them using `POST /admin/reembed` or run `scripts/recover_from_qdrant.py` after restoring from backup.
+Resetting the Qdrant collection deletes all embeddings. Rebuild them from FalkorDB with `POST /admin/reembed`.
 :::
 
 **Option 3: Create new collection and migrate**
@@ -521,7 +524,8 @@ Resetting the Qdrant collection deletes all embeddings. Recover them using `POST
 # Create a new collection with target dimensions
 # Migrate by re-embedding all memories from FalkorDB
 curl -X POST https://your-service.up.railway.app/admin/reembed \
-  -H "Authorization: Bearer your-admin-token"
+  -H "Authorization: Bearer your-api-token" \
+  -H "X-Admin-Token: your-admin-token"
 ```
 
 ---
@@ -645,11 +649,11 @@ railway logs --follow --service memory-service
 # Filter for errors
 railway logs | grep -E "ERROR|CRITICAL|Exception"
 
-# Filter for performance issues
-railway logs | grep "latency_ms" | jq 'select(.latency_ms > 500)'
+# Filter for performance issues (v0.17.0 or later; older versions don't print the fields)
+railway logs | grep "latency_ms" | sed 's/^[^{]*//' | jq 'select(.latency_ms > 500)'
 
 # Check drift warnings
-railway logs | grep "Drift detected"
+railway logs | grep -iE "drift detected|inconsistency detected"
 ```
 
 ### Service Status

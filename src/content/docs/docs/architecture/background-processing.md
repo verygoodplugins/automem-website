@@ -190,7 +190,7 @@ All background threads are daemon threads, meaning they terminate automatically 
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `ENRICHMENT_MAX_ATTEMPTS` | 3 | Max attempts per forced job (non-forced jobs are not retried) |
+| `ENRICHMENT_MAX_ATTEMPTS` | 3 | Total attempts per job, including the first |
 | `ENRICHMENT_SIMILARITY_LIMIT` | 5 | Max similar neighbors to link |
 | `ENRICHMENT_SIMILARITY_THRESHOLD` | 0.8 | Min cosine similarity for `SIMILAR_TO` edge |
 | `ENRICHMENT_IDLE_SLEEP_SECONDS` | 2.0 | Queue poll timeout |
@@ -204,6 +204,8 @@ All background threads are daemon threads, meaning they terminate automatically 
 |---|---|---|
 | `EMBEDDING_BATCH_SIZE` | 20 | Items per batch |
 | `EMBEDDING_BATCH_TIMEOUT_SECONDS` | 2.0 | Max wait before processing partial batch |
+| `EMBEDDING_MAX_ATTEMPTS` | 3 | Total attempts per memory, including the first (from v0.17.0) |
+| `EMBEDDING_RETRY_BACKOFF_SECONDS` | 1 | Wait before the first retry; doubles for each later one (from v0.17.0) |
 
 ### Consolidation Configuration
 
@@ -223,7 +225,7 @@ All background threads are daemon threads, meaning they terminate automatically 
 
 ### Health Endpoint Statistics
 
-The `/health` endpoint reports the enrichment pipeline's queue state alongside store and sync status. It has no `embedding` or `consolidation` block:
+The `/health` endpoint reports the enrichment and embedding queues alongside store and sync status. It has no `consolidation` block:
 
 | Metric | Source | Interpretation |
 |---|---|---|
@@ -233,15 +235,18 @@ The `/health` endpoint reports the enrichment pipeline's queue state alongside s
 | `enrichment.inflight` | `ServiceState.enrichment_inflight` | Currently processing |
 | `enrichment.processed` | `EnrichmentStats.successes` | Total completed |
 | `enrichment.failed` | `EnrichmentStats.failures` | Total failed |
+| `embedding.queue_depth` / `pending` / `inflight` | `ServiceState.embedding_queue` and its tracking sets | Embedding jobs waiting and in progress (from v0.17.0) |
+| `embedding.exhausted` | `ServiceState.embedding_stats` | Memories that used up their embedding attempts since the process started (from v0.17.0) |
+| `original_text_index` | FalkorDB full-text index | `ready`, `building`, `failed`, `unavailable`, or `unknown` (from v0.17.0) |
 | `memory_count` / `vector_count` | FalkorDB / Qdrant counts | Records in each store, excluding `RECALL_EXCLUDED_TYPES`; `null` when a store is unavailable |
 | `sync_status` | Derived from the two counts | `synced`, `drift_detected`, `orphaned_vectors`, or `unknown` |
 | `vector_dimensions` | `VECTOR_SIZE`, `ServiceState.effective_vector_size`, Qdrant collection | `configured`, `effective`, `collection`, `mismatch` |
 
-Embedding-queue depth is not published by `/health`. Consolidation scheduling and run history come from `GET /consolidate/status`, which returns `next_runs`, `history`, `thread_alive`, and `tick_seconds`.
+See [Health API](/docs/reference/api/health/) for every `embedding` field. Consolidation scheduling and run history come from `GET /consolidate/status`, which returns `next_runs`, `history`, `thread_alive`, and `tick_seconds`.
 
 ### Operational Endpoints
 
-Monitoring endpoints and manual triggers. The global API-token guard covers all four whenever `AUTOMEM_API_TOKEN` is set (`/health` is exempt from it). Only `/enrichment/reprocess` also requires the admin token (`ADMIN_API_TOKEN`, sent in the `X-Admin-Token` or `X-Admin-Api-Key` header, or as `?admin_token`); see [Admin Operations](/docs/reference/api/admin/).
+Monitoring endpoints and manual triggers. The global API-token guard covers all four (`/health` is exempt from it). Only `/enrichment/reprocess` also requires the admin token (`ADMIN_API_TOKEN`, sent in the `X-Admin-Token` or `X-Admin-Api-Key` header, or as `?admin_token`); see [Admin Operations](/docs/reference/api/admin/).
 
 | Endpoint | Method | Auth | Purpose |
 |---|---|---|---|
@@ -256,22 +261,24 @@ Monitoring endpoints and manual triggers. The global API-token guard covers all 
 
 ### Enrichment Retries
 
-Only forced enrichment jobs (from `POST /enrichment/reprocess`) are retried, with a flat backoff:
+Every enrichment job is retried after a failure, with a flat backoff:
 
-- Max attempts: `ENRICHMENT_MAX_ATTEMPTS` (default: 3)
-- Backoff: `ENRICHMENT_FAILURE_BACKOFF_SECONDS` (default: 5.0) — the worker sleeps this flat duration after each failure that is re-enqueued, then re-enqueues the job
-- After the last attempt the worker logs `Giving up on enrichment` and does not re-queue the job
+- Max attempts: `ENRICHMENT_MAX_ATTEMPTS` (default: 3), counting the first
+- Backoff: `ENRICHMENT_FAILURE_BACKOFF_SECONDS` (default: 5.0). The worker sleeps this long after a failure, then [puts the job back on the queue](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment/runtime_worker.py#L162-L179)
+- After the last attempt the worker logs `Giving up on enrichment`. `POST /enrichment/reprocess` queues the memory again
 
-A non-forced job (the kind `POST /memory` queues) is not retried. The worker still sleeps the backoff after a failure that has attempts left, but the re-enqueue goes through the [in-flight duplicate check](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/enrichment/runtime_worker.py#L37-L41) and is dropped because the failed memory ID is still marked in flight. The worker does not retry it. `POST /enrichment/reprocess` queues the memory again.
+Before v0.17.0 only jobs from `POST /enrichment/reprocess` were retried.
 
 ### Embedding Retries
 
-Embedding failures are currently not retried at the batch level. If a batch fails:
+From v0.17.0 the embedding worker [retries failed memories](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_pipeline.py#L97-L178). If the provider fails for one text, every memory in the batch that has no vector yet is retried. If a Qdrant write fails, only that memory is retried. Retries work like this:
 
-1. Error is logged
-2. Memories remain without embeddings in Qdrant
-3. Graph metadata `embedding_status` remains in queue state
-4. Re-embedding can be triggered via `/admin/reembed`
+1. It waits `EMBEDDING_RETRY_BACKOFF_SECONDS` (default 1 second) before the first retry and twice as long before each later one
+2. If only the Qdrant write failed, it reuses the vector it already has
+3. If the memory's text changed while the job ran, it embeds the new text instead
+4. After `EMBEDDING_MAX_ATTEMPTS` (default 3) it logs `Embedding retries exhausted` and counts the memory in `embedding.exhausted`
+
+The worker doesn't store placeholder vectors when a real provider fails. A memory that runs out of attempts has no vector until the sync worker's next check queues it again, or until you call [`POST /admin/sync`](/docs/reference/api/admin/), which creates the missing vectors before it answers. Neither replaces a vector that exists. To replace one that is out of date, call `POST /admin/reembed` with `{"force": true}`.
 
 ### Consolidation Failures
 

@@ -7,7 +7,7 @@ This document introduces AutoMem, a production-grade long-term memory system for
 
 ## What is AutoMem?
 
-AutoMem is a Flask-based HTTP API service that provides persistent, queryable memory storage for AI assistants. Unlike traditional RAG systems that retrieve similar documents, AutoMem builds knowledge graphs with typed relationships, enabling multi-hop reasoning, temporal awareness, and pattern learning. Its internal harness records **87.00% on LongMemEval full** with **97.00% recall@5**, and **84.74% on LoCoMo full**; these are internal engineering baselines, not cross-system comparisons. For those comparisons, use the neutral Agent Memory Benchmark. See [Benchmarks](/benchmarks/) for the evidence and caveats.
+AutoMem is a Flask-based HTTP API service that provides persistent, queryable memory storage for AI assistants. Unlike traditional RAG systems that retrieve similar documents, AutoMem builds knowledge graphs with typed relationships, enabling multi-hop reasoning, temporal awareness, and pattern learning. In a May 2026 run of its internal harness it scored **87.00% on LongMemEval full** with **97.00% recall@5**; this is an internal engineering baseline, not a cross-system comparison. For those comparisons, use the neutral Agent Memory Benchmark. See [Benchmarks](/benchmarks/) for the evidence and caveats.
 
 **Key capabilities:**
 
@@ -318,8 +318,8 @@ AutoMem is designed to continue operating even when components fail. The most cr
 | **Qdrant unavailable at startup** | Logs warning, initializes with `state.qdrant = None`, graph operations continue normally | [`automem/api/`](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api) |
 | **Qdrant fails during write** | Logs error, memory persists in FalkorDB, enrichment queued | [`automem/api/memory.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/memory.py) |
 | **Qdrant fails during recall** | Falls back to keyword/graph search only, returns results without vector scoring | [`automem/api/recall.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py) |
-| **Embedding provider unavailable** | Falls back to `PlaceholderEmbeddingProvider`, generates deterministic hash-based vectors | [`automem/embedding/`](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding) |
-| **Enrichment worker crashes** | Failed jobs are logged and counted in `enrichment_stats`; only forced jobs are retried, and `POST /enrichment/reprocess` re-queues memories that were not enriched | [`automem/enrichment/`](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/enrichment) |
+| **Embedding provider unavailable** | A recall query falls back to a placeholder vector. The background worker retries instead, then leaves the memory for the sync worker. A `PATCH` that changes `content` and `POST /memory/batch` store a placeholder vector, which stays until you run `POST /admin/reembed` | [`automem/embedding/`](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding) |
+| **Enrichment worker crashes** | Failed jobs are logged, counted in `enrichment_stats`, and retried up to `ENRICHMENT_MAX_ATTEMPTS`; after that, `POST /enrichment/reprocess` re-queues memories that were not enriched | [`automem/enrichment/`](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/enrichment) |
 | **Consolidation scheduler fails** | Logs error, scheduler continues on next tick, control node tracks last successful runs | [`automem/consolidation/`](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/consolidation) |
 
 ---
@@ -382,7 +382,7 @@ graph TB
 **Worker responsibilities:**
 
 - **EnrichmentWorker**: Extracts entities (spaCy NER + regex), generates summaries, creates temporal/semantic links, detects patterns
-- **EmbeddingWorker**: Batches requests (20 items, 2-second timeout) to reduce API costs by 40-50%. A failed batch is not re-queued: the batch call falls back to per-item calls, and any item that still fails is stored with a placeholder vector
+- **EmbeddingWorker**: Batches requests (20 items, 2-second timeout) to reduce API costs by 40-50%. If the batch call fails, the worker tries the items one at a time. If one of those fails too, the batch is retried up to `EMBEDDING_MAX_ATTEMPTS`, and no placeholder vector is stored
 - **ConsolidationScheduler**: Runs five scheduled tasks on configurable intervals (Decay, Creative, Cluster, Forget, and Identity) using control node for persistence. Forget's interval defaults to 0, disabled, and Identity's interval defaults to 0, disabled, unless `IDENTITY_SYNTHESIS_ENABLED=true`
 - **SyncWorker**: Every `SYNC_CHECK_INTERVAL_SECONDS` (default one hour), compares memory IDs in FalkorDB and Qdrant, skipping memory types in `RECALL_EXCLUDED_TYPES`, and queues memories missing from Qdrant for embedding when they still have content. The 5% drift threshold belongs to the separate health monitor, not to this worker
 

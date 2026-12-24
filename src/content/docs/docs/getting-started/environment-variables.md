@@ -83,6 +83,8 @@ See [Authentication](/docs/reference/authentication/) for token generation and u
 | `OLLAMA_MAX_RETRIES` | No | `2` | Retry attempts on Ollama connection failure |
 | `EMBEDDING_BATCH_SIZE` | No | `20` | Items per batch API call (reduces costs 40–50%) |
 | `EMBEDDING_BATCH_TIMEOUT_SECONDS` | No | `2.0` | Max wait before flushing a partial batch |
+| `EMBEDDING_MAX_ATTEMPTS` | No | `3` | Total attempts to embed and store one memory, including the first, from v0.17.0 |
+| `EMBEDDING_RETRY_BACKOFF_SECONDS` | No | `1` | Seconds before the first embedding retry, doubling for each later one, from v0.17.0 |
 | `AUTOMEM_MODELS_DIR` | No | `~/.config/automem/models/` | Local FastEmbed model cache directory |
 
 ### Enrichment Pipeline
@@ -91,7 +93,7 @@ Background enrichment runs after each memory is stored — it generates similari
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `ENRICHMENT_MAX_ATTEMPTS` | No | `3` | Max attempts for a forced job before giving up; non-forced jobs are not retried |
+| `ENRICHMENT_MAX_ATTEMPTS` | No | `3` | Total attempts per enrichment job, including the first |
 | `ENRICHMENT_SIMILARITY_LIMIT` | No | `5` | Number of semantic neighbors to link |
 | `ENRICHMENT_SIMILARITY_THRESHOLD` | No | `0.8` | Min cosine similarity for `SIMILAR_TO` edge |
 | `ENRICHMENT_IDLE_SLEEP_SECONDS` | No | `2` | Worker sleep duration when queue is empty |

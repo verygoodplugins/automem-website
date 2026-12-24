@@ -72,7 +72,7 @@ Jobs enqueued for processing contain the memory ID, retry attempt counter, and a
 
 Fields:
 - `memory_id` — UUID of the memory to enrich
-- `attempt` — Attempt counter (0-indexed), incremented when a forced job is re-enqueued after a failure
+- `attempt` — Attempt counter (0-indexed), incremented each time the job is re-enqueued after a failure
 - `forced` — When `true` (admin trigger), skips the already-enriched check and reprocesses
 
 ([automem/service_state.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/service_state.py))
@@ -83,36 +83,37 @@ Fields:
 
 ### Job Creation
 
-Enrichment jobs are enqueued in three scenarios:
+Enrichment jobs are enqueued in four scenarios:
 
 | Trigger | Endpoint | Behavior |
 |---|---|---|
 | Memory creation | `POST /memory` | Automatic enqueue after graph write |
 | Batch creation | `POST /memory/batch` | Automatic enqueue for each stored memory |
+| Content edit | `PATCH /memory/:id` | Automatic enqueue when `content` changes (from v0.17.0) |
 | Admin reprocessing | `POST /enrichment/reprocess` | Forced reprocessing with `forced=true` |
 
-`PATCH /memory/:id` does not enqueue enrichment, so an edit does not refresh a memory's entities, summary, or links. Run `POST /enrichment/reprocess` to re-enrich it.
+From v0.17.0, a `PATCH /memory/:id` that changes `content` clears the old summary and extracted entities and queues the memory again. If a run on the old text is still in flight, one follow-up job waits behind it. A `PATCH` that leaves `content` alone queues nothing. On older versions no edit queues enrichment, so run `POST /enrichment/reprocess` yourself.
 
 ### Retry Logic
 
-Only forced jobs are retried. After a failure that has attempts left, the worker sleeps `ENRICHMENT_FAILURE_BACKOFF_SECONDS` (a flat delay, 5 seconds by default) and calls `enqueue_enrichment` again with the attempt counter incremented. That call goes through the same duplicate check as a new job, and the failed memory ID is still marked in flight, so a non-forced job (the kind `POST /memory` queues) is not re-queued. Forced jobs from `POST /enrichment/reprocess` skip the check and are re-queued until `ENRICHMENT_MAX_ATTEMPTS` is used up:
+After a failure that has attempts left, the worker sleeps `ENRICHMENT_FAILURE_BACKOFF_SECONDS` (a flat delay, 5 seconds by default) and [puts the job back on the queue](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment/runtime_worker.py#L162-L179) with the attempt counter incremented. This applies to every job, including the ones `POST /memory` queues:
 
-| Attempt (forced job) | Backoff before it | Behavior |
+| Attempt | Backoff before it | Behavior |
 |---|---|---|
 | 1 | 0s | Immediate first attempt |
 | 2 | `ENRICHMENT_FAILURE_BACKOFF_SECONDS` | Default 5 seconds |
 | 3 | `ENRICHMENT_FAILURE_BACKOFF_SECONDS` | Default 5 seconds |
-| Final | — | Worker logs `Giving up on enrichment`; each failure is already counted in `enrichment_stats` |
+| After the last failure | None | Worker logs `Giving up on enrichment`; each failure is already counted in `enrichment_stats` |
 
-A non-forced job gets one attempt. The worker still sleeps the backoff after a failure that has attempts left, but the re-enqueue is dropped, so the worker does not retry it. `POST /enrichment/reprocess` queues the memory again.
+`ENRICHMENT_MAX_ATTEMPTS` counts the first attempt. Once a job has used them all, `POST /enrichment/reprocess` queues the memory again. Before v0.17.0 only jobs from that endpoint were retried.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Queued
     Queued --> Processing: dequeue
     Processing --> Success: enrichment complete
-    Processing --> Retry: error (forced job, attempts left)
-    Processing --> Failed: error (non-forced job, or no attempts left)
+    Processing --> Retry: error (attempts left)
+    Processing --> Failed: error (no attempts left)
 
     Retry --> Queued: re-enqueue with attempt++
     Success --> [*]
@@ -270,7 +271,7 @@ Discovers recurring themes by analyzing memories of the same type and linking th
 | Variable | Default | Description |
 |---|---|---|
 | `ENRICHMENT_ENABLE_SUMMARIES` | `true` | Enable automatic summary generation |
-| `ENRICHMENT_MAX_ATTEMPTS` | `3` | Maximum attempts for a forced job before giving up (non-forced jobs are not retried) |
+| `ENRICHMENT_MAX_ATTEMPTS` | `3` | Total attempts per job, including the first |
 | `ENRICHMENT_IDLE_SLEEP_SECONDS` | `2` | Worker sleep duration when queue is empty |
 | `ENRICHMENT_FAILURE_BACKOFF_SECONDS` | `5` | Flat delay the worker sleeps after a failure, before it re-enqueues |
 | `ENRICHMENT_CIRCUIT_COOLDOWN_SECONDS` | `300` | Cooldown (seconds) after a definitive LLM quota-exhaustion error before one recovery probe is allowed |
@@ -323,7 +324,7 @@ The `GET /enrichment/status` endpoint exposes real-time worker metrics:
 - `queue_size` — Items in the underlying queue (`enrichment_queue.qsize()`)
 - `pending` — Count of IDs in `enrichment_pending` (items not yet dequeued; `len(state.enrichment_pending)`)
 - `inflight` — Count of IDs in `enrichment_inflight` (items currently processing; `len(state.enrichment_inflight)`)
-- `max_attempts` — Configured attempt limit for forced jobs (`ENRICHMENT_MAX_ATTEMPTS`)
+- `max_attempts` — Configured attempt limit per job (`ENRICHMENT_MAX_ATTEMPTS`)
 - `stats` — Lifetime counters from `EnrichmentStats.to_dict()`: `processed_total`, `successes`, `failures`, `last_success_id`, `last_success_at`, `last_error`, `last_error_at`
 - `classification` — LLM type-classification counters: `llm_attempts`, `llm_successes`, `fallbacks` (LLM called but fell back to default), `pattern_classifications` (resolved by regex patterns without LLM), `last_error`, `last_error_at`. Monitors how often LLM classification is used vs. pattern matching, and the fallback rate.
 - `circuit` — Quota-circuit state: `open` (true when the circuit is tripped and LLM calls are paused), `circuit_open_skips` (total LLM calls skipped while circuit was open), `recoveries` (total times the recovery probe succeeded and the circuit closed). Controlled by `ENRICHMENT_CIRCUIT_COOLDOWN_SECONDS`.
@@ -335,7 +336,7 @@ Thread-safe sets prevent duplicate processing:
 - `enrichment_pending` — Set of memory IDs awaiting enrichment (not yet dequeued)
 - `enrichment_inflight` — Set of memory IDs currently being processed
 
-When a job is dequeued, the ID is moved from `enrichment_pending` to `enrichment_inflight`. It is removed from `enrichment_inflight` when the attempt ends, after any retry re-enqueue has been attempted, so a failed memory is still in flight when the worker re-enqueues it. Non-forced enqueues check both sets and are dropped when the ID is present; forced enqueues skip the check.
+When a job is dequeued, the ID is moved from `enrichment_pending` to `enrichment_inflight`. It is removed from `enrichment_inflight` when the attempt ends. A retry moves the ID from `enrichment_inflight` back to `enrichment_pending` in one step, so no other request can slip in between. New non-forced requests check both sets and are dropped when the ID is present, except the follow-up a content edit queues behind a running job. Forced requests skip the check.
 
 ---
 
@@ -346,16 +347,16 @@ When a job is dequeued, the ID is moved from `enrichment_pending` to `enrichment
 | Scenario | Behavior | Recovery |
 |---|---|---|
 | spaCy model unavailable | Log warning, use regex fallbacks | Graceful degradation |
-| FalkorDB write failure | Forced jobs retry with flat backoff; non-forced jobs are not retried | Up to `ENRICHMENT_MAX_ATTEMPTS` attempts (forced jobs) |
+| FalkorDB write failure | Retry with flat backoff | Up to `ENRICHMENT_MAX_ATTEMPTS` attempts |
 | Qdrant unavailable | Skip semantic linking, log warning | Continue enrichment |
 | Memory ID not found | `enrich_memory` returns `False` and logs at debug level; the worker records a skipped success, not a failure | No retry |
-| Extraction exception | Catch and log; forced jobs retry, non-forced jobs are not retried | Up to `ENRICHMENT_MAX_ATTEMPTS` attempts (forced jobs) |
+| Extraction exception | Catch, log and retry | Up to `ENRICHMENT_MAX_ATTEMPTS` attempts |
 
 ### Retry Mechanics
 
-Forced jobs increment their `attempt` counter on each retry. A non-forced job is never re-queued, because the in-flight duplicate check drops its re-enqueue. When a forced job's `attempt + 1` reaches `ENRICHMENT_MAX_ATTEMPTS`, the worker logs `Giving up on enrichment` and does not re-queue it.
+A job's `attempt` counter goes up by one on each retry. When `attempt + 1` reaches `ENRICHMENT_MAX_ATTEMPTS`, the worker logs `Giving up on enrichment` and does not re-queue it.
 
-The backoff is a flat sleep of `ENRICHMENT_FAILURE_BACKOFF_SECONDS` after each failure that is re-enqueued. For a forced job with the defaults:
+The backoff is a flat sleep of `ENRICHMENT_FAILURE_BACKOFF_SECONDS` after each failure that is re-enqueued. With the defaults:
 - Attempt 1 → immediate
 - Attempt 2 → sleep 5 seconds
 - Attempt 3 → sleep 5 seconds

@@ -9,7 +9,7 @@ This page provides a complete reference for all environment variables and config
 
 For a quick-reference table grouped by category, see [Environment Variables](/docs/getting-started/environment-variables/). For deployment-specific setup, see [Docker & Local Dev](/docs/getting-started/docker/) or [Railway Deployment](/docs/deployment/railway/).
 
-The server and MCP behaviors corrected here are verified against [AutoMem 0.16.2](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb) and [mcp-automem 0.16.0](https://github.com/verygoodplugins/mcp-automem/tree/9a0bbf754dd31db524da25638b0e97907e32ff37).
+The server and MCP behaviors corrected here are verified against [AutoMem 0.17.0](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370) and [mcp-automem 0.16.0](https://github.com/verygoodplugins/mcp-automem/tree/9a0bbf754dd31db524da25638b0e97907e32ff37).
 
 ---
 
@@ -109,12 +109,12 @@ Qdrant configuration enables semantic search but is not required. AutoMem operat
 | `QDRANT_VECTOR_SIZE` | int | No | `1024` | Alias for `VECTOR_SIZE` (checked as fallback when `VECTOR_SIZE` is unset) |
 
 :::caution[Dimension compatibility]
-AutoMem performs dimension validation before writing to Qdrant. Mismatches raise `ValueError` to prevent corrupting the vector store. When migrating dimensions, keep `VECTOR_SIZE` matching the existing collection until re-embedding completes.
+If an existing Qdrant collection's dimension differs from `VECTOR_SIZE`, AutoMem logs a warning and uses the collection's dimension. With `VECTOR_SIZE_AUTODETECT=false` the mismatch raises `VectorDimensionMismatchError`, and from v0.17.0 `python app.py` exits. When migrating dimensions, keep `VECTOR_SIZE` matching the existing collection until re-embedding completes.
 :::
 
 ### Authentication
 
-Every endpoint except `/health`, `/backup`, and `/viewer*` (plus `OPTIONS` preflight requests) requires the API token when `AUTOMEM_API_TOKEN` is set. `/backup` skips that guard but requires the admin token instead:
+Every endpoint except `/health`, `/backup`, and `/viewer*` (plus `OPTIONS` preflight requests) requires the API token. `/backup` skips that guard but requires the admin token instead. From v0.17.0, while `AUTOMEM_API_TOKEN` is unset the guarded endpoints and `/health` answer `503`:
 
 | Variable | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
@@ -165,6 +165,8 @@ Controls batch processing to reduce API costs:
 |----------|------|----------|---------|-------------|
 | `EMBEDDING_BATCH_SIZE` | int | No | `20` | Items per batch API call |
 | `EMBEDDING_BATCH_TIMEOUT_SECONDS` | float | No | `2.0` | Max wait time before flushing partial batch |
+| `EMBEDDING_MAX_ATTEMPTS` | int | No | `3` | Total attempts to embed and store one memory, including the first, from v0.17.0 |
+| `EMBEDDING_RETRY_BACKOFF_SECONDS` | float | No | `1` | Seconds before the first embedding retry, doubling for each later one, from v0.17.0 |
 
 Batching reduces API costs by 40–50% by combining multiple embedding requests into single API calls. The timeout ensures reasonable latency even when traffic is low.
 
@@ -174,7 +176,7 @@ Controls automatic background enrichment after memory storage:
 
 | Variable | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
-| `ENRICHMENT_MAX_ATTEMPTS` | int | No | `3` | Max attempts for a forced job before giving up; non-forced jobs are not retried |
+| `ENRICHMENT_MAX_ATTEMPTS` | int | No | `3` | Total attempts per enrichment job, including the first |
 | `ENRICHMENT_SIMILARITY_LIMIT` | int | No | `5` | Number of semantic neighbors to link |
 | `ENRICHMENT_SIMILARITY_THRESHOLD` | float | No | `0.8` | Min cosine similarity for `SIMILAR_TO` edge |
 | `ENRICHMENT_IDLE_SLEEP_SECONDS` | int | No | `2` | Worker sleep duration when queue empty |

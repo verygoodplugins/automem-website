@@ -142,7 +142,7 @@ graph TB
         end
 
         subgraph FalkorSvc["FalkorDB<br/>(Docker Image)"]
-            Falkor["falkordb/falkordb:latest<br/>Port: 6379"]
+            Falkor["falkordb/falkordb<br/>Port: 6379"]
             Vol["Persistent Volume<br/>/var/lib/falkordb/data"]
         end
 
@@ -338,7 +338,7 @@ Admin operations require a separate token checked by `require_admin_token()` ([a
 | `GET /consolidate/status` | View scheduler state | API token |
 | `POST /consolidate` | Trigger consolidation | API token |
 
-When `AUTOMEM_API_TOKEN` is set, a [`before_request` guard](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/app.py#L273-L289) and [`require_api_token()`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/auth_helpers.py#L45-L61) apply it to every route except `/health`, `/viewer*`, `/backup` (admin token only), and `OPTIONS` requests.
+A [`before_request` guard](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py#L280-L296) and [`require_api_token()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/auth_helpers.py#L63-L82) apply the API token to every route except `/health`, `/viewer*`, `/backup` (admin token only), and `OPTIONS` requests. From v0.17.0, while `AUTOMEM_API_TOKEN` is unset those guarded routes and `/health` answer `503` with "API token not configured".
 
 **Configuration:**
 - `AUTOMEM_API_TOKEN` — Standard API access ([automem/config.py:594](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/config.py#L594))
@@ -426,13 +426,13 @@ Failure handling differs by worker:
 
 | Worker | Max Retries | Backoff | Failure Handling |
 |---|---|---|---|
-| Enrichment | Up to 2, forced jobs only (`ENRICHMENT_MAX_ATTEMPTS` defaults to 3 attempts; see note) | Flat `ENRICHMENT_FAILURE_BACKOFF_SECONDS` (default 5s) before each re-enqueue | Log error, update stats, discard job |
-| Embedding | Built into provider | Provider-specific | Queue retries, mark failed after max attempts |
+| Enrichment | Up to 2 (`ENRICHMENT_MAX_ATTEMPTS` defaults to 3 attempts; see note) | Flat `ENRICHMENT_FAILURE_BACKOFF_SECONDS` (default 5s) before each re-enqueue | Log error, update stats, discard job |
+| Embedding | Up to 2 (`EMBEDDING_MAX_ATTEMPTS` defaults to 3 attempts) | `EMBEDDING_RETRY_BACKOFF_SECONDS` (default 1s), doubling | Retry the memories that still have no stored vector (the whole batch if the provider call failed), then leave them to the sync worker |
 | Consolidation | Infinite (scheduled) | None | Log error, continue to next cycle |
 | Sync | Infinite (interval) | None | Log error, retry on next interval |
 
 :::note[Enrichment retries]
-After a failure the worker sleeps the flat backoff, then [calls `enqueue_enrichment` again](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/enrichment/runtime_worker.py#L149-L151) with the attempt counter incremented. That call goes through the same [duplicate check](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/enrichment/runtime_worker.py#L24-L44) as a new job, and the failed memory ID is still marked in flight, so a non-forced job (the kind `POST /memory` queues) is not re-queued. Forced jobs from `POST /enrichment/reprocess` are re-queued until `ENRICHMENT_MAX_ATTEMPTS` is used up.
+After a failure the worker sleeps the flat backoff, then [puts the job back on the queue](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment/runtime_worker.py#L162-L179) with the attempt counter incremented, until `ENRICHMENT_MAX_ATTEMPTS` is used up. Before v0.17.0 only forced jobs from `POST /enrichment/reprocess` were retried.
 :::
 
 ### API Error Responses

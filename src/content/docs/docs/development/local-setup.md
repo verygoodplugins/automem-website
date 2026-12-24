@@ -103,7 +103,7 @@ graph TB
 
         subgraph "Docker Compose Stack (make dev)"
             DC["docker-compose.yml"]
-            Falkor["falkordb/falkordb:latest\nPort 6379\nVolume: falkordb_data"]
+            Falkor["falkordb/falkordb:v4.20.7\nPort 6379\nVolume: falkordb_data"]
             Qdrant["qdrant/qdrant:v1.11.3\nPort 6333\nVolume: qdrant_data"]
             APIContainer["flask-api\nPort 8001\nOptional"]
         end
@@ -262,7 +262,7 @@ AUTOMEM_API_TOKEN=your-dev-token
 | `QDRANT_COLLECTION` | `memories` | Qdrant collection name |
 | `VECTOR_SIZE` | `1024` | Embedding dimension |
 | `OPENAI_API_KEY` | _unset_ | OpenAI API key |
-| `ENRICHMENT_MAX_ATTEMPTS` | `3` | Max attempts for a forced enrichment job; non-forced jobs are not retried |
+| `ENRICHMENT_MAX_ATTEMPTS` | `3` | Total attempts per enrichment job, including the first |
 | `ENRICHMENT_SIMILARITY_LIMIT` | `5` | Semantic neighbors count |
 | `ENRICHMENT_SIMILARITY_THRESHOLD` | `0.8` | SIMILAR_TO edge threshold |
 | `FLASK_ENV` | _unset_ | Docker Compose exports `development`; it does not control the runtime debug setting. |

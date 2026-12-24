@@ -48,7 +48,10 @@ test('background processing documents only the real /health blocks', async () =>
   assert.match(health, /`collection`/);
   assert.match(health, /`mismatch`/);
 
-  assert.doesNotMatch(health, /`embedding\.queue_depth`/);
+  // v0.17.0 automem/api/health.py adds the embedding block and original_text_index.
+  assert.match(health, /`embedding\.queue_depth`[^\n]+from v0\.17\.0/);
+  assert.match(health, /`embedding\.exhausted`/);
+  assert.match(health, /`original_text_index`/);
   assert.doesNotMatch(health, /`consolidation\.last_runs`/);
   assert.doesNotMatch(health, /`consolidation\.next_runs`/);
   assert.doesNotMatch(health, /real-time statistics for all background systems/i);
@@ -57,7 +60,7 @@ test('background processing documents only the real /health blocks', async () =>
 test('background processing sends consolidation scheduling and history to /consolidate/status', async () => {
   const health = await healthSection();
 
-  assert.match(health, /no `embedding` or `consolidation` block/i);
+  assert.match(health, /no `consolidation` block/i);
   assert.match(health, /`GET \/consolidate\/status`/);
   assert.match(health, /`next_runs`/);
   assert.match(health, /`history`/);
@@ -96,7 +99,7 @@ test('background processing scopes the admin token to /enrichment/reprocess', as
     assert.doesNotMatch(rows[route], /admin token/i, `${route} must not require the admin token`);
   }
 
-  assert.match(endpoints, /`AUTOMEM_API_TOKEN`/);
+  assert.match(endpoints, /The global API-token guard covers all four/);
   assert.match(endpoints, /`ADMIN_API_TOKEN`/);
   assert.match(endpoints, /`X-Admin-Token`/);
   assert.match(endpoints, /`X-Admin-Api-Key`/);
