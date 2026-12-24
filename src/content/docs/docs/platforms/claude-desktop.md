@@ -59,7 +59,7 @@ Download the AutoMem Claude Desktop Extension, then open **Settings → Extensio
 
 Claude Desktop prompts you to:
 1. Enter your **AutoMem API URL** (it defaults to `http://127.0.0.1:8001` for a local AutoMem; replace it with your Railway URL for cloud)
-2. Enter your **API Key**: the server's `AUTOMEM_API_TOKEN`. For a local Docker Compose server it's `test-token` unless you changed it
+2. Enter your **API Key**: the server's `AUTOMEM_API_TOKEN`. The form says it's optional for local, but a local server needs it too. With Docker Compose it's `test-token` unless you changed it
 3. Click **Enable**
 
 The bundle includes a fixed version of the `@verygoodplugins/mcp-automem` server and its runtime dependencies. Claude Desktop supplies Node.js. Use Method 2 if you need to run multiple server instances or prefer manual JSON configuration.
