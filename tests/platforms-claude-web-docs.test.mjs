@@ -78,7 +78,7 @@ test('port caution says the memory service defaults to 8001 and does not blame F
   assert.doesNotMatch(caution[1], /5000/u);
 });
 
-test('token extraction lists the six getAuthToken tiers and describes the env fallback separately', async () => {
+test('token extraction lists the three headers getAuthToken reads and scopes URL tokens to older sidecars', async () => {
   const auth = section(await readClaudeWebPage(), 'Authentication Options');
   const start = auth.indexOf('**Token extraction priority**');
   assert.notEqual(start, -1, 'expected the token extraction list');
@@ -89,25 +89,18 @@ test('token extraction lists the six getAuthToken tiers and describes the env fa
     ['1', '`Authorization: Bearer <token>` header'],
     ['2', '`X-API-Key: <token>` header'],
     ['3', '`X-API-Token: <token>` header'],
-    ['4', '`?api_key=<token>` query parameter'],
-    ['5', '`?apiKey=<token>` query parameter'],
-    ['6', '`?api_token=<token>` query parameter'],
   ]);
-  assert.doesNotMatch(extraction, /^7\. /mu);
+  assert.doesNotMatch(extraction, /^4\. /mu);
   assert.doesNotMatch(extraction, /^\d+\. `AUTOMEM_API_TOKEN`/mu);
+  assert.doesNotMatch(extraction, /^\d+\. `\?/mu);
 
-  const lastTier = extraction.indexOf('6. `?api_token=<token>` query parameter');
-  const fallback = extraction.indexOf('`getAuthToken()` checks only those six sources.');
-  assert.ok(fallback > lastTier, 'the env fallback paragraph must follow the six tiers');
-  const fallbackText = extraction.slice(fallback);
-  assert.match(fallbackText, /the `\/mcp` and `\/mcp\/sse` route handlers fall back to the sidecar's `AUTOMEM_API_TOKEN` environment variable/u);
-  assert.match(fallbackText, /answer `401` if that is unset too/u);
-  assert.match(fallbackText, /A token sent by the client therefore takes precedence over the environment variable/u);
-  assert.match(fallbackText, /forwarded to AutoMem as a `Bearer` token/u);
-  assert.match(
-    fallbackText,
-    /on every endpoint except `\/health`, so `check_database_health` does not test the token/u,
-  );
+  assert.match(extraction, /`getAuthToken\(\)` reads only those three headers\. It ignores a token in the URL/u);
+  assert.match(extraction, /the sidecar never uses `AUTOMEM_API_TOKEN` from its own environment/u);
+  assert.match(extraction, /none of the headers, `\/mcp` and `\/mcp\/sse` answer `401`/u);
+  assert.match(extraction, /forwarded to AutoMem as a `Bearer` token/u);
+  assert.match(extraction, /on every endpoint except `\/health`, so `check_database_health` does not test the token/u);
+  // Readers on an older sidecar still need to know what it accepts.
+  assert.match(extraction, /Sidecars older than v0\.17\.0 also read `\?api_key=`, `\?apiKey=` and `\?api_token=`, then fall back to their own `AUTOMEM_API_TOKEN`/u);
 });
 
 test('401 troubleshooting tests the token against an endpoint that checks it, not /health', async () => {
@@ -174,9 +167,9 @@ test('AutoMem source links on the page use the validated release revision', asyn
   for (const expected of [
     'mcp-sse-server/server.js#L1051-L1085',
     'mcp-sse-server/server.js#L1119-L1128',
-    'mcp-sse-server/server.js#L908-L916',
-    'mcp-sse-server/server.js#L1067-L1071',
-    'mcp-sse-server/server.js#L1106-L1109',
+    'mcp-sse-server/server.js#L1936-L1943',
+    'mcp-sse-server/server.js#L1963-L1979',
+    'mcp-sse-server/server.js#L2038-L2046',
     'mcp-sse-server/server.js#L223-L263',
     'automem/runtime_wiring.py#L82',
   ]) {

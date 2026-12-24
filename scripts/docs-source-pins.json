@@ -2,6 +2,11 @@
   "verygoodplugins/automem": {
     "releases": [
       {
+        "version": "0.17.0",
+        "tag": "v0.17.0",
+        "sha": "060b28054e47e3a667b3563a4fed99484739a370"
+      },
+      {
         "version": "0.16.2",
         "tag": "v0.16.2",
         "sha": "5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb"

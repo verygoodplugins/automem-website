@@ -159,7 +159,8 @@ test('Claude.ai page connects with the plain /mcp URL and a header', async () =>
   assert.match(auth, /^- `Authorization: Bearer YOUR_AUTOMEM_TOKEN`$/mu);
   assert.match(auth, /^- `X-API-Key: YOUR_AUTOMEM_TOKEN`$/mu);
   assert.match(auth, /Never put the token in the URL/u);
-  assert.match(auth, /That list documents what the released sidecar reads\. It isn't a menu/u);
+  // URL parameters may appear only as something older sidecars read, never as an option.
+  assert.match(auth, /Sidecars older than v0\.17\.0 also read `\?api_key=`[^\n]*The query parameters put your token in logs/u);
   assert.doesNotMatch(page, /URL-based \(simpler\)|supports both header-based and URL-based authentication/u);
 });
 
@@ -220,6 +221,9 @@ test('bridge architecture page warns about the environment fallback instead of r
   const warning = page.match(/:::danger\[Leave AUTOMEM_API_TOKEN off the sidecar\]\n([\s\S]*?)\n:::/u);
 
   assert.ok(warning, 'expected the fallback warning');
+  // v0.17.0 removed the fallback, so the warning has to say which bridges have it.
+  assert.match(warning[1], /A bridge older than v0\.17\.0 falls back to `AUTOMEM_API_TOKEN`/u);
+  assert.match(page, /From v0\.17\.0 the bridge ignores a token in the URL\. A request with no token in a header gets `401`/u);
   assert.match(warning[1], /a request with no token at all is served with the sidecar's own token/u);
   assert.match(warning[1], /\/docs\/reference\/authentication\/#close-an-open-sidecar/u);
   assert.doesNotMatch(page, /Update `AUTOMEM_API_TOKEN` in both mcp-sse-server and memory-service/u);

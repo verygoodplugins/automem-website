@@ -312,44 +312,45 @@ Both bridge implementations support multiple authentication methods for flexibil
 ```mermaid
 graph TB
     subgraph client["Client Request"]
-        ReqHeaders["Request Headers:<br/>- Authorization: Bearer TOKEN<br/>- X-API-Key: TOKEN<br/>- X-API-Token: TOKEN"]
-        ReqQuery["Query Parameters:<br/>?api_key=TOKEN<br/>?apiKey=TOKEN<br/>?api_token=TOKEN"]
+        ReqHeaders["Token in a header:<br/>- Authorization: Bearer TOKEN<br/>- X-API-Key: TOKEN<br/>- X-API-Token: TOKEN"]
+        NoHeader["No token, or a token<br/>only in the URL"]
     end
 
-    subgraph bridge["MCP Bridge"]
-        GetAuthToken["getAuthToken(req)<br/>Extraction priority:<br/>1. Bearer Authorization<br/>2. X-API-Key/X-API-Token<br/>3. Query params"]
-        Validate["Token validation"]
-        ConfigToken["process.env.AUTOMEM_API_TOKEN"]
+    subgraph bridge["MCP Bridge (v0.17.0 and later)"]
+        GetAuthToken["getAuthToken(req)<br/>1. Authorization: Bearer<br/>2. X-API-Key / X-API-Token"]
+        TokenKind{"OAuth access token<br/>from this bridge?<br/>(/mcp only)"}
+        Verify["Verify it and take out<br/>the API token sealed inside"]
+        Reject["401 Unauthorized"]
     end
 
     subgraph forwarding["Request Forwarding"]
         AddHeader["Add Authorization:<br/>Bearer ${apiKey}<br/>to AutoMem request"]
-        AutoMemAPI["AutoMem API<br/>require_api_token middleware"]
+        AutoMemAPI["AutoMem API<br/>require_api_token()"]
     end
 
     ReqHeaders --> GetAuthToken
-    ReqQuery --> GetAuthToken
-    GetAuthToken --> Validate
-    ConfigToken --> Validate
+    NoHeader --> Reject
+    GetAuthToken --> TokenKind
 
-    Validate -->|"Valid"| AddHeader
-    Validate -->|"Missing/Invalid"| Reject["401 Unauthorized"]
+    TokenKind -->|"No"| AddHeader
+    TokenKind -->|"Yes"| Verify
+    Verify -->|"Valid"| AddHeader
+    Verify -->|"Expired or revoked"| Reject
 
     AddHeader --> AutoMemAPI
     AutoMemAPI -->|"Valid token"| Success["Process request"]
-    AutoMemAPI -->|"Invalid token"| ApiReject["403 Forbidden"]
+    AutoMemAPI -->|"Invalid token"| ApiReject["401, returned to the client<br/>as an MCP tool error"]
 ```
 
 **Token Extraction Priority (mcp-sse-server):**
 
 1. `Authorization: Bearer` header (preferred)
 2. `X-API-Key` or `X-API-Token` header
-3. Query parameters: `api_key`, `apiKey`, or `api_token`
 
-**Environment Fallback:** If client doesn't provide token, uses `process.env.AUTOMEM_API_TOKEN` from [server.js](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/mcp-sse-server/server.js) (Streamable HTTP and SSE endpoints).
+From v0.17.0 the bridge ignores a token in the URL. A request with no token in a header gets `401`, and if its URL has a token parameter such as `?api_token=`, the message says to send the token in a header instead. The bridge does not read `AUTOMEM_API_TOKEN` from its own environment. It doesn't check a plain API token either. It passes the token on, and AutoMem accepts or rejects it. (Source: [getAuthToken()](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1936-L1943), [resolveCaller()](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1963-L1979))
 
 :::danger[Leave AUTOMEM_API_TOKEN off the sidecar]
-That fallback means a request with no token at all is served with the sidecar's own token. The bridge has a public domain, so the URL alone is then enough to read and write memories. Keep the variable on memory-service only, and send the client's token in a header. Query parameter tokens still work on the released bridge, but they land in logs, so no guide here uses them. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+A bridge older than v0.17.0 falls back to `AUTOMEM_API_TOKEN` from its own environment, so a request with no token at all is served with the sidecar's own token. The bridge has a public domain, so the URL alone is then enough to read and write memories. Those versions also accept a token in the URL, where it lands in logs. Update the bridge, keep the variable on memory-service only, and send the client's token in a header. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 :::
 
 **mcp-automem environment variable priority:**

@@ -359,6 +359,7 @@ Batching reduces the number of provider requests for queued memories. Hosted pro
 |---|---|---|---|
 | `VOYAGE_API_KEY` | str | Voyage | Voyage AI API key |
 | `VOYAGE_MODEL` | str | Voyage | Voyage model name (default: `voyage-4`; also: `voyage-4-large`, `voyage-4-lite`) |
+| `VOYAGE_INPUT_TYPES` | str | Voyage | Which Voyage `input_type` to send, from v0.17.0. `query` (default) marks recall queries only and works on existing stores. `off` sends none, as before v0.17.0. `both` also embeds stored memories as `document`, so switching to or from it needs a full re-embed |
 | `OPENAI_API_KEY` | str | OpenAI | OpenAI or compatible provider API key |
 | `OPENAI_BASE_URL` | str | OpenAI | Custom endpoint (OpenRouter, LiteLLM, vLLM) |
 | `EMBEDDING_MODEL` | str | OpenAI | Model: `text-embedding-3-small`, `text-embedding-3-large` |
