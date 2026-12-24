@@ -219,5 +219,5 @@ The sidecar does not replay missed events. Each `/mcp` request gets its own tran
 ## Related Platforms
 
 Other cloud platforms using the same remote MCP sidecar:
-- [ChatGPT](/docs/platforms/chatgpt/): no header field, so it can't connect safely yet
+- [ChatGPT](/docs/platforms/chatgpt/): OAuth sign-in
 - [ElevenLabs](/docs/platforms/elevenlabs/) — SSE with header auth, 30s idle timeout handled by heartbeat

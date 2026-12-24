@@ -1,14 +1,14 @@
 ---
 title: ChatGPT
-description: ChatGPT can't connect to AutoMem safely yet. Why, and what to do if you already connected it.
+description: Connect ChatGPT to AutoMem through the remote MCP sidecar with OAuth sign-in.
 sidebar:
   order: 5
 ---
 
 ChatGPT connects to AutoMem through a **remote MCP sidecar** — a separately deployed HTTP service that translates MCP protocol requests to AutoMem API calls. This is required because ChatGPT is cloud-based and cannot spawn local processes.
 
-:::danger[ChatGPT can't connect safely yet]
-ChatGPT's connector has no field for a request header, and this guide no longer tells you to put your token in the URL. OAuth sign-in for the sidecar is merged but not in a release yet. Until it ships, ChatGPT has no supported path. Details are under [Connect ChatGPT](#connect-chatgpt).
+:::caution[OAuth isn't in AutoMem v0.16.3]
+ChatGPT signs in with OAuth. The sidecar's OAuth support ([automem #315](https://github.com/verygoodplugins/automem/pull/315) and [#317](https://github.com/verygoodplugins/automem/pull/317)) is merged and has been tried with ChatGPT, but as of 2026-12-24 no release includes it. The steps on this page work once your sidecar runs one that does: look for OAuth in the [release notes](https://github.com/verygoodplugins/automem/releases). Until then ChatGPT has no safe way to connect, because it has no field for a request header and a token must never go in the URL.
 :::
 
 ---
@@ -38,7 +38,7 @@ The MCP sidecar is part of the AutoMem server repository (`mcp-sse-server/`), de
 
 1. A deployed AutoMem service (see [deployment guide](/docs/getting-started/introduction/))
 2. The MCP sidecar deployed and accessible over HTTPS
-3. A ChatGPT Plus, Pro, Team, or Enterprise account (Developer Mode required)
+3. A ChatGPT account that can add a custom MCP server. OpenAI decides which plans can: see [Developer mode and MCP connectors](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-connectors)
 
 ---
 
@@ -52,6 +52,7 @@ The sidecar is included in the AutoMem Railway one-click template. For manual de
 |----------|---------|
 | `AUTOMEM_API_URL` | AutoMem service URL (e.g., `http://memory-service.railway.internal:8001`) |
 | `PORT` | Server listen port (default: `8080`) |
+| `MCP_OAUTH_SECRET` | Turns on OAuth sign-in, which ChatGPT needs. See [Turn on OAuth](#turn-on-oauth) |
 
 Leave `AUTOMEM_API_TOKEN` off the sidecar. With it set, the sidecar serves requests that carry no token at all. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 
@@ -78,15 +79,37 @@ On Railway, use the internal DNS (`http://memory-service.railway.internal:8001`)
 
 ## Connect ChatGPT
 
-Not yet. ChatGPT's custom MCP connector offers OAuth or no authentication. It has no field for a request header, so there is nowhere safe to put the token.
+ChatGPT connects with OAuth sign-in. You paste your AutoMem API token once, on a page your own sidecar serves. ChatGPT gets tokens issued by the sidecar and never sees the API token.
 
-OAuth sign-in for the sidecar merged as [automem #315](https://github.com/verygoodplugins/automem/pull/315) on 2026-12-24. No tagged release includes it yet, and these docs follow releases. Once a release does, OAuth stays off until you switch it on for the sidecar. With it on, ChatGPT connects to the plain `/mcp` URL and you paste your token once on a sign-in page.
+### Turn on OAuth
+
+OAuth is off until you set a secret on the sidecar.
+
+1. Generate a secret of at least 32 characters:
+
+   ```bash
+   openssl rand -base64 48
+   ```
+
+2. Set it as `MCP_OAUTH_SECRET` on the sidecar service. Protect it like the API token. Changing it later ends every OAuth connection.
+3. Make sure the sidecar has a public domain, then redeploy it. On Railway it reads its generated domain at startup, so a domain added later needs another redeploy. With a custom domain, or on any other host, also set `MCP_PUBLIC_URL`, for example `https://memory.example.com`.
+4. Check the sidecar's log for `oauth_enabled`. `oauth_disabled` means it has no public address yet.
+
+### Add AutoMem to ChatGPT
+
+1. In ChatGPT on the web, open **Plugins**, select **Add**, then **Add custom MCP server**.
+2. Enter a name and the server URL `https://your-mcp-bridge.up.railway.app/mcp`. Nothing goes after `/mcp`.
+3. Set **Authentication** to **OAuth** and select **Create as a plugin**.
+4. On the AutoMem page that opens, choose **Read and write** or **Read only**, paste your AutoMem API token and select **Connect**.
+
+These are the labels ChatGPT showed on 2026-12-24.
 
 ### If you already connected ChatGPT with a token in the URL
 
 1. Remove the connector from ChatGPT. It can't be moved to a header.
 2. Rotate `AUTOMEM_API_TOKEN` on the memory service. Removing the connector doesn't retire the old URL. The released sidecar still accepts it, and copies of it can sit in request logs. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot. Every other client that uses the token needs the new value afterwards.
 3. Check that your sidecar isn't answering requests that carry no token: [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+4. Once your sidecar runs a release with OAuth, connect again with the steps above and the new token.
 
 ---
 
@@ -134,8 +157,10 @@ What are my preferences?
 
 ### 401 Unauthorized
 
-1. A `401` from the sidecar means the request carried no token. ChatGPT can't send one in a header, which is why it can't connect yet (see [Connect ChatGPT](#connect-chatgpt))
-2. Test the token directly against an endpoint that checks it (`/health` does not): `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?limit=1"`. A `401` means AutoMem rejected the token.
+1. The first `401` is normal. It tells ChatGPT to start OAuth sign-in
+2. If the sign-in page never opens, look for `oauth_enabled` in the sidecar's log. Without it, OAuth is off: see [Turn on OAuth](#turn-on-oauth), and check that your release includes it
+3. If the sign-in page rejects your token, it isn't the current `AUTOMEM_API_TOKEN` of the memory service
+4. Test the token directly against an endpoint that checks it (`/health` does not): `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?limit=1"`. A `401` means AutoMem rejected the token.
 
 ### Memory service connection errors (502/504)
 
@@ -171,7 +196,7 @@ Consider switching to Streamable HTTP (`/mcp`) instead of SSE (`/mcp/sse`) for b
 ## Security Notes
 
 - Never put the token in a URL. URL-based tokens (`?api_token=`) appear in server logs and browser history
-- ChatGPT's connector UI does not support custom headers, so ChatGPT waits for OAuth
+- ChatGPT has no field for a custom header, so it uses OAuth. If it connects with no authentication, your sidecar is open: [close it](/docs/reference/authentication/#close-an-open-sidecar)
 - Leave `AUTOMEM_API_TOKEN` off the sidecar. With it set, the sidecar serves requests that carry no token
 - Use Railway's private networking to keep the sidecar-to-AutoMem communication internal
 - Rotate your `AUTOMEM_API_TOKEN` periodically, and right away if it was ever in a connector URL

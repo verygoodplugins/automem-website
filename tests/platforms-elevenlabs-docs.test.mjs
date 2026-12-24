@@ -49,7 +49,7 @@ test('elevenlabs intro sends the token in a header and does not call that unique
   );
   assert.match(
     text,
-    /\[ChatGPT\]\(\/docs\/platforms\/chatgpt\/\) has no header field and can't connect safely yet/u,
+    /\[ChatGPT\]\(\/docs\/platforms\/chatgpt\/\) has no header field and signs in with OAuth instead/u,
   );
   // The intro used to present a URL token as a second way in.
   assert.doesNotMatch(text, /URL token|URL-based tokens|accepts a token from either place/u);
