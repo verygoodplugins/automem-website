@@ -59,3 +59,19 @@ test('Railway health check diagram keeps its alt and opt blocks balanced', async
   assert.equal(openers.length, 3);
   assert.equal(closers.length, openers.length);
 });
+
+test('one-click template section lists the template services and their prebuilt images', async () => {
+  const page = await readRailwayPage();
+  const section = page.match(/## Quick Start: One-Click Template\n([\s\S]*?)\n## Manual Deployment/);
+
+  assert.ok(section, 'expected the One-Click Template section before Manual Deployment');
+  for (const [service, image] of [
+    ['automem', 'ghcr.io/verygoodplugins/automem:stable'],
+    ['falkordb', 'falkordb/falkordb:latest'],
+    ['qdrant', 'qdrant/qdrant'],
+    ['mcp-automem', 'ghcr.io/verygoodplugins/mcp-automem:stable'],
+  ]) {
+    assert.ok(section[1].includes(`| \`${service}\` | \`${image}\` |`), `table lists ${service}`);
+  }
+  assert.doesNotMatch(section[1], /GitHub repo/);
+});
