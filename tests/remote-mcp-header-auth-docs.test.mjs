@@ -167,8 +167,8 @@ test('ChatGPT page connects with OAuth and says which release that needs', async
   const page = await readDoc('platforms/chatgpt.md');
   const connect = section(page, 'Connect ChatGPT');
 
-  // OAuth is not in v0.16.3, so the steps cannot stand without the version they need.
-  assert.match(page, /:::caution\[OAuth isn't in AutoMem v0\.16\.3\]/u);
+  // OAuth arrived in v0.17.0, so the steps cannot stand without the version they need.
+  assert.match(page, /:::note\[Needs AutoMem v0\.17\.0 or later\]/u);
   assert.match(connect, /Set it as `MCP_OAUTH_SECRET` on the sidecar service/u);
   assert.match(connect, /server URL `https:\/\/your-mcp-bridge\.up\.railway\.app\/mcp`\. Nothing goes after `\/mcp`/u);
   assert.match(connect, /Set \*\*Authentication\*\* to \*\*OAuth\*\*/u);

@@ -2,7 +2,11 @@
 # Create .env as described at https://automem.ai/docs/getting-started/docker/#prebuilt-image
 services:
   falkordb:
-    image: falkordb/falkordb:latest
+    # Pinned to the version AutoMem's own Compose file uses. Copies of this file
+    # downloaded before 2026-12-25 used `latest`, which was FalkorDB 6. If you have
+    # data from one, set the exact version you ran instead (for example 6.0.4).
+    # 4.x may not start on it. https://automem.ai/docs/getting-started/docker/
+    image: falkordb/falkordb:v4.20.7
     environment:
       FALKORDB_DATA_PATH: /data
       REDIS_ARGS: --save 60 1 --appendonly yes --appendfsync everysec

@@ -44,10 +44,10 @@ The last command needs Node.js and npm. Enter `http://localhost:8001` and the va
 
 The API is bound to localhost and database ports stay inside the Compose network. This differs from the source-development Compose file described below. Keep the directory and volumes between restarts. `docker compose down` stops the stack while retaining its data. Inspect startup with `docker compose logs automem` if the health check cannot connect yet.
 
-To update, back up your data, check the FalkorDB note below, run `docker compose pull`, then `docker compose up -d`. Keep an existing model and dimension unless you are following a [re-embedding migration](/docs/architecture/embeddings/#manual-re-embedding).
+To update AutoMem, back up your data, run `docker compose pull automem`, then `docker compose up -d`. This leaves FalkorDB and Qdrant on the images you have. Keep the `compose.yaml` you already have. Keep an existing model and dimension unless you are following a [re-embedding migration](/docs/architecture/embeddings/#manual-re-embedding).
 
-:::caution[Keep a 4.x FalkorDB volume on a 4.x image]
-The Compose file uses `falkordb/falkordb:latest`, and that tag moved from 4.x to 6.0 on 2026-09-29. FalkorDB 6 can't start on a volume that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down, but the data is still there. If your data came from 4.x, set the image to a `v4.x` tag in your Compose file before you pull. Choose one no older than the version you run now. If you already pulled and FalkorDB won't start, put the 4.x tag back. To move to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
+:::caution[Already running this stack? Keep your FalkorDB image]
+The file now pins `falkordb/falkordb:v4.20.7`. Copies downloaded before 2026-12-25 used `falkordb/falkordb:latest`, which was FalkorDB 6, and 4.x may not start on that data. Don't replace your file with the new one. Instead, set its FalkorDB image to the exact version you run now, so a later pull can't change it. [Service Details](#service-details) shows how to find the version.
 :::
 
 ---
@@ -159,8 +159,23 @@ Confirm the API is reachable with `curl http://localhost:8001/health`, then [con
 | Service | Image/Build | Ports | Purpose | Health Check |
 |---------|-------------|-------|---------|-------------|
 | `flask-api` | Built from Dockerfile | 8001 | AutoMem Flask API with background workers | None (depends on FalkorDB health) |
-| `falkordb` | `falkordb/falkordb:latest` | 6379 (Redis), 3000 (UI) | Graph database (canonical memory storage) | Password-aware `redis-cli ping` every 10s |
+| `falkordb` | `falkordb/falkordb:v4.20.7` | 6379 (Redis), 3000 (UI) | Graph database (canonical memory storage) | Password-aware `redis-cli ping` every 10s |
 | `qdrant` | `qdrant/qdrant:v1.11.3` | 6333 (REST), 6334 (gRPC) | Vector search database (optional) | None (service_started) |
+
+:::caution[Match the FalkorDB image to your data]
+Since v0.17.0, AutoMem's `docker-compose.yml` pins `falkordb/falkordb:v4.20.7`. Earlier versions used `falkordb/falkordb:latest`, which moved from 4.x to 6.0 on 2026-09-29. Before you update or pull, check which version you run now:
+
+```bash
+docker compose exec falkordb redis-cli MODULE LIST
+```
+
+If you set a FalkorDB password, add `-a` and the password after `redis-cli`. The `ver` of the `graph` module is the version as one number: `42007` is 4.20.7 and `60004` is 6.0.4.
+
+- **4.x:** use a `v4.x` tag no older than that version. FalkorDB 6 can't start on data that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down.
+- **6.x:** set the image to that exact version, for example `falkordb/falkordb:6.0.4`. FalkorDB 4.x may not start on this data. From 6.2, the default images also can't read data from earlier 6.x images.
+
+If FalkorDB won't start after an update, your data is still in the volume. Set the image back to the version you ran before. To move from 4.x to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
+:::
 
 **Default service URLs:**
 - API: `http://localhost:8001`
