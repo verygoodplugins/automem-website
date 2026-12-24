@@ -103,16 +103,21 @@ The template deploys prebuilt images. It names the API `automem` and the bridge 
 The template sets `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem` in the current template). With it set, the bridge serves requests that carry no token, so a bridge with a public domain is open to anyone who has its URL. Delete the variable from the bridge as soon as the deploy finishes and keep it on the memory service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 :::
 
+:::caution[Keep a 4.x FalkorDB volume on a 4.x image]
+The template's `falkordb/falkordb:latest` tag moved from 4.x to 6.0 on 2026-09-29. FalkorDB 6 can't start on a volume that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down, but the data is still there. If you deployed before then, set the service's image to a `v4.x` tag before it redeploys. Choose one no older than the version you run now. If it already redeployed and FalkorDB won't start, put the 4.x tag back. To move to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
+:::
+
 ### Template Variables (Auto-Generated)
 
-The template uses Railway's shared variables feature to generate secrets once and reference them across services. After template deployment, add your API keys:
+The template generates `AUTOMEM_API_TOKEN` and `ADMIN_API_TOKEN` on `automem` and `FALKOR_PASSWORD` on `falkordb`. Other services read them through variable references, so there is nothing to copy. After the deploy, add a key for your embedding provider:
 
 1. Navigate to Railway Dashboard → `automem` → Variables
-2. Add required variables:
-   - `OPENAI_API_KEY` — For embeddings and classification
-   - `QDRANT_URL` — Qdrant Cloud endpoint (optional but recommended)
-   - `QDRANT_API_KEY` — Qdrant authentication
+2. Set at least one of these:
+   - `VOYAGE_API_KEY`: embeddings with `voyage-4`, which the template prefers
+   - `OPENAI_API_KEY`: classification, and embeddings when there is no Voyage key
 3. Redeploy `automem` to apply changes
+
+The template runs its own Qdrant, so it needs no Qdrant settings. To use Qdrant Cloud instead, set `QDRANT_URL` and `QDRANT_API_KEY` on `automem`.
 
 ## Manual Deployment
 

@@ -75,3 +75,15 @@ test('one-click template section lists the template services and their prebuilt 
   }
   assert.doesNotMatch(section[1], /GitHub repo/);
 });
+
+test('pages that run falkordb:latest say to keep a 4.x volume on a 4.x image', async () => {
+  for (const path of ['deployment/railway.md', 'deployment/docker.md', 'getting-started/docker.md']) {
+    const page = await readFile(
+      fileURLToPath(new URL(`../src/content/docs/docs/${path}`, import.meta.url)),
+      'utf8',
+    );
+
+    assert.match(page, /falkordb\/falkordb:latest/, path);
+    assert.match(page, /:::caution\[Keep a 4\.x FalkorDB volume on a 4\.x image\]\n[^\n]*`v4\.x` tag/, path);
+  }
+});

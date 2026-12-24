@@ -163,21 +163,26 @@ test('Claude.ai page connects with the plain /mcp URL and a header', async () =>
   assert.doesNotMatch(page, /URL-based \(simpler\)|supports both header-based and URL-based authentication/u);
 });
 
-test('ChatGPT page says ChatGPT cannot connect yet and gives no connection steps', async () => {
+test('ChatGPT page connects with OAuth and says which release that needs', async () => {
   const page = await readDoc('platforms/chatgpt.md');
   const connect = section(page, 'Connect ChatGPT');
 
-  assert.match(connect, /^## Connect ChatGPT\n\nNot yet\. /u);
-  assert.match(connect, /It has no field for a request header/u);
-  assert.match(connect, /https:\/\/github\.com\/verygoodplugins\/automem\/pull\/315/u);
-  // That pull request merged on 2026-12-24. The page says so and still waits for a release.
-  assert.match(connect, /No tagged release includes it yet/u);
-  assert.doesNotMatch(page, /OAuth sign-in for the sidecar is in review|isn't merged or released/u);
+  // OAuth is not in v0.16.3, so the steps cannot stand without the version they need.
+  assert.match(page, /:::caution\[OAuth isn't in AutoMem v0\.16\.3\]/u);
+  assert.match(connect, /Set it as `MCP_OAUTH_SECRET` on the sidecar service/u);
+  assert.match(connect, /server URL `https:\/\/your-mcp-bridge\.up\.railway\.app\/mcp`\. Nothing goes after `\/mcp`/u);
+  assert.match(connect, /Set \*\*Authentication\*\* to \*\*OAuth\*\*/u);
   assert.match(connect, /### If you already connected ChatGPT with a token in the URL\n/u);
   assert.match(connect, /Remove the connector from ChatGPT\. It can't be moved to a header/u);
-
   assert.doesNotMatch(page, /requires URL-based token authentication|making URL-based auth unavoidable/u);
-  assert.doesNotMatch(connect, /Add Server|Save the configuration/u);
+
+  for (const file of await listDocs()) {
+    assert.doesNotMatch(
+      await readFile(file, 'utf8'),
+      /can't connect safely (?:yet|until)|waits? for OAuth/u,
+      fileURLToPath(file),
+    );
+  }
 });
 
 test('ElevenLabs page offers header authentication only', async () => {
