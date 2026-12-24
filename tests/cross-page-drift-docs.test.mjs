@@ -63,7 +63,9 @@ test('development structure page matches make test and the CLI flags', async () 
 test('authentication flow diagram shows the API-token exemptions', async () => {
   const page = await readDoc('reference/authentication.md');
 
-  assert.match(page, /RequireAPIToken -->\|"OPTIONS, \/viewer\*, \/health,<br\/>or AUTOMEM_API_TOKEN unset"\| ProcessRequest/u);
+  assert.match(page, /RequireAPIToken -->\|"OPTIONS, \/viewer\*, \/health"\| ProcessRequest/u);
+  // Since v0.17.0 require_api_token() aborts 503 without a token, before its /health exemption.
+  assert.match(page, /RequireAPIToken -->\|"AUTOMEM_API_TOKEN unset<br\/>\(\/health too, not \/viewer\* or \/backup\)"\| Reject503\["503 Service Unavailable"\]/u);
   assert.match(page, /RequireAPIToken -->\|"\/backup skips the API token"\| ValidateAdmin/u);
 });
 

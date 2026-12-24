@@ -7,7 +7,7 @@ sidebar:
 
 This page provides step-by-step instructions for deploying AutoMem on Railway, including service configuration, internal networking setup, and troubleshooting. Railway is a Platform-as-a-Service (PaaS) that provides containerized deployments with persistent volumes and internal service discovery.
 
-For the fastest hosted setup with generated MCP config, see [InstaPods Deployment](/docs/deployment/instapods/). To let the installer deploy this template and capture the endpoint + token for you, see [Guided Cloud Setup](/docs/cli/guided-cloud-setup/). For local development setup, see the [Development Guide](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/INSTALLATION.md). For backup configuration and monitoring, see [Backup & Recovery](/docs/operations/backup/) and [Health Monitoring](/docs/operations/health/). For MCP bridge setup specifically, see the [MCP Integration guide](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/docs/MCP_SSE.md).
+For the fastest hosted setup with generated MCP config, see [InstaPods Deployment](/docs/deployment/instapods/). To let the installer deploy this template and capture the endpoint + token for you, see [Guided Cloud Setup](/docs/cli/guided-cloud-setup/). For local development setup, see the [Development Guide](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/INSTALLATION.md). For backup configuration and monitoring, see [Backup & Recovery](/docs/operations/backup/) and [Health Monitoring](/docs/operations/health/). For MCP bridge setup specifically, see the [MCP Integration guide](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md).
 
 ## Overview
 
@@ -100,7 +100,7 @@ The template deploys prebuilt images. It names the API `automem` and the bridge 
 | `mcp-automem` | `ghcr.io/verygoodplugins/mcp-automem:stable` | MCP bridge for cloud AI platforms | Yes (if using ChatGPT/Claude.ai) |
 
 :::danger[Remove AUTOMEM_API_TOKEN from the bridge after a template deploy]
-The template sets `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem` in the current template). With it set, the bridge serves requests that carry no token, so a bridge with a public domain is open to anyone who has its URL. Delete the variable from the bridge as soon as the deploy finishes and keep it on the memory service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+The template sets `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem` in the current template). From v0.17.0 the bridge doesn't read it. A bridge older than that uses it to serve requests that carry no token, so with a public domain it is open to anyone who has its URL. Delete the variable from the bridge and keep it on the memory service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 :::
 
 :::caution[Keep a 4.x FalkorDB volume on a 4.x image]
@@ -157,7 +157,7 @@ Dockerfile Path: ./Dockerfile
 Root Directory: (empty - use repo root)
 ```
 
-Railway detects the repo's `Dockerfile` and builds from it. The repo has no `railway.json` or `railway.toml`: Railway [deprecated Config as Code](https://docs.railway.com/config-as-code) and stops reading those files on 2027-01-01. Release v0.16.3 still contains them, and until that date the file overrides the service settings on a service that already uses it. The health check, restart policy and replicas are settings on the Railway service. The default restart policy, On Failure with 10 retries, is fine.
+Railway detects the repo's `Dockerfile` and builds from it. The repo has no `railway.json` or `railway.toml`: Railway [deprecated Config as Code](https://docs.railway.com/config-as-code) and stops reading those files on 2027-01-01. Releases up to v0.16.3 contain them, and until that date the file overrides the service settings on a service that already uses it. The health check, restart policy and replicas are settings on the Railway service. The default restart policy, On Failure with 10 retries, is fine.
 
 :::caution[PORT is required]
 `PORT=8001` is **required**. AutoMem's own default already falls back to `8001` when `PORT` is unset (`automem/runtime_wiring.py`), but Railway does not guarantee that fallback is reachable from other services unless the variable is set explicitly — so set `PORT=8001` on the `memory-service` regardless.
@@ -184,6 +184,8 @@ Set the path and timeout in the service's settings. Railway doesn't run a health
 - **Timeout**: 100 seconds
 - **Expected Response**: `{"status": "healthy"}`
 
+Set `AUTOMEM_API_TOKEN` before you turn the health check on. From v0.17.0 the API answers `503 API token not configured` on `/health` too while the variable is missing, and Railway then marks the deploy failed.
+
 ### Step 3: MCP Bridge (Optional)
 
 The `mcp-sse-server` service is only needed for cloud AI platforms (ChatGPT, Claude.ai, ElevenLabs). Skip this if you only use Cursor, Claude Desktop, or direct API access.
@@ -204,9 +206,13 @@ Set the root directory on the service. Railway then detects the `Dockerfile` in 
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
-| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. With it set, the bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
+| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
+| `MCP_OAUTH_SECRET` | For ChatGPT | None | Turns on OAuth sign-in. At least 32 random characters. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
+| `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
 
-If you give the bridge a health check, use `/health`. `/ready` fails once the bridge has no token of its own, and Railway then marks the deploy failed.
+If you give the bridge a health check, use `/health`. `/ready` fails whenever AutoMem isn't healthy, and Railway then marks the bridge's deploy failed.
+
+To use the bridge from ChatGPT or Claude.ai, give it a public domain under Settings → Networking, then redeploy it once. The bridge reads its domain at startup and answers `403 Invalid Host` on a domain it doesn't know.
 
 ## Networking Architecture
 
@@ -319,12 +325,13 @@ After deploying all services, verify connectivity and data flow.
 curl https://your-project.up.railway.app/health
 ```
 
-Expected response:
+Expected response (some fields left out):
 ```json
 {
   "status": "healthy",
   "falkordb": "connected",
   "qdrant": "connected",
+  "original_text_index": "ready",
   "memory_count": 0,
   "enrichment": {
     "status": "running",
@@ -435,7 +442,9 @@ graph TB
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
-| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. With it set, the bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
+| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
+| `MCP_OAUTH_SECRET` | For ChatGPT | None | Turns on OAuth sign-in. At least 32 random characters. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
+| `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
 
 ## Troubleshooting
 
@@ -460,6 +469,17 @@ If using older AutoMem versions (before v0.7.1), the service bound only to IPv4.
 **Solution 3: Verify Internal Hostname**
 
 Ensure the MCP bridge uses `AUTOMEM_API_URL=http://memory-service.railway.internal:8001` (internal hostname, not the public domain).
+
+### 403 Invalid Host From the MCP Bridge
+
+From v0.17.0 the bridge answers only on its Railway domains, `localhost` and the hosts you allow.
+
+- **You just generated the domain:** redeploy the bridge once so it picks the domain up
+- **You use a custom domain:** set `MCP_ALLOWED_HOSTS` on the bridge to the hostname, for example `memory.example.com`. If OAuth is on, set `MCP_PUBLIC_URL` to `https://memory.example.com` instead
+
+### 503 API Token Not Configured
+
+The memory service has no `AUTOMEM_API_TOKEN`. From v0.17.0 it then refuses API requests, `/health` included. Only `/viewer*`, `/backup` and `OPTIONS` requests skip that check. Set the variable on the memory service and redeploy. See [Authentication](/docs/reference/authentication/#503-api-token-not-configured).
 
 ### Variable Reference Not Resolving
 
@@ -501,7 +521,7 @@ No persistent volume configured on FalkorDB service.
    - Mount Path: `/var/lib/falkordb/data`
    - Redeploy service
 2. **Recover Existing Data** (if Qdrant is intact)
-   - Run `scripts/recover_from_qdrant.py` — see [Backup & Recovery](/docs/operations/backup/)
+   - Run `scripts/recover_from_qdrant.py`. It restores memories but not the relationships between them. See [Backup & Recovery](/docs/operations/backup/)
 
 ### GitHub Actions Backup Fails
 

@@ -165,12 +165,12 @@ test('AutoMem source links on the page use the validated release revision', asyn
   const targets = links.map(([, , path, anchor]) => `${path}#${anchor}`);
 
   for (const expected of [
-    'mcp-sse-server/server.js#L1051-L1085',
-    'mcp-sse-server/server.js#L1119-L1128',
+    'mcp-sse-server/server.js#L1982-L2018',
+    'mcp-sse-server/server.js#L2059-L2075',
     'mcp-sse-server/server.js#L1936-L1943',
     'mcp-sse-server/server.js#L1963-L1979',
     'mcp-sse-server/server.js#L2038-L2046',
-    'mcp-sse-server/server.js#L223-L263',
+    'mcp-sse-server/server.js#L291-L331',
     'automem/runtime_wiring.py#L82',
   ]) {
     assert.ok(targets.includes(expected), `expected a source link to ${expected}`);

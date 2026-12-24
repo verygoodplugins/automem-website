@@ -76,16 +76,12 @@ test('elevenlabs "Agent cannot connect" separates sidecar liveness from upstream
   const text = subsection(await readElevenLabsPage(), 'Agent cannot connect');
 
   assert.match(text, /\/health`\. It returns `200` whenever the sidecar process is up, even if AutoMem is down/u);
-  assert.match(text, /`upstream` reports the sidecar's last check of AutoMem/u);
-  for (const value of ['reachable', 'unreachable', 'unconfigured', 'unknown']) {
-    assert.match(text, new RegExp(`\`${value}\``, 'u'), `expected the ${value} upstream value`);
-  }
-  assert.match(text, /`unconfigured` when `AUTOMEM_API_TOKEN` is not set on the sidecar/u);
-  assert.match(
-    text,
-    /`upstream_error` gives the reason when AutoMem cannot be reached, while `upstream_details` carries AutoMem's own health report/u,
-  );
-  assert.match(text, /`GET \/ready` runs the check on each request and returns `503` unless AutoMem reports healthy/u);
+  // Since v0.17.0 the public body is only ok or degraded; details stay in the log.
+  assert.match(text, /`\{"status": "ok"\}` means the sidecar's last check found AutoMem healthy/u);
+  assert.match(text, /`\{"status": "degraded"\}` means AutoMem was unreachable, reported itself degraded, or hasn't been checked yet/u);
+  assert.match(text, /If `\/health` also returns an `upstream` field, the sidecar is older than v0\.17\.0/u);
+  assert.doesNotMatch(text, /`upstream_error`|`upstream_details`/u);
+  assert.match(text, /`GET \/ready` repeats the check when the last one is more than 8 seconds old, and returns `503` unless AutoMem reports healthy/u);
 });
 
 test('elevenlabs token test hits a guarded AutoMem route, never a /health endpoint', async () => {
@@ -105,16 +101,13 @@ test('elevenlabs token test hits a guarded AutoMem route, never a /health endpoi
   assert.doesNotMatch(page, /curl[^\n]*https?:\/\/[^\s"`]*\/health\b[^\n]*Authorization/u);
 });
 
-test('elevenlabs 401 section limits sidecar 401s to requests with no token and no default', async () => {
+test('elevenlabs 401 section ties sidecar 401s to a missing header token and scopes the default to old sidecars', async () => {
   const text = subsection(await readElevenLabsPage(), '401 Unauthorized');
 
+  assert.match(text, /returns `401` when a request carries no token in a header\. A token in the URL is ignored/u);
   assert.match(
     text,
-    /returns `401` only when a request carries no token and `AUTOMEM_API_TOKEN` is not set on the sidecar/u,
-  );
-  assert.match(
-    text,
-    /If `AUTOMEM_API_TOKEN` is set, a request with no token uses that default, and a token in the request is used in preference to it/u,
+    /A sidecar older than v0\.17\.0 behaves differently when `AUTOMEM_API_TOKEN` is set on it: a request with no token uses that token/u,
   );
   assert.doesNotMatch(text, /only when no token is presented at all/iu);
 });

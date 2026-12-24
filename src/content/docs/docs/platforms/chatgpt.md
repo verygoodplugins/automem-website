@@ -54,12 +54,12 @@ The sidecar is included in the AutoMem Railway one-click template. For manual de
 | `PORT` | Server listen port (default: `8080`) |
 | `MCP_OAUTH_SECRET` | Turns on OAuth sign-in, which ChatGPT needs. See [Turn on OAuth](#turn-on-oauth) |
 
-Leave `AUTOMEM_API_TOKEN` off the sidecar. With it set, the sidecar serves requests that carry no token at all. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+Leave `AUTOMEM_API_TOKEN` off the sidecar. From v0.17.0 the sidecar doesn't read it. An older sidecar uses it to serve requests that carry no token at all. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 
 **Railway deployment:**
 1. Deploy via Railway one-click template (includes sidecar)
-2. Before anything else, open the sidecar service (`mcp-automem` in the current template), go to Variables, delete `AUTOMEM_API_TOKEN` and let the service redeploy. The template sets it there, and a sidecar that already has a public domain answers requests with no token until it is gone. If the service's health check path is `/ready`, change it to `/health` first
-3. On the same service, go to Settings → Networking → Generate Domain (skip this if it already has one)
+2. Open the sidecar service (`mcp-automem` in the current template), go to Variables, delete `AUTOMEM_API_TOKEN` and let the service redeploy. The template sets it there, and nothing from v0.17.0 on needs it. If you deployed before v0.17.0, follow [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) instead. On an older sidecar the redeploy fails if its health check path is `/ready`, so change that to `/health` first
+3. On the same service, go to Settings → Networking → Generate Domain (skip this if it already has one), then redeploy the service. The sidecar reads its domain at startup and answers `403 Invalid Host` on a domain it doesn't know
 4. Note the public URL: `https://your-mcp-bridge.up.railway.app`
 
 :::caution
@@ -107,7 +107,7 @@ These are the labels ChatGPT showed on 2026-12-24.
 ### If you already connected ChatGPT with a token in the URL
 
 1. Remove the connector from ChatGPT. It can't be moved to a header.
-2. Rotate `AUTOMEM_API_TOKEN` on the memory service. Removing the connector doesn't retire the old URL. The released sidecar still accepts it, and copies of it can sit in request logs. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot. Every other client that uses the token needs the new value afterwards.
+2. Rotate `AUTOMEM_API_TOKEN` on the memory service. The old URL contains your real API token, and removing the connector doesn't change that. Copies of the URL can sit in request logs, and a sidecar older than v0.17.0 still accepts it. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot. Every other client that uses the token needs the new value afterwards.
 3. Check that your sidecar isn't answering requests that carry no token: [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 4. Once your sidecar runs v0.17.0 or later, connect again with the steps above and the new token.
 
@@ -125,6 +125,8 @@ All six AutoMem tools are available via remote MCP:
 | `update_memory` | Modify existing memory fields |
 | `delete_memory` | Permanently remove a memory |
 | `check_database_health` | Check FalkorDB and Qdrant connection status |
+
+If you chose **Read only** when you signed in, ChatGPT gets `recall_memory` and `check_database_health` only. To change that, remove the connector and sign in again. To end a connection from the sidecar's side, see [OAuth sign-in](/docs/architecture/mcp-bridge/#oauth-sign-in).
 
 ---
 
@@ -160,7 +162,15 @@ What are my preferences?
 1. The first `401` is normal. It tells ChatGPT to start OAuth sign-in
 2. If the sign-in page never opens, look for `oauth_enabled` in the sidecar's log. Without it, OAuth is off: see [Turn on OAuth](#turn-on-oauth), and check that your sidecar runs v0.17.0 or later
 3. If the sign-in page rejects your token, it isn't the current `AUTOMEM_API_TOKEN` of the memory service
-4. Test the token directly against an endpoint that checks it (`/health` does not): `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?limit=1"`. A `401` means AutoMem rejected the token.
+4. If ChatGPT asks you to sign in again later, the API token was rotated, `MCP_OAUTH_SECRET` changed, or the connection went unused for 90 days
+5. Test the token directly against an endpoint that checks it (`/health` does not): `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?limit=1"`. A `401` means AutoMem rejected the token.
+
+### 403 Invalid Host
+
+The sidecar answers only on hostnames it knows: `localhost`, its Railway domains, the host in `MCP_PUBLIC_URL`, and anything listed in `MCP_ALLOWED_HOSTS` (comma-separated).
+
+- Right after you generate a Railway domain, redeploy the sidecar once. It reads the domain at startup
+- With a custom domain, set `MCP_PUBLIC_URL` to its `https://` address and redeploy
 
 ### Memory service connection errors (502/504)
 
@@ -197,7 +207,7 @@ Consider switching to Streamable HTTP (`/mcp`) instead of SSE (`/mcp/sse`) for b
 
 - Never put the token in a URL. URL-based tokens (`?api_token=`) appear in server logs and browser history
 - ChatGPT has no field for a custom header, so it uses OAuth. If it connects with no authentication, your sidecar is open: [close it](/docs/reference/authentication/#close-an-open-sidecar)
-- Leave `AUTOMEM_API_TOKEN` off the sidecar. With it set, the sidecar serves requests that carry no token
+- Leave `AUTOMEM_API_TOKEN` off the sidecar. With it set, a sidecar older than v0.17.0 serves requests that carry no token
 - Use Railway's private networking to keep the sidecar-to-AutoMem communication internal
 - Rotate your `AUTOMEM_API_TOKEN` periodically, and right away if it was ever in a connector URL
 
