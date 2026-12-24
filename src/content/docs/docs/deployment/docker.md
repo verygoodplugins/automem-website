@@ -11,7 +11,7 @@ For cloud deployment on Railway, see [Railway Deployment](/docs/deployment/railw
 
 ## Service Architecture
 
-Docker Compose orchestrates three services defined in [`docker-compose.yml`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/docker-compose.yml): the Flask API, FalkorDB graph database (which includes its own browser UI on port 3000 for local graph inspection), and the Qdrant vector store.
+Docker Compose orchestrates three services defined in [`docker-compose.yml`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docker-compose.yml): the Flask API, FalkorDB graph database (which includes its own browser UI on port 3000 for local graph inspection), and the Qdrant vector store.
 
 ```mermaid
 graph TB
@@ -56,11 +56,11 @@ graph TB
 | Service | Image/Build | Ports | Purpose | Health Check |
 |---|---|---|---|---|
 | `flask-api` | Built from Dockerfile | 8001 | AutoMem Flask API with background workers | None (depends on FalkorDB health) |
-| `falkordb` | `falkordb/falkordb:latest` | 6379 (Redis), 3000 (UI) | Graph database (canonical memory storage) | Password-aware `redis-cli ping` every 10s |
+| `falkordb` | `falkordb/falkordb:v4.20.7` | 6379 (Redis), 3000 (UI) | Graph database (canonical memory storage) | Password-aware `redis-cli ping` every 10s |
 | `qdrant` | `qdrant/qdrant:v1.11.3` | 6333 (REST), 6334 (gRPC) | Vector search database (optional) | None (service_started) |
 
 :::caution[Keep a 4.x FalkorDB volume on a 4.x image]
-`falkordb/falkordb:latest` moved from 4.x to 6.0 on 2026-09-29. FalkorDB 6 can't start on a volume that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down, but the data is still there. If your data came from 4.x, set the image to a `v4.x` tag before you pull. Choose one no older than the version you run now. If you already pulled and FalkorDB won't start, put the 4.x tag back. To move to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
+The Compose file pins `falkordb/falkordb:v4.20.7`. FalkorDB 6 (the `latest` tag since 2026-09-29) can't start on a volume that AutoMem wrote with 4.x — the container restarts in a loop and the API stays down, but the data is still there. To move to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
 :::
 
 > **Local FalkorDB UI vs `/viewer`.** The FalkorDB browser at `http://localhost:3000` is the official local graph-inspection UI shipped inside the `falkordb` container. The `/viewer` path on the AutoMem API is the production entrypoint — it redirects to the standalone [`automem-graph-viewer`](https://github.com/verygoodplugins/automem-graph-viewer) app when `GRAPH_VIEWER_URL` is set, and does not serve a local UI. Note that the standalone viewer docs also use port `3000` by default, so if you run it locally alongside this Docker stack you should change its port (for example, `PORT=3001`) to avoid a conflict with FalkorDB's built-in UI.

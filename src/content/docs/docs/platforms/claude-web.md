@@ -115,15 +115,10 @@ Never put the token in the URL. A URL with `?api_token=` in it ends up in server
 1. `Authorization: Bearer <token>` header
 2. `X-API-Key: <token>` header
 3. `X-API-Token: <token>` header
-4. `?api_key=<token>` query parameter
-5. `?apiKey=<token>` query parameter
-6. `?api_token=<token>` query parameter
 
-`getAuthToken()` checks only those six sources. When it finds none, the `/mcp` and `/mcp/sse` route handlers fall back to the sidecar's `AUTOMEM_API_TOKEN` environment variable, and they answer `401` if that is unset too. A token sent by the client therefore takes precedence over the environment variable. The sidecar only checks that a token is present; whichever one it uses is forwarded to AutoMem as a `Bearer` token, which AutoMem checks against its own API token when one is configured (on every endpoint except `/health`, so `check_database_health` does not test the token).
+`getAuthToken()` checks only those three sources. That list documents what the released sidecar reads. It isn't a menu — query-string tokens (`?api_key=`, `?apiKey=`, etc.) are **not accepted** — the sidecar responds with `401` and a message describing where to send the token instead. The sidecar does not read `AUTOMEM_API_TOKEN` from its own environment; a request with no token receives `401`. The token is forwarded to AutoMem as a `Bearer` token, which AutoMem checks against its own API token on every endpoint except `/health` (so `check_database_health` does not test the token).
 
-Source: [getAuthToken()](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/mcp-sse-server/server.js#L908-L916), [`/mcp` fallback](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/mcp-sse-server/server.js#L1067-L1071), [`/mcp/sse` fallback](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/mcp-sse-server/server.js#L1106-L1109)
-
-That list documents what the released sidecar reads. It isn't a menu. Use a header. The query parameters put your token in logs, and the environment fallback is the reason `AUTOMEM_API_TOKEN` has to stay off the sidecar: with it set, a request with no token never reaches the `401`. Both go away in a later release. [automem #312](https://github.com/verygoodplugins/automem/pull/312) is merged and, as of 2026-12-24, not in a tagged release yet.
+Source: [getAuthToken()](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1936-L1943)
 
 ---
 

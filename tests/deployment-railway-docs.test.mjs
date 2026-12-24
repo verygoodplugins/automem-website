@@ -77,7 +77,8 @@ test('one-click template section lists the template services and their prebuilt 
 });
 
 test('pages that run falkordb:latest say to keep a 4.x volume on a 4.x image', async () => {
-  for (const path of ['deployment/railway.md', 'deployment/docker.md', 'getting-started/docker.md']) {
+  // railway.md and getting-started/docker.md still reference :latest
+  for (const path of ['deployment/railway.md', 'getting-started/docker.md']) {
     const page = await readFile(
       fileURLToPath(new URL(`../src/content/docs/docs/${path}`, import.meta.url)),
       'utf8',
@@ -86,4 +87,12 @@ test('pages that run falkordb:latest say to keep a 4.x volume on a 4.x image', a
     assert.match(page, /falkordb\/falkordb:latest/, path);
     assert.match(page, /:::caution\[Keep a 4\.x FalkorDB volume on a 4\.x image\]\n[^\n]*`v4\.x` tag/, path);
   }
+
+  // docker-compose.yml pins v4.20.7 since v0.17.0; deployment/docker.md reflects the pinned image
+  const dockerPage = await readFile(
+    fileURLToPath(new URL('../src/content/docs/docs/deployment/docker.md', import.meta.url)),
+    'utf8',
+  );
+  assert.match(dockerPage, /falkordb\/falkordb:v4\.20\.7/);
+  assert.match(dockerPage, /:::caution\[Keep a 4\.x FalkorDB volume on a 4\.x image\]/);
 });

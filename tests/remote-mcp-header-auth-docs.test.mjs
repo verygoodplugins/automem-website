@@ -167,8 +167,8 @@ test('ChatGPT page connects with OAuth and says which release that needs', async
   const page = await readDoc('platforms/chatgpt.md');
   const connect = section(page, 'Connect ChatGPT');
 
-  // OAuth is not in v0.16.3, so the steps cannot stand without the version they need.
-  assert.match(page, /:::caution\[OAuth isn't in AutoMem v0\.16\.3\]/u);
+  // OAuth landed in v0.17.0; the caution block about v0.16.3 is no longer needed.
+  assert.doesNotMatch(page, /:::caution\[OAuth isn't in AutoMem v0\.16\.3\]/u);
   assert.match(connect, /Set it as `MCP_OAUTH_SECRET` on the sidecar service/u);
   assert.match(connect, /server URL `https:\/\/your-mcp-bridge\.up\.railway\.app\/mcp`\. Nothing goes after `\/mcp`/u);
   assert.match(connect, /Set \*\*Authentication\*\* to \*\*OAuth\*\*/u);
@@ -215,13 +215,12 @@ test('Copilot remote MCP examples send the token in a header from a COPILOT_MCP_
   assert.doesNotMatch(page, /URL-encoded in the query parameter/u);
 });
 
-test('bridge architecture page warns about the environment fallback instead of recommending it', async () => {
+test('bridge architecture page documents that query-string tokens are rejected and there is no env fallback', async () => {
   const page = await readDoc('architecture/mcp-bridge.md');
-  const warning = page.match(/:::danger\[Leave AUTOMEM_API_TOKEN off the sidecar\]\n([\s\S]*?)\n:::/u);
 
-  assert.ok(warning, 'expected the fallback warning');
-  assert.match(warning[1], /a request with no token at all is served with the sidecar's own token/u);
-  assert.match(warning[1], /\/docs\/reference\/authentication\/#close-an-open-sidecar/u);
+  // v0.17.0: bridge no longer reads AUTOMEM_API_TOKEN and rejects query-string tokens
+  assert.match(page, /The bridge does not read `AUTOMEM_API_TOKEN` from its own environment/u);
+  assert.match(page, /Query-string tokens.+are \*\*not accepted\*\*/u);
   assert.doesNotMatch(page, /Update `AUTOMEM_API_TOKEN` in both mcp-sse-server and memory-service/u);
   assert.doesNotMatch(page, /Prefer header-based auth \(`Authorization: Bearer`\) when platform supports it/u);
 });

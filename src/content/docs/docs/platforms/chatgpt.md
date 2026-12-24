@@ -7,10 +7,6 @@ sidebar:
 
 ChatGPT connects to AutoMem through a **remote MCP sidecar** — a separately deployed HTTP service that translates MCP protocol requests to AutoMem API calls. This is required because ChatGPT is cloud-based and cannot spawn local processes.
 
-:::caution[OAuth isn't in AutoMem v0.16.3]
-ChatGPT signs in with OAuth. The sidecar's OAuth support ([automem #315](https://github.com/verygoodplugins/automem/pull/315) and [#317](https://github.com/verygoodplugins/automem/pull/317)) is merged and has been tried with ChatGPT, but as of 2026-12-24 no release includes it. The steps on this page work once your sidecar runs one that does: look for OAuth in the [release notes](https://github.com/verygoodplugins/automem/releases). Until then ChatGPT has no safe way to connect, because it has no field for a request header and a token must never go in the URL.
-:::
-
 ---
 
 ## Architecture
@@ -107,9 +103,9 @@ These are the labels ChatGPT showed on 2026-12-24.
 ### If you already connected ChatGPT with a token in the URL
 
 1. Remove the connector from ChatGPT. It can't be moved to a header.
-2. Rotate `AUTOMEM_API_TOKEN` on the memory service. Removing the connector doesn't retire the old URL. The released sidecar still accepts it, and copies of it can sit in request logs. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot. Every other client that uses the token needs the new value afterwards.
+2. Rotate `AUTOMEM_API_TOKEN` on the memory service. Removing the connector doesn't retire the old URL. Copies of it can sit in request logs. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot. Every other client that uses the token needs the new value afterwards.
 3. Check that your sidecar isn't answering requests that carry no token: [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
-4. Once your sidecar runs a release with OAuth, connect again with the steps above and the new token.
+4. Connect again with the steps above and the new token.
 
 ---
 

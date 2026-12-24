@@ -135,6 +135,7 @@ Controls embedding generation with automatic provider selection:
 | `EMBEDDING_MODEL` | string | No | `text-embedding-3-small` | OpenAI model name or identifier |
 | `VOYAGE_API_KEY` | string | No | _unset_ | Voyage AI API key |
 | `VOYAGE_MODEL` | string | No | `voyage-4` | Voyage model (`voyage-4`, `voyage-4-large`) |
+| `VOYAGE_INPUT_TYPES` | string | No | `query` | Voyage `input_type` hint role: `query` (recall-side only, no re-embed needed) / `off` (no hint) / `both` (store memories as `document`; requires re-embed when switching to or from this value) |
 | `OPENAI_API_KEY` | string | No | _unset_ | OpenAI or compatible provider API key |
 | `OPENAI_BASE_URL` | string | No | _unset_ | Custom endpoint for OpenAI-compatible APIs (OpenRouter, LiteLLM, vLLM) |
 | `OLLAMA_BASE_URL` | string | No | `http://localhost:11434` | Ollama server endpoint |

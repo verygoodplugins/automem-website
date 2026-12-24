@@ -47,7 +47,7 @@ The API is bound to localhost and database ports stay inside the Compose network
 To update, back up your data, check the FalkorDB note below, run `docker compose pull`, then `docker compose up -d`. Keep an existing model and dimension unless you are following a [re-embedding migration](/docs/architecture/embeddings/#manual-re-embedding).
 
 :::caution[Keep a 4.x FalkorDB volume on a 4.x image]
-The Compose file uses `falkordb/falkordb:latest`, and that tag moved from 4.x to 6.0 on 2026-09-29. FalkorDB 6 can't start on a volume that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down, but the data is still there. If your data came from 4.x, set the image to a `v4.x` tag in your Compose file before you pull. Choose one no older than the version you run now. If you already pulled and FalkorDB won't start, put the 4.x tag back. To move to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
+The source Compose file pins `falkordb/falkordb:v4.20.7`. FalkorDB 6 (the `latest` tag since 2026-09-29) can't start on a volume that AutoMem wrote with 4.x — the container restarts in a loop and the API stays down, but the data is still there. If your Compose file or the downloaded `compose.yaml` still uses `:latest`, pin it to a `v4.x` tag before you pull. To move to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
 :::
 
 ---

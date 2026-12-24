@@ -103,7 +103,7 @@ test('MCP bridge page no longer documents an Alexa endpoint', async () => {
   assert.doesNotMatch(bridge, /voice interface/i);
   assert.match(
     bridge,
-    /uses `process\.env\.AUTOMEM_API_TOKEN` from \[server\.js\]\([^)]+\) \(Streamable HTTP and SSE endpoints\)\./,
+    /The bridge does not read `AUTOMEM_API_TOKEN` from its own environment/,
   );
   assert.match(bridge, /^### Health Endpoint$/m);
 
