@@ -110,7 +110,7 @@ test('authentication page says how to check for and close an open sidecar', asyn
   assert.match(close, /The Railway template sets the variable on the sidecar/u);
   assert.match(close, /`401` is the right answer\. `200` means the sidecar is open/u);
   assert.match(close, /it has to be `\/health`/u);
-  assert.match(close, /`\/ready` answers `503` on the released sidecar/u);
+  assert.match(close, /`\/ready` answers `503` on a sidecar older than v0\.17\.0/u);
   assert.match(close, /Remove `AUTOMEM_API_TOKEN` from the sidecar service\. Keep it on the memory service/u);
   assert.match(close, /reports `upstream: unconfigured`/u);
 

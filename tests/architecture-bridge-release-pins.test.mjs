@@ -52,7 +52,7 @@ test('line-number link labels match their anchors', async () => {
 test('mcp-bridge prose names the release, not a commit', async () => {
   const page = await readPage('architecture/mcp-bridge.md');
   assert.doesNotMatch(page, /at `[0-9a-f]{7,40}`/u);
-  assert.match(page, /request-scoped at AutoMem v0\.16\.2/u);
+  assert.match(page, /request-scoped at AutoMem v0\.17\.0/u);
 });
 
 test('architecture overview describes the legacy dimension check as log-only', async () => {

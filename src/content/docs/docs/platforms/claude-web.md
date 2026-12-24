@@ -7,7 +7,7 @@ sidebar:
 
 Claude.ai (web) and Claude mobile apps (iOS/Android) connect to AutoMem through a **remote MCP sidecar** — a separately deployed HTTPS service that bridges the MCP protocol to AutoMem's HTTP API. This is required because cloud-based Claude cannot spawn local processes.
 
-Claude's custom connector can send a request header, so your token never has to go in the URL.
+Claude's custom connector can send a request header or sign in with OAuth, so your token never has to go in the URL. OAuth needs a sidecar on v0.17.0 or later.
 
 ---
 
@@ -31,7 +31,7 @@ The sidecar service (`mcp-sse-server`) is included in the AutoMem server reposit
 
 Only the SSE transport keeps server-side sessions: each connection is registered in memory under a `sessionId`, and the client sends that ID with every `POST /mcp/messages`. Streamable HTTP is stateless. Every `/mcp` request builds a new server and transport with no session ID generator and no event store, any `Mcp-Session-Id` header is ignored, and the sidecar does not resume streams or replay events after a reconnect, so a `Last-Event-ID` header has no effect.
 
-Source: [server.js:1051-1085](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/mcp-sse-server/server.js#L1051-L1085) (Streamable HTTP), [server.js:1119-1128](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/mcp-sse-server/server.js#L1119-L1128) (SSE sessions)
+Source: [server.js:1982-2018](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1982-L2018) (Streamable HTTP), [server.js:2059-2075](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2059-L2075) (SSE sessions)
 
 ---
 
@@ -51,17 +51,18 @@ Source: [server.js:1051-1085](https://github.com/verygoodplugins/automem/blob/5d
 |----------|---------|
 | `AUTOMEM_API_URL` | AutoMem service URL |
 | `PORT` | Listen port (default: `8080`) |
+| `MCP_OAUTH_SECRET` | Optional. Turns on OAuth sign-in. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
 
 `AUTOMEM_ENDPOINT` is supported as a legacy alias for `AUTOMEM_API_URL`.
 
 :::danger[Leave AUTOMEM_API_TOKEN off the sidecar]
-The sidecar treats `AUTOMEM_API_TOKEN` in its own environment as a default token. With it set, a request that carries no token at all is served with it, so anyone who finds the sidecar's URL can read and write your memories. The Railway template sets it on the sidecar for you, so check the sidecar's variables even if you never added one. Keep the variable on the memory service and remove it from the sidecar: [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+A sidecar older than v0.17.0 treats `AUTOMEM_API_TOKEN` in its own environment as a default token. With it set, a request that carries no token at all is served with it, so anyone who finds the sidecar's URL can read and write your memories. The Railway template sets it on the sidecar for you, so check the sidecar's variables even if you never added one. From v0.17.0 the sidecar doesn't read the variable. Keep it on the memory service, and update the sidecar or remove the variable from it: [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 :::
 
 **Railway deployment (recommended):**
 1. Deploy via Railway one-click template
-2. Before anything else, open the sidecar service (`mcp-automem` in the current template), go to Variables, delete `AUTOMEM_API_TOKEN` and let the service redeploy. The template sets it there, and a sidecar that already has a public domain answers requests with no token until it is gone. If the service's health check path is `/ready`, change it to `/health` first
-3. On the same service, go to Settings → Networking → Generate Domain (skip this if it already has one)
+2. Open the sidecar service (`mcp-automem` in the current template), go to Variables, delete `AUTOMEM_API_TOKEN` and let the service redeploy. The template sets it there, and nothing from v0.17.0 on needs it. If you deployed before v0.17.0, follow [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) instead. On an older sidecar the redeploy fails if its health check path is `/ready`, so change that to `/health` first
+3. On the same service, go to Settings → Networking → Generate Domain (skip this if it already has one), then redeploy the service. The sidecar reads its domain at startup and answers `403 Invalid Host` on a domain it doesn't know
 4. Your sidecar URL will be: `https://your-mcp-bridge.up.railway.app`
 
 :::caution
@@ -85,12 +86,14 @@ On Railway, set `PORT=8001` on the memory service (see the [Railway guide](/docs
 
 1. On claude.ai, open the [Connectors directory](https://claude.ai/customize/connectors), select **Add**, then **Add custom connector**.
 2. Enter `https://your-mcp-bridge.up.railway.app/mcp` as the server URL. Nothing goes after `/mcp`.
-3. For sign-in pick **API key**, send it as `Authorization: Bearer`, and paste your AutoMem API token. If your dialog has no API key option, choose **No sign-in** and add a header named `authorization` under **Request headers**, with the value `Bearer YOUR_AUTOMEM_TOKEN`. Claude sends that value exactly as typed, so the `Bearer ` prefix is yours to include. Don't leave the dialog on OAuth. OAuth keeps the `Authorization` header for itself.
+3. Choose how to sign in:
+   - **With a header:** pick **API key**, send it as `Authorization: Bearer`, and paste your AutoMem API token. If your dialog has no API key option, choose **No sign-in** and add a header named `authorization` under **Request headers**, with the value `Bearer YOUR_AUTOMEM_TOKEN`. Claude sends that value exactly as typed, so the `Bearer ` prefix is yours to include. Don't leave the dialog on OAuth. OAuth keeps the `Authorization` header for itself.
+   - **With OAuth:** keep the default sign-in. On the AutoMem page that opens, choose **Read and write** or **Read only**, paste your AutoMem API token and select **Connect**. This needs a sidecar on v0.17.0 or later with [OAuth turned on](/docs/platforms/chatgpt/#turn-on-oauth).
 4. Ask Claude to recall something from AutoMem, for example "What do you remember about me?", and check that it called `recall_memory`. If the [no-token check](/docs/reference/authentication/#close-an-open-sidecar) answered `401`, a recall that works proves your token is arriving. A health check doesn't, because `check_database_health` never tests the token.
 
 Claude won't let you edit a connector's sign-in settings later. To change the token or the URL, remove the connector and add it again. The dialog comes in a few forms and its labels vary. Anthropic's own steps, Team and Enterprise included, are in [Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/add-unlisted).
 
-**SSE (fallback):** `https://your-mcp-bridge.up.railway.app/mcp/sse` takes the same header.
+**SSE (fallback):** `https://your-mcp-bridge.up.railway.app/mcp/sse` takes the same header. It doesn't accept OAuth.
 
 ---
 
@@ -102,7 +105,7 @@ Add the connector once on claude.ai and it follows your account into Claude Desk
 
 ## Authentication Options
 
-Send the token in a request header. Either of these works:
+Sign in with OAuth, or send the token in a request header. Either of these headers works:
 
 - `Authorization: Bearer YOUR_AUTOMEM_TOKEN`
 - `X-API-Key: YOUR_AUTOMEM_TOKEN`
@@ -137,7 +140,9 @@ All six AutoMem tools are available via remote MCP:
 | `delete_memory` | Write/Destructive | Permanently remove a memory |
 | `check_database_health` | Read | Check FalkorDB and Qdrant connection status |
 
-The `recall_memory` tool supports advanced parameters including `expand_relations`, `expand_entities`, `auto_decompose`, `expand_min_importance`, `expand_min_strength`, `context`, `language`, `active_path`, `context_tags`, `context_types`, and `priority_ids`.
+A **Read only** OAuth connection gets `recall_memory` and `check_database_health` only.
+
+From v0.17.0, the sidecar's `recall_memory` takes the same parameters as the local `mcp-automem` package. That adds fetching one memory by `memory_id`, listing every memory with a tag (`tags` with `exhaustive: true`), `exclude_tags`, `state_mode`, `recency_bias` and `min_score` to the advanced parameters it already had, including `expand_relations`, `expand_entities`, `auto_decompose`, `expand_min_importance`, `expand_min_strength`, `context`, `language`, `active_path`, `context_tags`, `context_types`, and `priority_ids`.
 
 ---
 
@@ -196,9 +201,14 @@ Streamable HTTP on this sidecar cannot resume a stream with `Last-Event-ID` (see
 
 ### 401 Unauthorized
 
-1. Check that the connector sends the token in a header. A sidecar with no `AUTOMEM_API_TOKEN` of its own answers `401` to any request that arrives without one
+1. Check that the connector sends the token in a header. The sidecar answers `401` to any request that arrives without one, and a token in the URL doesn't count
 2. Check that the token is the memory service's `AUTOMEM_API_TOKEN`
 3. Test token against an endpoint that checks it (`/health` does not): `curl -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?query=test&limit=1"`
+4. With OAuth, look for `oauth_enabled` in the sidecar's log. If Claude asks you to sign in again, the API token was rotated, `MCP_OAUTH_SECRET` changed, or the connection went unused for 90 days
+
+### 403 Invalid Host
+
+From v0.17.0 the sidecar answers only on hostnames it knows. Right after you generate a Railway domain, redeploy the sidecar once, because it reads the domain at startup. For a custom domain, set `MCP_ALLOWED_HOSTS` to the hostname, for example `memory.example.com`. With OAuth on, setting `MCP_PUBLIC_URL` covers it.
 
 ### SSE connection drops
 
@@ -209,7 +219,7 @@ The sidecar sends heartbeats every 20 seconds to maintain SSE connections. If Cl
 
 ### Reconnecting (Streamable HTTP)
 
-The sidecar does not replay missed events. Each `/mcp` request gets its own transport, created without an event store, so a `Last-Event-ID` header has no effect and there is no stream to resume. The `InMemoryEventStore` class in `server.js` is defined but never attached to a transport ([server.js:223-263](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/mcp-sse-server/server.js#L223-L263)). A client that reconnects simply sends a new `POST /mcp`; the sidecar keeps no session between requests.
+The sidecar does not replay missed events. Each `/mcp` request gets its own transport, created without an event store, so a `Last-Event-ID` header has no effect and there is no stream to resume. The `InMemoryEventStore` class in `server.js` is defined but never attached to a transport ([server.js:291-331](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L291-L331)). A client that reconnects simply sends a new `POST /mcp`; the sidecar keeps no session between requests.
 
 ---
 

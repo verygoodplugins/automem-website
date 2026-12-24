@@ -50,7 +50,7 @@ The sidecar is included in the AutoMem Railway one-click template. See [Claude.a
 | `AUTOMEM_API_URL` | AutoMem service URL |
 | `PORT` | Listen port (default: `8080`) |
 
-Leave `AUTOMEM_API_TOKEN` off the sidecar. With it set, the sidecar serves requests that carry no token at all. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+Leave `AUTOMEM_API_TOKEN` off the sidecar. From v0.17.0 the sidecar doesn't read it. An older sidecar uses it to serve requests that carry no token at all. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 
 **ElevenLabs-specific note:** The SSE transport heartbeat (every 20 seconds) is specifically designed to keep connections alive past ElevenLabs' 30-second idle timeout. Ensure the sidecar deployment does not have its own idle timeout shorter than 30 seconds.
 
@@ -161,26 +161,28 @@ Test memory:
 
 ### Agent cannot connect
 
-1. Verify sidecar health: `curl https://your-mcp-bridge.up.railway.app/health`. It returns `200` whenever the sidecar process is up, even if AutoMem is down, so read the body: `upstream` reports the sidecar's last check of AutoMem (`reachable`, `unreachable`, `unconfigured` when `AUTOMEM_API_TOKEN` is not set on the sidecar, or `unknown` before the first check) and `upstream_error` gives the reason when AutoMem cannot be reached, while `upstream_details` carries AutoMem's own health report. That check runs at startup and every 30 seconds by default. `GET /ready` runs the check on each request and returns `503` unless AutoMem reports healthy.
+1. Verify sidecar health: `curl https://your-mcp-bridge.up.railway.app/health`. It returns `200` whenever the sidecar process is up, even if AutoMem is down, so read the body: `{"status": "ok"}` means the sidecar's last check found AutoMem healthy. `{"status": "degraded"}` means AutoMem was unreachable, reported itself degraded, or hasn't been checked yet. The reason is in the sidecar's log, under `health_probe_failed` or `health_probe_ok`. That check runs at startup and every 30 seconds by default. `GET /ready` repeats the check when the last one is more than 8 seconds old, and returns `503` unless AutoMem reports healthy.
 2. Check TLS certificate is valid
 3. Ensure port 443 is reachable from ElevenLabs' servers
 
-Once `AUTOMEM_API_TOKEN` is off the sidecar, `upstream: unconfigured` and a `503` from `/ready` are the expected readings, not a fault.
+If `/health` also returns an `upstream` field, the sidecar is older than v0.17.0. On those versions, `upstream: unconfigured` and a `503` from `/ready` are the expected readings once `AUTOMEM_API_TOKEN` is off the sidecar, not a fault.
+
+A `403` with `Invalid Host` means the sidecar doesn't know the domain you called. Redeploy it if you just generated the domain on Railway, or add a custom domain to `MCP_ALLOWED_HOSTS`.
 
 ### 401 Unauthorized
 
 1. Verify the header name is exactly `Authorization` and value is `Bearer YOUR_TOKEN`
 2. Test the token against AutoMem directly, not through the sidecar: `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?query=test&limit=1"`. A `401` means AutoMem rejected the token; a `200` means the token was accepted. Do not use `/health` for this: neither the sidecar's `/health` nor AutoMem's own `/health` checks the token.
 
-The sidecar itself returns `401` only when a request carries no token and `AUTOMEM_API_TOKEN` is not set on the sidecar. If `AUTOMEM_API_TOKEN` is set, a request with no token uses that default, and a token in the request is used in preference to it. A token that is present but wrong is forwarded to AutoMem. Connecting and listing tools still succeed, and a tool call that reads or writes memories fails with an MCP tool error (for example `AutoMem error: Unauthorized`) instead of an HTTP `401` from the sidecar. `check_database_health` can still succeed with a wrong token, because AutoMem's `/health` does not check it.
+The sidecar itself returns `401` when a request carries no token in a header. A token in the URL is ignored. A token that is present but wrong is forwarded to AutoMem. Connecting and listing tools still succeed, and a tool call that reads or writes memories fails with an MCP tool error (for example `AutoMem error: Unauthorized`) instead of an HTTP `401` from the sidecar. `check_database_health` can still succeed with a wrong token, because AutoMem's `/health` does not check it.
 
-That default is the reason to keep `AUTOMEM_API_TOKEN` off the sidecar. With it set, anyone who has the sidecar's URL gets in without a token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+A sidecar older than v0.17.0 behaves differently when `AUTOMEM_API_TOKEN` is set on it: a request with no token uses that token, so anyone who has the sidecar's URL gets in. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
 
 ### Connection drops during agent conversation
 
 The SSE heartbeat (every 20 seconds) should prevent ElevenLabs' 30-second timeout. If drops persist:
 - Switch to Streamable HTTP (`/mcp`) — lower latency, no idle timeout issues
-- Check sidecar logs for session expiration (sessions expire after 1 hour of inactivity)
+- Update a sidecar older than v0.17.0. It closes a connected stream after 1 hour without a message. From v0.17.0 a quiet stream stays open while the client is connected
 
 ### Memory service unreachable
 

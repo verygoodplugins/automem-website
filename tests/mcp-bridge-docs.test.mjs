@@ -35,21 +35,29 @@ test('MCP bridge documents compact Created output and its timing rationale', asy
   const section = await readResultFormatting();
 
   assert.match(section, /compact[\s\S]*`Created:`[\s\S]*timestamp[\s\S]*created_at/i);
-  assert.match(section, /standalone `Created:` line after `ID:`/i);
+  // renderTextBlock() in v0.17.0: "ID:" on one line, "Created: … Updated: …" on the next.
+  assert.match(section, /a line with the `ID:` and a line with `Created:` and `Updated:`/i);
+  // The items format carries no date.
+  assert.match(section, /`items` shows only the ID and the content/i);
   assert.match(section, /relative language[\s\S]*current moment/i);
 });
 
-test('MCP bridge documents the detailed timestamp fallback', async () => {
+test('MCP bridge documents the detailed fields', async () => {
   const section = await readResultFormatting();
 
-  assert.match(section, /detailed[\s\S]*`Timestamp:`[\s\S]*timestamp[\s\S]*created_at/i);
+  // renderDetailedBlock() in v0.17.0 labels the date "Created:", not "Timestamp:".
+  assert.match(section, /\*\*Detailed \(`detailed`\):\*\*[^\n]*`Created:`, `Updated:`/i);
+  assert.doesNotMatch(section, /`Timestamp:`/);
 });
 
-test('MCP bridge documents unchanged raw json output', async () => {
+test('MCP bridge documents json output and the response budget', async () => {
   const section = await readResultFormatting();
 
-  assert.match(
-    section,
-    /`json` bypasses result formatting[\s\S]*raw upstream API response unchanged/i,
-  );
+  assert.match(section, /\*\*Full \(`json`\):\*\* Returns each result with its full content/i);
+  // buildRecallMemoryResponse() step 3: an oversized first json result is shown compact.
+  assert.match(section, /it comes back as a preview and `truncation\.compacted_results` is `1`/i);
+  // Since v0.17.0 json goes through the renderer and its budget instead of passing the API response on.
+  assert.match(section, /cut content off after 400 characters/i);
+  assert.match(section, /stays within about 18,000 tokens in every format/i);
+  assert.match(section, /Bridges older than v0\.17\.0 return the API's own response for `json`/i);
 });

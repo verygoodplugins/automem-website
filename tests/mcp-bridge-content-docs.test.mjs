@@ -57,9 +57,9 @@ test('MCP bridge links added or repinned for this change use recorded release pi
   const page = await readPage();
   const touched = [
     ['mcp-automem', 'src/env.ts#L12-L24'],
-    ['automem', 'mcp-sse-server/server.js#L343-L350'],
-    ['automem', 'mcp-sse-server/server.js#L542-L588'],
-    ['automem', 'mcp-sse-server/server.js#L684-L714'],
+    ['automem', 'mcp-sse-server/server.js#L713-L720'],
+    ['automem', 'mcp-sse-server/server.js#L1602-L1650'],
+    ['automem', 'mcp-sse-server/server.js#L1085-L1170'],
     ['automem', 'automem/runtime_wiring.py#L81-L83'],
   ];
 
@@ -153,8 +153,8 @@ test('MCP bridge documents batch associations for the mcp-sse-server client', as
   assert.match(batch[1], /`\{ associations \}`/);
   assert.match(batch[1], /1-500 entries/);
   assert.match(batch[1], /`memory1_id`, `memory2_id`, `type`, and `strength`/);
-  assert.match(batch[1], /mcp-sse-server\/server\.js#L343-L350/);
-  assert.match(batch[1], /mcp-sse-server\/server\.js#L542-L588/);
+  assert.match(batch[1], /mcp-sse-server\/server\.js#L713-L720/);
+  assert.match(batch[1], /mcp-sse-server\/server\.js#L1602-L1650/);
 });
 
 test('MCP bridge PORT caution describes a port mismatch, not a Flask :5000 default', async () => {

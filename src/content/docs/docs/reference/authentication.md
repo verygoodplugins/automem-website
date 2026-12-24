@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-AutoMem uses a two-tier token-based authentication system to control access to different classes of operations. All endpoints except `/health`, `/backup`, and `/viewer*` (plus `OPTIONS` preflight requests) require a valid API token when `AUTOMEM_API_TOKEN` is configured. The `/backup` endpoint bypasses the API token guard and is protected by the admin token only.
+AutoMem uses a two-tier token-based authentication system to control access to different classes of operations. All endpoints except `/health`, `/backup`, and `/viewer*` (plus `OPTIONS` preflight requests) require a valid API token. Set `AUTOMEM_API_TOKEN` on the server before you start it. From v0.17.0 a server without one answers `503` instead of running open. The `/backup` endpoint bypasses the API token guard and is protected by the admin token only.
 
 For deployment-specific token generation on Railway, see [Railway Deployment](/docs/deployment/railway/). For complete endpoint documentation with authentication requirements, see [Memory Operations](/docs/reference/api/memory-operations/).
 
@@ -119,7 +119,8 @@ graph LR
     APIKeyHeader --> RequireAPIToken
     QueryParam --> RequireAPIToken
 
-    RequireAPIToken -->|"OPTIONS, /viewer*, /health,<br/>or AUTOMEM_API_TOKEN unset"| ProcessRequest
+    RequireAPIToken -->|"OPTIONS, /viewer*, /health"| ProcessRequest
+    RequireAPIToken -->|"AUTOMEM_API_TOKEN unset<br/>(/health too, not /viewer* or /backup)"| Reject503["503 Service Unavailable"]
     RequireAPIToken -->|"/backup skips the API token"| ValidateAdmin
     RequireAPIToken --> ExtractToken
     ExtractToken --> ValidateToken
@@ -156,7 +157,7 @@ curl -H "Authorization: Bearer YOUR_API_TOKEN" \
 | `/entity/<slug>/merge` | POST | Merge one entity into another | Yes | Yes |
 | `/backup` | GET | Export restore-compatible backup archive | **No** | Yes |
 
-Note: `/enrichment/status` requires an API token when `AUTOMEM_API_TOKEN` is configured. The API token guard skips only `/health`, `/backup`, `/viewer*`, and `OPTIONS` requests. The `/backup` endpoint is still protected by the admin token. `/viewer*` is a compatibility route that redirects to the standalone graph viewer at `GRAPH_VIEWER_URL`. It is registered only while `ENABLE_GRAPH_VIEWER` is enabled (the default) and is not a data-API exemption, so the viewer's own API calls still need the API token.
+Note: `/enrichment/status` requires an API token. The API token guard skips only `/health`, `/backup`, `/viewer*`, and `OPTIONS` requests. The `/backup` endpoint is still protected by the admin token. `/viewer*` is a compatibility route that redirects to the standalone graph viewer at `GRAPH_VIEWER_URL`. It is registered only while `ENABLE_GRAPH_VIEWER` is enabled (the default) and is not a data-API exemption, so the viewer's own API calls still need the API token.
 
 ---
 
@@ -331,13 +332,15 @@ X-API-Key: YOUR_API_TOKEN
 
 The sidecar doesn't validate the token. It checks that one is present and leaves the verdict to AutoMem.
 
-**Never put the token in the URL.** The released sidecar (AutoMem 0.16.2 and 0.16.3) still reads a token from a query parameter, but a URL with a token in it ends up in server logs, proxy logs, browser history and screenshots. Older versions of these docs had you connect that way. A later release ignores URL tokens altogether: [automem #312](https://github.com/verygoodplugins/automem/pull/312) is merged and, as of 2026-12-24, not in a tagged release yet.
+**Never put the token in the URL.** A URL with a token in it ends up in server logs, proxy logs, browser history and screenshots. From v0.17.0 the sidecar ignores URL tokens on every endpoint and answers `401`. Versions 0.16.3 and older still accept them, and older versions of these docs had you connect that way.
 
-[ChatGPT](/docs/platforms/chatgpt/) can't send a header. It signs in with OAuth instead, which needs AutoMem v0.17.0 or later.
+[ChatGPT](/docs/platforms/chatgpt/) can't send a header. It signs in with OAuth instead, which needs AutoMem v0.17.0 or later and [`MCP_OAUTH_SECRET`](/docs/platforms/chatgpt/#turn-on-oauth) on the sidecar. [Claude.ai](/docs/platforms/claude-web/) can use OAuth or a header. OAuth works on `/mcp` only, so `/mcp/sse` always takes a header.
 
 ### Close an open sidecar
 
-On the released sidecar, `AUTOMEM_API_TOKEN` in the sidecar's own environment is a default token. A request that carries no token at all is served with it. **Anyone who finds the sidecar's URL can read and write your memories.** The Railway template sets the variable on the sidecar (a reference to the memory service's token), so a sidecar deployed from the template is in this state until you remove it.
+This affects sidecars older than v0.17.0. They treat `AUTOMEM_API_TOKEN` in the sidecar's own environment as a default token. A request that carries no token at all is served with it. **Anyone who finds the sidecar's URL can read and write your memories.** The Railway template sets the variable on the sidecar (a reference to the memory service's token), so an older sidecar deployed from the template is in this state until you update it or remove the variable.
+
+From v0.17.0 the sidecar doesn't read that variable. A request with no token gets `401` whether or not it's set.
 
 Check yours. This request carries no token:
 
@@ -348,26 +351,28 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://your-mcp-bridge.up.rail
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-`401` is the right answer. `200` means the sidecar is open. To close it:
+`401` is the right answer. `200` means the sidecar is open. `403` with `Invalid Host` means a v0.17.0 or later sidecar started before it knew its public domain. Redeploy it and check again.
 
-1. Look at the sidecar's health check path. If one is set, it has to be `/health`. Once the variable is gone, `/ready` answers `503` on the released sidecar, and Railway marks a deploy failed when its health check never returns a 2xx.
+To close an open sidecar, update it to v0.17.0 or later. If you can't update it yet, take the token away from it:
+
+1. Look at the sidecar's health check path. If one is set, it has to be `/health`. Once the variable is gone, `/ready` answers `503` on a sidecar older than v0.17.0, and Railway marks a deploy failed when its health check never returns a 2xx.
 2. Remove `AUTOMEM_API_TOKEN` from the sidecar service. Keep it on the memory service.
 3. Redeploy the sidecar and run the `curl` check again. You want `401`.
 
 The current Railway template names the sidecar service `mcp-automem` and the memory service `automem`. These docs call them `mcp-sse-server` and `memory-service`.
 
-Calls that carry a token keep working. The sidecar's `/health` now reports `upstream: unconfigured`, because the sidecar has no token of its own to probe AutoMem with. That reading is expected.
+Calls that carry a token keep working. An older sidecar's `/health` now reports `upstream: unconfigured`, because the sidecar has no token of its own to probe AutoMem with. That reading is expected. From v0.17.0, `/health` returns only `{"status": "ok"}` or `{"status": "degraded"}`, so an `upstream` field in the reply also tells you the sidecar is older.
 
 ### If your connector URL still has a token in it
 
-Older versions of these docs had you paste the token into the sidecar URL as `?api_token=...`. Stop using that URL, even if it still connects.
+Older versions of these docs had you paste the token into the sidecar URL as `?api_token=...`. From v0.17.0 the sidecar answers that URL with `401`. An older sidecar still accepts it, so stop using the URL even if it connects.
 
 1. Remove the connector from the client.
-2. Rotate `AUTOMEM_API_TOKEN` on the memory service. Moving the token to a header doesn't retire the old URL. The released sidecar still accepts it, and copies of it can sit in request logs. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot.
-3. Add the connector again with the plain `/mcp` URL and the new token in a header.
+2. Rotate `AUTOMEM_API_TOKEN` on the memory service. The old URL contains your real API token, and copies of it can sit in request logs. Updating the sidecar or moving the token to a header doesn't change that. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot.
+3. Add the connector again with the plain `/mcp` URL and the new token in a header, or sign in with OAuth.
 4. Give every other client that uses the token the new value.
 
-A ChatGPT connector can't be moved to a header. Remove it, then [connect again with OAuth](/docs/platforms/chatgpt/#connect-chatgpt) once your sidecar supports it.
+A ChatGPT connector can't be moved to a header. Remove it, then [connect again with OAuth](/docs/platforms/chatgpt/#connect-chatgpt) once your sidecar runs v0.17.0 or later.
 
 ---
 
@@ -416,7 +421,7 @@ When rotating tokens (for example, after suspected exposure or periodic maintena
 
 **Common causes:**
 
-1. Token not set in environment variable — verify with `echo $AUTOMEM_API_TOKEN`
+1. The client isn't sending a token. A server with no `AUTOMEM_API_TOKEN` of its own answers [`503`](#503-api-token-not-configured) from v0.17.0
 2. Typo in token value — check for trailing spaces or newlines
 3. Using wrong token (API token vs admin token)
 4. Token mismatch between client and server
@@ -428,6 +433,12 @@ When rotating tokens (for example, after suspected exposure or periodic maintena
 curl -v -H "Authorization: Bearer YOUR_TOKEN" \
   https://your-service.railway.app/recall?q=test
 ```
+
+### 503 API token not configured
+
+**Symptom:** API requests return `503` with "API token not configured", including `/health`. Only `/viewer*`, `/backup` (which needs the admin token) and `OPTIONS` requests still work
+
+**Cause:** `AUTOMEM_API_TOKEN` isn't set on the AutoMem server. Before v0.17.0 a server without it accepted every request. Set the variable and restart the service.
 
 ### Admin Endpoint Returns 401
 

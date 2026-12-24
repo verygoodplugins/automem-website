@@ -41,7 +41,8 @@ test('Railway health check diagram ends in 200 OK without a 503 branch', async (
   const sequence = await readHealthCheckSequence();
 
   assert.doesNotMatch(sequence, /503|Service Unavailable/);
-  assert.doesNotMatch(page, /503/);
+  // The one 503 from /health is a missing API token (v0.17.0), which fails the deploy's health check.
+  assert.match(page, /answers `503 API token not configured` on `\/health` too while the variable is missing/);
   assert.match(sequence, /API-->>Client: 200 OK<br\/>\{status, falkordb, qdrant,<br\/>memory_count, enrichment\}/);
   // A FalkorDB failure no longer ends the request early, so the diagram must not
   // imply that the FalkorDB memory count still runs when the graph is unavailable.
