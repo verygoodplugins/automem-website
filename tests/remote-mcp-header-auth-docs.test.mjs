@@ -170,6 +170,9 @@ test('ChatGPT page says ChatGPT cannot connect yet and gives no connection steps
   assert.match(connect, /^## Connect ChatGPT\n\nNot yet\. /u);
   assert.match(connect, /It has no field for a request header/u);
   assert.match(connect, /https:\/\/github\.com\/verygoodplugins\/automem\/pull\/315/u);
+  // That pull request merged on 2026-12-24. The page says so and still waits for a release.
+  assert.match(connect, /No tagged release includes it yet/u);
+  assert.doesNotMatch(page, /OAuth sign-in for the sidecar is in review|isn't merged or released/u);
   assert.match(connect, /### If you already connected ChatGPT with a token in the URL\n/u);
   assert.match(connect, /Remove the connector from ChatGPT\. It can't be moved to a header/u);
 

@@ -8,7 +8,7 @@ sidebar:
 ChatGPT connects to AutoMem through a **remote MCP sidecar** — a separately deployed HTTP service that translates MCP protocol requests to AutoMem API calls. This is required because ChatGPT is cloud-based and cannot spawn local processes.
 
 :::danger[ChatGPT can't connect safely yet]
-ChatGPT's connector has no field for a request header, and this guide no longer tells you to put your token in the URL. OAuth sign-in for the sidecar is in review. Until it ships, ChatGPT has no supported path. Details are under [Connect ChatGPT](#connect-chatgpt).
+ChatGPT's connector has no field for a request header, and this guide no longer tells you to put your token in the URL. OAuth sign-in for the sidecar is merged but not in a release yet. Until it ships, ChatGPT has no supported path. Details are under [Connect ChatGPT](#connect-chatgpt).
 :::
 
 ---
@@ -80,7 +80,7 @@ On Railway, use the internal DNS (`http://memory-service.railway.internal:8001`)
 
 Not yet. ChatGPT's custom MCP connector offers OAuth or no authentication. It has no field for a request header, so there is nowhere safe to put the token.
 
-OAuth sign-in for the sidecar is in review as [automem #315](https://github.com/verygoodplugins/automem/pull/315). As of 2026-12-24 it isn't merged or released. The plan is that ChatGPT connects to the plain `/mcp` URL and you paste your token once on a sign-in page.
+OAuth sign-in for the sidecar merged as [automem #315](https://github.com/verygoodplugins/automem/pull/315) on 2026-12-24. No tagged release includes it yet, and these docs follow releases. Once a release does, OAuth stays off until you switch it on for the sidecar. With it on, ChatGPT connects to the plain `/mcp` URL and you paste your token once on a sign-in page.
 
 ### If you already connected ChatGPT with a token in the URL
 
