@@ -88,18 +88,15 @@ Browser-to-API traffic must use the API's public domain — Railway private doma
 
 Keep the standalone viewer service served at `/`. Only set `VITE_BASE_PATH=/viewer/` when the built assets are actually served from the AutoMem API origin under `/viewer/`.
 
-**Source-linked deploys.** The repository's `railway.toml` is kept for preview/source deployments and mirrors the Dockerfile used to publish the GHCR image:
+**Service settings.** The repository has no Railway config file, so set these on the viewer service in Railway, for image and source deploys alike:
 
-```toml
-[build]
-builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile"
+| Setting | Value | Notes |
+|---------|-------|-------|
+| Healthcheck path | `/` | Railway doesn't run a health check until you set one |
+| Restart policy | On Failure | Railway's default, with 10 retries, is fine |
+| Config File path | Empty | If an older source-linked service still points to `/railway.toml`, clear it before deploying a commit without that file, or the build fails |
 
-[deploy]
-healthcheckPath = "/"
-restartPolicyType = "ON_FAILURE"
-restartPolicyMaxRetries = 5
-```
+**Source-linked deploys.** Railway detects the `Dockerfile` at the repo root, the same one used to publish the GHCR image, and builds from it. Release v0.5.0 still contains a `railway.toml`. On a service that already uses it, the file overrides the settings above until Railway [stops reading it on 2027-01-01](https://docs.railway.com/config-as-code).
 
 To deploy from source:
 

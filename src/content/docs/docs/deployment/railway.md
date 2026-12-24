@@ -145,6 +145,8 @@ Dockerfile Path: ./Dockerfile
 Root Directory: (empty - use repo root)
 ```
 
+Railway detects the repo's `Dockerfile` and builds from it. The repo has no `railway.json` or `railway.toml`: Railway [deprecated Config as Code](https://docs.railway.com/config-as-code) and stops reading those files on 2027-01-01. Release v0.16.3 still contains them, and until that date the file overrides the service settings on a service that already uses it. The health check, restart policy and replicas are settings on the Railway service. The default restart policy, On Failure with 10 retries, is fine.
+
 :::caution[PORT is required]
 `PORT=8001` is **required**. AutoMem's own default already falls back to `8001` when `PORT` is unset (`automem/runtime_wiring.py`), but Railway does not guarantee that fallback is reachable from other services unless the variable is set explicitly — so set `PORT=8001` on the `memory-service` regardless.
 :::
@@ -164,6 +166,8 @@ Use hardcoded values for manual deployments. Variable references only work in Ra
 
 **Health Check Configuration**
 
+Set the path and timeout in the service's settings. Railway doesn't run a health check until you set one.
+
 - **Path**: `/health`
 - **Timeout**: 100 seconds
 - **Expected Response**: `{"status": "healthy"}`
@@ -179,6 +183,8 @@ Builder: DOCKERFILE
 Dockerfile Path: mcp-sse-server/Dockerfile
 Root Directory: mcp-sse-server
 ```
+
+Set the root directory on the service. Railway then detects the `Dockerfile` in that directory and builds from it.
 
 **Environment Variables**
 

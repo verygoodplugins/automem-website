@@ -51,11 +51,9 @@ graph TB
         Env[".env\n(ignored, contains secrets)"]
         Requirements["requirements.txt\nrequirements-dev.txt"]
         Dockerfile["Dockerfile"]
-        RailwayToml["railway.toml"]
 
         Root --> Requirements
         Root --> Dockerfile
-        Root --> RailwayToml
     end
 ```
 
@@ -213,7 +211,8 @@ All scripts connect directly to FalkorDB and Qdrant, bypassing the Flask API. Th
 |---|---|---|
 | `Dockerfile` | Container image definition | Python 3.11, installs spaCy model |
 | `docker-compose.yml` | Local development stack | Orchestrates Flask + FalkorDB + Qdrant |
-| `railway.json` | Railway deployment config | Service definitions, port mappings |
+
+The repo no longer has a Railway config file. Railway builds the `Dockerfile` it finds, and the health check and other deploy settings are set on the Railway service. See [Railway Deployment](/docs/deployment/railway/).
 
 **Docker Compose services:**
 
