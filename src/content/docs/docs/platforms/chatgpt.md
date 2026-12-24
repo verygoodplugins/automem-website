@@ -7,8 +7,8 @@ sidebar:
 
 ChatGPT connects to AutoMem through a **remote MCP sidecar** — a separately deployed HTTP service that translates MCP protocol requests to AutoMem API calls. This is required because ChatGPT is cloud-based and cannot spawn local processes.
 
-:::caution[OAuth isn't in AutoMem v0.16.3]
-ChatGPT signs in with OAuth. The sidecar's OAuth support ([automem #315](https://github.com/verygoodplugins/automem/pull/315) and [#317](https://github.com/verygoodplugins/automem/pull/317)) is merged and has been tried with ChatGPT, but as of 2026-12-24 no release includes it. The steps on this page work once your sidecar runs one that does: look for OAuth in the [release notes](https://github.com/verygoodplugins/automem/releases). Until then ChatGPT has no safe way to connect, because it has no field for a request header and a token must never go in the URL.
+:::note[Needs AutoMem v0.17.0 or later]
+ChatGPT signs in with OAuth, which the sidecar supports from [v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0). Update the sidecar before you start. Older versions have no safe way to connect ChatGPT, because it has no field for a request header and a token must never go in the URL.
 :::
 
 ---
@@ -109,7 +109,7 @@ These are the labels ChatGPT showed on 2026-12-24.
 1. Remove the connector from ChatGPT. It can't be moved to a header.
 2. Rotate `AUTOMEM_API_TOKEN` on the memory service. Removing the connector doesn't retire the old URL. The released sidecar still accepts it, and copies of it can sit in request logs. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot. Every other client that uses the token needs the new value afterwards.
 3. Check that your sidecar isn't answering requests that carry no token: [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
-4. Once your sidecar runs a release with OAuth, connect again with the steps above and the new token.
+4. Once your sidecar runs v0.17.0 or later, connect again with the steps above and the new token.
 
 ---
 
@@ -158,7 +158,7 @@ What are my preferences?
 ### 401 Unauthorized
 
 1. The first `401` is normal. It tells ChatGPT to start OAuth sign-in
-2. If the sign-in page never opens, look for `oauth_enabled` in the sidecar's log. Without it, OAuth is off: see [Turn on OAuth](#turn-on-oauth), and check that your release includes it
+2. If the sign-in page never opens, look for `oauth_enabled` in the sidecar's log. Without it, OAuth is off: see [Turn on OAuth](#turn-on-oauth), and check that your sidecar runs v0.17.0 or later
 3. If the sign-in page rejects your token, it isn't the current `AUTOMEM_API_TOKEN` of the memory service
 4. Test the token directly against an endpoint that checks it (`/health` does not): `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?limit=1"`. A `401` means AutoMem rejected the token.
 

@@ -76,15 +76,25 @@ test('one-click template section lists the template services and their prebuilt 
   assert.doesNotMatch(section[1], /GitHub repo/);
 });
 
-test('pages that run falkordb:latest say to keep a 4.x volume on a 4.x image', async () => {
-  for (const path of ['deployment/railway.md', 'deployment/docker.md', 'getting-started/docker.md']) {
+test('Railway page says to keep a 4.x FalkorDB volume on a 4.x image', async () => {
+  const page = await readRailwayPage();
+
+  assert.match(page, /falkordb\/falkordb:latest/);
+  assert.match(page, /:::caution\[Keep a 4\.x FalkorDB volume on a 4\.x image\]\n[^\n]*`v4\.x` tag/);
+});
+
+test('Docker pages say to match the FalkorDB image to the data', async () => {
+  for (const path of ['deployment/docker.md', 'getting-started/docker.md']) {
     const page = await readFile(
       fileURLToPath(new URL(`../src/content/docs/docs/${path}`, import.meta.url)),
       'utf8',
     );
+    const note = page.match(/:::caution\[Match the FalkorDB image to your data\]\n([\s\S]*?)\n:::/)?.[1] ?? '';
 
-    assert.match(page, /falkordb\/falkordb:latest/, path);
-    assert.match(page, /:::caution\[Keep a 4\.x FalkorDB volume on a 4\.x image\]\n[^\n]*`v4\.x` tag/, path);
+    assert.match(note, /redis-cli MODULE LIST/, path);
+    assert.match(note, /- \*\*4\.x:\*\* use a `v4\.x` tag/, path);
+    // FalkorDB's 6.x image tags have no "v", unlike its 4.x tags.
+    assert.match(note, /- \*\*6\.x:\*\* [^\n]*`falkordb\/falkordb:6\.0\.4`/, path);
   }
 });
 
@@ -98,4 +108,6 @@ test('Compose download pins FalkorDB and tells existing users to keep their imag
   assert.ok(image, 'expected an exact FalkorDB version in the Compose download');
   assert.match(page, /:::caution\[Already running this stack\? Keep your FalkorDB image\]/);
   assert.ok(page.includes(`The file now pins \`${image}\``), 'expected the page to name the pinned image');
+  // A plain `docker compose pull` would also move older copies' `latest` FalkorDB image.
+  assert.match(page, /run `docker compose pull automem`/);
 });

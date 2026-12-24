@@ -56,11 +56,22 @@ graph TB
 | Service | Image/Build | Ports | Purpose | Health Check |
 |---|---|---|---|---|
 | `flask-api` | Built from Dockerfile | 8001 | AutoMem Flask API with background workers | None (depends on FalkorDB health) |
-| `falkordb` | `falkordb/falkordb:latest` | 6379 (Redis), 3000 (UI) | Graph database (canonical memory storage) | Password-aware `redis-cli ping` every 10s |
+| `falkordb` | `falkordb/falkordb:v4.20.7` | 6379 (Redis), 3000 (UI) | Graph database (canonical memory storage) | Password-aware `redis-cli ping` every 10s |
 | `qdrant` | `qdrant/qdrant:v1.11.3` | 6333 (REST), 6334 (gRPC) | Vector search database (optional) | None (service_started) |
 
-:::caution[Keep a 4.x FalkorDB volume on a 4.x image]
-`falkordb/falkordb:latest` moved from 4.x to 6.0 on 2026-09-29. FalkorDB 6 can't start on a volume that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down, but the data is still there. If your data came from 4.x, set the image to a `v4.x` tag before you pull. Choose one no older than the version you run now. If you already pulled and FalkorDB won't start, put the 4.x tag back. To move to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
+:::caution[Match the FalkorDB image to your data]
+Since v0.17.0, AutoMem's `docker-compose.yml` pins `falkordb/falkordb:v4.20.7`. Earlier versions used `falkordb/falkordb:latest`, which moved from 4.x to 6.0 on 2026-09-29. Before you update or pull, check which version you run now:
+
+```bash
+docker compose exec falkordb redis-cli MODULE LIST
+```
+
+If you set a FalkorDB password, add `-a` and the password after `redis-cli`. The `ver` of the `graph` module is the version as one number: `42007` is 4.20.7 and `60004` is 6.0.4.
+
+- **4.x:** use a `v4.x` tag no older than that version. FalkorDB 6 can't start on data that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down.
+- **6.x:** set the image to that exact version, for example `falkordb/falkordb:6.0.4`. FalkorDB 4.x may not start on this data. From 6.2, the default images also can't read data from earlier 6.x images.
+
+If FalkorDB won't start after an update, your data is still in the volume. Set the image back to the version you ran before. To move from 4.x to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
 :::
 
 > **Local FalkorDB UI vs `/viewer`.** The FalkorDB browser at `http://localhost:3000` is the official local graph-inspection UI shipped inside the `falkordb` container. The `/viewer` path on the AutoMem API is the production entrypoint — it redirects to the standalone [`automem-graph-viewer`](https://github.com/verygoodplugins/automem-graph-viewer) app when `GRAPH_VIEWER_URL` is set, and does not serve a local UI. Note that the standalone viewer docs also use port `3000` by default, so if you run it locally alongside this Docker stack you should change its port (for example, `PORT=3001`) to avoid a conflict with FalkorDB's built-in UI.
