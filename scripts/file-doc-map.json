@@ -81,6 +81,7 @@
     "benchmarks/postmortems/**": ["site:/benchmarks", "overview", "core-concepts/hybrid-search", "research"],
     "docs/BENCHMARK_JUDGE_POLICY.md": ["site:/benchmarks", "research", "development/testing"],
     "docs/RAILWAY_DEPLOYMENT.md": ["deployment/railway"],
+    "docs/MCP_SSE.md": ["architecture/mcp-bridge", "reference/authentication", "platforms/claude-web", "platforms/chatgpt", "platforms/elevenlabs", "platforms/github-copilot", "cli/platform-installers", "deployment/railway", "operations/troubleshooting"],
     "docs/RECALL_QUALITY_LAB.md": ["core-concepts/hybrid-search", "research", "development/testing"],
 
     "scripts/health_monitor.py": ["operations/health"],
@@ -100,6 +101,8 @@
     "scripts/lab/**": ["core-concepts/hybrid-search", "research", "development/testing"],
 
     "mcp-sse-server/**": ["architecture/mcp-bridge"],
+    "mcp-sse-server/server.js": ["reference/authentication", "platforms/claude-web", "platforms/chatgpt", "platforms/elevenlabs", "platforms/github-copilot", "cli/platform-installers", "deployment/railway", "operations/troubleshooting"],
+    "mcp-sse-server/oauth.js": ["reference/authentication", "platforms/claude-web", "platforms/chatgpt", "platforms/elevenlabs", "deployment/railway"],
 
     "requirements.txt": ["getting-started/docker", "development/local-setup"],
     "requirements-dev.txt": ["development/local-setup", "development/testing"],
