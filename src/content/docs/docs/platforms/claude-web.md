@@ -86,7 +86,7 @@ On Railway, set `PORT=8001` on the memory service (see the [Railway guide](/docs
 1. On claude.ai, open the [Connectors directory](https://claude.ai/customize/connectors), select **Add**, then **Add custom connector**.
 2. Enter `https://your-mcp-bridge.up.railway.app/mcp` as the server URL. Nothing goes after `/mcp`.
 3. For sign-in pick **API key**, send it as `Authorization: Bearer`, and paste your AutoMem API token. If your dialog has no API key option, choose **No sign-in** and add a header named `authorization` under **Request headers**, with the value `Bearer YOUR_AUTOMEM_TOKEN`. Claude sends that value exactly as typed, so the `Bearer ` prefix is yours to include. Don't leave the dialog on OAuth. OAuth keeps the `Authorization` header for itself.
-4. Ask Claude to recall something, for example "What do you remember about me?". A recall proves the token works. A health check doesn't, because `check_database_health` never tests the token.
+4. Ask Claude to recall something from AutoMem, for example "What do you remember about me?", and check that it called `recall_memory`. If the [no-token check](/docs/reference/authentication/#close-an-open-sidecar) answered `401`, a recall that works proves your token is arriving. A health check doesn't, because `check_database_health` never tests the token.
 
 Claude won't let you edit a connector's sign-in settings later. To change the token or the URL, remove the connector and add it again. The dialog comes in a few forms and its labels vary. Anthropic's own steps, Team and Enterprise included, are in [Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/add-unlisted).
 

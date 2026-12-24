@@ -147,7 +147,14 @@ test('Claude.ai page connects with the plain /mcp URL and a header', async () =>
   assert.match(connect, /choose \*\*No sign-in\*\* and add a header named `authorization` under \*\*Request headers\*\*/u);
   assert.match(connect, /`https:\/\/your-mcp-bridge\.up\.railway\.app\/mcp\/sse` takes the same header/u);
   // The last setup step has to exercise the token, which a health check does not.
-  assert.match(connect, /A recall proves the token works\. A health check doesn't/u);
+  // A recall only proves that on a sidecar that rejects requests with no token,
+  // so the step leans on the no-token check and on Claude having made the call.
+  assert.match(connect, /check that it called `recall_memory`/u);
+  assert.match(
+    connect,
+    /If the \[no-token check\]\(\/docs\/reference\/authentication\/#close-an-open-sidecar\) answered `401`, a recall that works proves your token is arriving\. A health check doesn't/u,
+  );
+  assert.doesNotMatch(connect, /A recall proves the token works/u);
 
   assert.match(auth, /^- `Authorization: Bearer YOUR_AUTOMEM_TOKEN`$/mu);
   assert.match(auth, /^- `X-API-Key: YOUR_AUTOMEM_TOKEN`$/mu);
