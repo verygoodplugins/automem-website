@@ -87,3 +87,15 @@ test('pages that run falkordb:latest say to keep a 4.x volume on a 4.x image', a
     assert.match(page, /:::caution\[Keep a 4\.x FalkorDB volume on a 4\.x image\]\n[^\n]*`v4\.x` tag/, path);
   }
 });
+
+test('Compose download pins FalkorDB and tells existing users to keep their image', async () => {
+  const [compose, page] = await Promise.all([
+    readFile(new URL('../public/downloads/compose.yaml', import.meta.url), 'utf8'),
+    readFile(new URL('../src/content/docs/docs/getting-started/docker.md', import.meta.url), 'utf8'),
+  ]);
+  const image = compose.match(/^    image: (falkordb\/falkordb:v\d+\.\d+\.\d+)$/m)?.[1];
+
+  assert.ok(image, 'expected an exact FalkorDB version in the Compose download');
+  assert.match(page, /:::caution\[Already running this stack\? Keep your FalkorDB image\]/);
+  assert.ok(page.includes(`The file now pins \`${image}\``), 'expected the page to name the pinned image');
+});

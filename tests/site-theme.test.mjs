@@ -56,6 +56,12 @@ test('global theme tokens support the refined dark surface and neutral light mod
   assert.match(starlightCss, /rgb\(var\(--lab-panel\)/);
   assert.match(starlightCss, /linear-gradient/);
 
+  // Tailwind's reset removes list markers, so docs lists need them put back.
+  assert.match(
+    starlightCss,
+    /\.sl-markdown-content :is\(ul, ol\)[^{]*{[^}]*list-style:\s*revert;[^}]*padding-inline-start:/,
+  );
+
   // Current-page chip must be the gold fill + ink label, not text-accent
   // (brown in light mode) with text-invert (18% gold in dark mode).
   assert.match(
