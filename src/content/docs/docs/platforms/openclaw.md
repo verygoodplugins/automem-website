@@ -171,7 +171,7 @@ In plugin mode, the installer writes to `~/.openclaw/openclaw.json` under `plugi
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `endpoint` | string | — | Base URL for the AutoMem service (required) |
-| `apiKey` | string | — | Bearer token for authenticated deployments (optional) |
+| `apiKey` | string | — | The server's `AUTOMEM_API_TOKEN`. Local servers need it too |
 | `autoRecall` | boolean | `true` | Recall relevant memories before each agent turn |
 | `preferenceRecallLimit` | integer | `20` | Max memories for the preference recall phase (1–50) |
 | `contextRecallLimit` | integer | `30` | Max memories for the task-context recall phase (1–50) |

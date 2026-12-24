@@ -354,13 +354,13 @@ graph TB
 **Basic Expansion:**
 
 ```
-GET /recall?query=postgres+performance&expand_relations=true
+GET /recall?query=postgres+performance&expand_relations=true&limit=20
 ```
 
 **Filtered Expansion:**
 
 ```
-GET /recall?query=postgres+performance&expand_relations=true&expand_min_strength=0.7&expand_min_importance=0.5
+GET /recall?query=postgres+performance&expand_relations=true&expand_min_strength=0.7&expand_min_importance=0.5&limit=20
 ```
 
 **Parameters:**

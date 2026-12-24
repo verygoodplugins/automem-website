@@ -271,7 +271,8 @@ Memory types and when to use them:
 recall_memory(
   query: "Amanda's preferences",
   expand_entities: true,
-  auto_decompose: true
+  auto_decompose: true,
+  limit: 20
 )
 ```
 
@@ -288,7 +289,8 @@ recall_memory(
   query: "authentication patterns",
   expand_relations: true,
   expand_min_importance: 0.6,
-  expand_min_strength: 0.5
+  expand_min_strength: 0.5,
+  limit: 20
 )
 ```
 

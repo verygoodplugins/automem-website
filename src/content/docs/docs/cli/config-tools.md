@@ -35,7 +35,7 @@ The endpoint is read at server startup by `AutoMemClient` and written by the `se
 
 ### AUTOMEM_API_KEY
 
-Your AutoMem server's API token (its `AUTOMEM_API_TOKEN`). Local servers need it too: the Docker Compose stack uses `test-token` unless you change it. From v0.17.0 a server with no token set answers `503`. The client checks several sources for compatibility, including the Claude Code plugin's option-passing convention:
+Your AutoMem server's API token (its `AUTOMEM_API_TOKEN`). Local servers need it too: the Docker Compose stack uses `test-token` unless you change it, and the guided local install generates its own. From v0.17.0 a server with no token set answers `503`. The client checks several sources for compatibility, including the Claude Code plugin's option-passing convention:
 
 - `AUTOMEM_API_KEY` (preferred)
 - `AUTOMEM_API_TOKEN` (alternative)

@@ -473,7 +473,7 @@ Create association:
 **Step 2**: Query with entity expansion:
 
 ```bash
-curl "https://your-automem-instance/recall?query=Sarah%27s+sister%27s+job&expand_entities=true" \
+curl "https://your-automem-instance/recall?query=Sarah%27s+sister%27s+job&expand_entities=true&limit=20" \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
