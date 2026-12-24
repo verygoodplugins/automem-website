@@ -78,7 +78,7 @@ The health endpoint provides real-time service status, database connectivity che
 | **Method** | `GET` |
 | **Authentication** | None (public endpoint) |
 | **Response Type** | JSON |
-| **Timeout** | 100 seconds (Railway default) |
+| **Timeout** | 100 seconds for Railway's health check, set on the service |
 
 #### Response Structure
 
@@ -229,13 +229,12 @@ AutoMem continues operating even when components are unavailable:
 
 Railway's health check configuration monitors the `/health` endpoint to determine service availability. The current handler reports degraded database and sync states in the JSON body, so external monitors should inspect `status`, `sync_status`, and `vector_dimensions` rather than relying only on HTTP status.
 
-Railway health check configuration in `railway.json`:
-```json
-{
-  "healthcheckPath": "/health",
-  "healthcheckTimeout": 100
-}
-```
+The health check is a setting on the Railway service, not a file in the repo. Railway doesn't run one until you set it:
+
+| Setting | Value |
+|---|---|
+| **Healthcheck path** | `/health` |
+| **Healthcheck timeout** | 100 seconds (Railway's default is 300) |
 
 ## Memory Analytics
 
