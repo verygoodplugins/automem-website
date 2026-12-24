@@ -146,8 +146,8 @@ graph TB
             Vol["Persistent Volume<br/>/var/lib/falkordb/data"]
         end
 
-        subgraph MCPSvc["automem-mcp-sse<br/>(Optional Node.js)"]
-            SSE["mcp-sse-server/server.js<br/>Port: 8080"]
+        subgraph MCPSvc["MCP bridge<br/>(Optional Node.js)"]
+            MCPBridge["mcp-sse-server/server.js<br/>Port: 8080"]
         end
 
         DNS["RAILWAY_PRIVATE_DOMAIN<br/>memory-service.railway.internal"]
@@ -161,7 +161,7 @@ graph TB
 
     Client -->|HTTPS| PubDomain
     PubDomain --> Flask
-    SSE -->|HTTP :8001| DNS
+    MCPBridge -->|HTTP :8001| DNS
     DNS --> Flask
 
     Flask -->|Redis Protocol :6379| Falkor

@@ -1,6 +1,6 @@
 ---
 title: Claude.ai (Web)
-description: Connect AutoMem to Claude.ai web via remote MCP or SSE sidecar.
+description: Connect AutoMem to Claude.ai web through the remote MCP bridge.
 sidebar:
   order: 6
 ---
@@ -25,7 +25,7 @@ graph TB
     end
 ```
 
-The sidecar service (`mcp-sse-server`) is included in the AutoMem server repository. It implements:
+The sidecar service, the MCP bridge, is included in the AutoMem server repository (`mcp-sse-server/`). It implements:
 - **Streamable HTTP** (recommended): `POST /mcp` — stateless MCP-over-HTTP, MCP protocol version 2025-03-26
 - **SSE** (legacy): `GET /mcp/sse` — server→client event stream, MCP protocol version 2024-11-05
 
