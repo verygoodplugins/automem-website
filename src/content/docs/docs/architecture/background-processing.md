@@ -278,7 +278,7 @@ From v0.17.0 the embedding worker [retries failed memories](https://github.com/v
 3. If the memory's text changed while the job ran, it embeds the new text instead
 4. After `EMBEDDING_MAX_ATTEMPTS` (default 3) it logs `Embedding retries exhausted` and counts the memory in `embedding.exhausted`
 
-The worker doesn't store placeholder vectors when a real provider fails. A memory that runs out of attempts has no vector until the sync worker's next check queues it again, or until you call [`POST /admin/sync`](/docs/reference/api/admin/), which creates the missing vectors before it answers. Neither replaces a vector that exists. To replace one that is out of date, call `POST /admin/reembed` with `{"force": true}`.
+The worker doesn't store placeholder vectors when a real provider fails. A memory that runs out of attempts normally has no vector until the sync worker's next check queues it again, or until you call [`POST /admin/sync`](/docs/reference/api/admin/), which creates the missing vectors before it answers. Neither replaces a vector that exists. If the text was edited during the last attempt, the stored vector can be out of date. To replace it, call `POST /admin/reembed` with `{"force": true}`.
 
 ### Consolidation Failures
 

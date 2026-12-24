@@ -359,7 +359,11 @@ The script in older releases deletes everything in FalkorDB before it rebuilds t
 
 **When to use:**
 - FalkorDB lost data and you have no FalkorDB backup
-- The health monitor reports drift and Qdrant has more memories than FalkorDB
+- Qdrant has more memories than FalkorDB, and you have confirmed that FalkorDB lost them
+
+:::caution[Extra memories in Qdrant can be ones you deleted]
+Deleting a memory removes it from FalkorDB first. If Qdrant fails at that moment, AutoMem only logs the error and the memory's point stays in Qdrant. The script, and the health monitor's auto-recovery, would bring that memory back. Look at a few of the extra memories before you run it.
+:::
 
 **Recovery process details:**
 
@@ -453,9 +457,11 @@ aws s3 cp s3://my-automem-backups/automem-backups/falkordb/falkordb_20251020_143
 aws s3 cp s3://my-automem-backups/automem-backups/qdrant/qdrant_20251020_143000.json.gz ./backups/qdrant/
 
 # Step 2: Restore both databases (--backup-dir defaults to ./backups).
-# The script asks before it deletes existing data. --force skips the question.
+# It asks once per database before it deletes existing data. --force skips the questions.
 python scripts/restore_from_backup.py --backup-timestamp 20251020_143000
 ```
+
+Answering no for one database doesn't stop the script from restoring the other, and it still ends with `Restore completed successfully`. Look for `Restore cancelled` in the output.
 
 If only one database is damaged, add `--falkordb-only` or `--qdrant-only`. If you have a Qdrant file but no FalkorDB file, restore with `--qdrant-only` and then run `python scripts/recover_from_qdrant.py`. That brings back the memories without their relationships.
 

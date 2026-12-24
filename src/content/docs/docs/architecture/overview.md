@@ -427,7 +427,7 @@ Failure handling differs by worker:
 | Worker | Max Retries | Backoff | Failure Handling |
 |---|---|---|---|
 | Enrichment | Up to 2 (`ENRICHMENT_MAX_ATTEMPTS` defaults to 3 attempts; see note) | Flat `ENRICHMENT_FAILURE_BACKOFF_SECONDS` (default 5s) before each re-enqueue | Log error, update stats, discard job |
-| Embedding | Up to 2 (`EMBEDDING_MAX_ATTEMPTS` defaults to 3 attempts) | `EMBEDDING_RETRY_BACKOFF_SECONDS` (default 1s), doubling | Retry the memories that still have no stored vector (the whole batch if the provider call failed), then leave them to the sync worker |
+| Embedding | Up to 2 (`EMBEDDING_MAX_ATTEMPTS` defaults to 3 attempts) | `EMBEDDING_RETRY_BACKOFF_SECONDS` (default 1s), doubling | Retry the memories that still have no stored vector (the whole batch if the provider call failed), then leave the ones with no vector to the sync worker |
 | Consolidation | Infinite (scheduled) | None | Log error, continue to next cycle |
 | Sync | Infinite (interval) | None | Log error, retry on next interval |
 

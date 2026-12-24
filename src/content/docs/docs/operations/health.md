@@ -608,7 +608,7 @@ Implement your own webhook receiver to handle health alerts by accepting POST re
 When drift is critical (> 50% by default) and FalkorDB has fewer memories than Qdrant, the monitor can insert the missing memories from Qdrant. It never repairs a Qdrant that has fewer: it sends a critical alert, and you call [`POST /admin/sync`](/docs/reference/api/admin/).
 
 :::caution[Warning]
-Auto-recovery restores memories, not the relationships between them. If you have a FalkorDB backup, [restore that instead](/docs/operations/backup/#method-2-backup-file-restoration) with `restore_from_backup.py --falkordb-only`. Before v0.17.0 the recovery script cleared the graph first and also ran when Qdrant had fewer, so don't turn auto-recovery on with an older version.
+Auto-recovery restores memories, not the relationships between them. It can also bring back a deleted memory [whose point stayed in Qdrant](/docs/operations/backup/#method-1-qdrant-based-recovery). If you have a FalkorDB backup, [restore that instead](/docs/operations/backup/#method-2-backup-file-restoration) with `restore_from_backup.py --falkordb-only`. Before v0.17.0 the recovery script cleared the graph first and also ran when Qdrant had fewer, so don't turn auto-recovery on with an older version.
 :::
 
 ### Enabling Auto-Recovery

@@ -246,7 +246,7 @@ logger.info("recall_complete", extra={
 
 | Field | Type | Description |
 |---|---|---|
-| `results` | int | Number of results returned |
+| `results` | int | Direct matches, before expansion and score filters. The response `count` has the number returned |
 | `latency_ms` | float | Query execution time |
 | `vector_enabled` | bool | Qdrant availability |
 | `vector_matches` | int | Semantic search hits (if applicable) |
@@ -258,7 +258,7 @@ logger.info("recall_complete", extra={
 | `is_multi` | bool | Multi-query mode: `queries` supplied, or `auto_decompose` generated sub-queries |
 | `context_language` | string \| null | Language from the context profile |
 
-From v0.17.0 the query text is no longer logged, and the access log replaces everything after `?` in a URL with `[REDACTED]`. Logs from older versions can contain query text and API keys sent as `?api_key=`.
+From v0.17.0 the query text is no longer logged, and the service's own access log replaces everything after `?` in a URL with `[REDACTED]`. A proxy in front of AutoMem can still log the full URL, so send the API key in a header. Logs from older versions can contain query text and API keys sent as `?api_key=`.
 
 ### Memory Store Logged Fields
 
@@ -288,7 +288,7 @@ The `sed` command below removes the text before the JSON. Older versions print o
 # Find slow recall queries (>500ms)
 railway logs | grep "recall_complete" | sed 's/^[^{]*//' | jq 'select(.latency_ms > 500)'
 
-# Count recalls by number of results
+# Count recalls by number of direct matches (before expansion and score filters)
 railway logs | grep "recall_complete" | sed 's/^[^{]*//' | jq '.results' | sort -n | uniq -c
 
 # Monitor embedding queue status
