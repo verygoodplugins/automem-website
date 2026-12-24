@@ -348,6 +348,10 @@ graph TB
 
 **Environment Fallback:** If client doesn't provide token, uses `process.env.AUTOMEM_API_TOKEN` from [server.js](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/mcp-sse-server/server.js) (Streamable HTTP and SSE endpoints).
 
+:::danger[Leave AUTOMEM_API_TOKEN off the sidecar]
+That fallback means a request with no token at all is served with the sidecar's own token. The bridge has a public domain, so the URL alone is then enough to read and write memories. Keep the variable on memory-service only, and send the client's token in a header. Query parameter tokens still work on the released bridge, but they land in logs, so no guide here uses them. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+:::
+
 **mcp-automem environment variable priority:**
 
 1. `AUTOMEM_API_KEY` (primary, current)
@@ -517,8 +521,8 @@ If only using Cursor or Claude Desktop (local MCP clients via mcp-automem packag
 ## Security Considerations
 
 **Token Exposure:**
-- Query parameter auth (`?api_token=`) may appear in logs
-- Prefer header-based auth (`Authorization: Bearer`) when platform supports it
+- Never put the token in a URL. Query parameter auth (`?api_token=`) ends up in logs
+- Send the token in a header (`Authorization: Bearer`)
 - Railway internal logs capture all request URLs
 
 **Network Isolation:**
@@ -527,8 +531,8 @@ If only using Cursor or Claude Desktop (local MCP clients via mcp-automem packag
 - FalkorDB never exposed publicly
 
 **Token Rotation:**
-- Update `AUTOMEM_API_TOKEN` in both mcp-sse-server and memory-service simultaneously
-- Use Railway shared variables (`${shared.AUTOMEM_API_TOKEN}`) to maintain consistency
+- Update `AUTOMEM_API_TOKEN` on memory-service, then update the header value in every cloud client
+- mcp-sse-server shouldn't hold a copy of the token (see the fallback warning under Authentication), so there is nothing to rotate on it
 
 ---
 

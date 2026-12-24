@@ -211,7 +211,7 @@ A `401 Unauthorized` response means the service rejected the token. Do not test 
 **Step 3: If tokens don't match, update everywhere:**
 
 1. **Railway variable** (source of truth): Update `AUTOMEM_API_TOKEN` in Railway Dashboard
-2. **MCP bridge** (if using): Update `AUTOMEM_API_TOKEN` in the mcp-sse-server service variables
+2. **MCP bridge** (if using): Update the `Authorization` header value in each cloud client (Claude.ai connector, ElevenLabs agent). The mcp-sse-server service shouldn't hold a copy of the token (see [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar))
 3. **Client configuration** (Claude Desktop, Cursor, etc.): Update `.env` or platform config file with the copied token value
 
 **Code reference:** [`automem/api/auth_helpers.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/auth_helpers.py) — `require_api_token` validates tokens (invoked from `app.py`'s `@app.before_request` hook).

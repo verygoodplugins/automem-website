@@ -66,14 +66,18 @@ GitHub Copilot Coding Agent runs in a GitHub-hosted environment. `localhost` or 
 
 ### Using Remote MCP (HTTP/SSE)
 
-Alternatively, configure Copilot to use the MCP sidecar directly via HTTP:
+Alternatively, configure Copilot to use the MCP sidecar directly via HTTP. The token goes in a header, never in the URL:
 
 ```json
 {
   "mcpServers": {
     "memory": {
       "type": "http",
-      "url": "https://your-mcp-bridge.up.railway.app/mcp?api_token=YOUR_TOKEN"
+      "url": "https://your-mcp-bridge.up.railway.app/mcp",
+      "tools": ["*"],
+      "headers": {
+        "Authorization": "$COPILOT_MCP_AUTOMEM_AUTH_HEADER"
+      }
     }
   }
 }
@@ -86,11 +90,17 @@ Or via SSE:
   "mcpServers": {
     "memory": {
       "type": "sse",
-      "url": "https://your-mcp-bridge.up.railway.app/mcp/sse?api_token=YOUR_TOKEN"
+      "url": "https://your-mcp-bridge.up.railway.app/mcp/sse",
+      "tools": ["*"],
+      "headers": {
+        "Authorization": "$COPILOT_MCP_AUTOMEM_AUTH_HEADER"
+      }
     }
   }
 }
 ```
+
+Add an Agents secret named `COPILOT_MCP_AUTOMEM_AUTH_HEADER` that holds the full header value, `Bearer YOUR_AUTOMEM_TOKEN`. Copilot only passes secrets whose names start with `COPILOT_MCP_` to the MCP configuration.
 
 ---
 
@@ -186,4 +196,4 @@ For `"local"` type configurations, env vars are passed to the spawned process. V
 1. `AUTOMEM_API_KEY` matches the `AUTOMEM_API_TOKEN` set in your AutoMem service
 2. The token value doesn't contain characters that need escaping in the config
 
-For `"http"` or `"sse"` type, ensure the token is URL-encoded in the query parameter.
+For `"http"` or `"sse"` type, check that the `COPILOT_MCP_AUTOMEM_AUTH_HEADER` secret holds the whole header value, `Bearer ` prefix included.
