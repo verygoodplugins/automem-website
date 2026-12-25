@@ -190,7 +190,7 @@ The SSE heartbeat (every 20 seconds) should prevent ElevenLabs' 30-second timeou
 
 When AutoMem is unreachable or returns an error, the bridge does not turn it into an HTTP `502`. The tool call comes back as an MCP tool error (`isError: true`) whose text describes the failure, for example `AutoMem error: fetch failed`, `AutoMem request timed out`, or `AutoMem service is temporarily unavailable`.
 
-Verify `AUTOMEM_API_URL` in bridge environment variables points to the correct AutoMem service. On Railway, use the internal hostname: `http://automem.railway.internal:8001`. If `AUTOMEM_API_URL` is not set, the bridge falls back to the legacy `AUTOMEM_ENDPOINT`, then to `http://127.0.0.1:8001`, instead of reporting a configuration error, so a missing variable usually shows up as this same tool error.
+Verify `AUTOMEM_API_URL` in bridge environment variables points to the correct AutoMem service. On Railway, use the internal hostname, for example `http://automem.railway.internal:8001`. `automem` is the API service's name in the Railway template, so use yours if it differs. If `AUTOMEM_API_URL` is not set, the bridge falls back to the legacy `AUTOMEM_ENDPOINT`, then to `http://127.0.0.1:8001`, instead of reporting a configuration error, so a missing variable usually shows up as this same tool error.
 
 ---
 

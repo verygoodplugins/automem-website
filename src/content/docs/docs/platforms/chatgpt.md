@@ -65,7 +65,7 @@ Leave `AUTOMEM_API_TOKEN` off the MCP bridge. From v0.17.0 the bridge doesn't re
 4. Note the public URL: `https://your-mcp-bridge.up.railway.app`
 
 :::caution
-On Railway, use the internal DNS (`http://automem.railway.internal:8001`) for `AUTOMEM_API_URL` to avoid egress charges. The memory service listens on `PORT` and falls back to `8001` only when `PORT` is unset ([`run_default_server()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L84)), so the port in `AUTOMEM_API_URL` must match the port the service is actually listening on. Set `PORT=8001` explicitly on the memory service rather than relying on the fallback.
+On Railway, use the internal DNS (`http://automem.railway.internal:8001`) for `AUTOMEM_API_URL` to avoid egress charges. `automem` is the API service's name in the Railway template, so use yours if it differs. The memory service listens on `PORT` and falls back to `8001` only when `PORT` is unset ([`run_default_server()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L84)), so the port in `AUTOMEM_API_URL` must match the port the service is actually listening on. Set `PORT=8001` explicitly on the memory service rather than relying on the fallback.
 :::
 
 **Bridge endpoints:**

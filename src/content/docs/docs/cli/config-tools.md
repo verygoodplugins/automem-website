@@ -16,8 +16,8 @@ The mcp-automem client uses two primary environment variables to locate and auth
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `AUTOMEM_API_URL` | No | `http://127.0.0.1:8001` | HTTP URL of the AutoMem service. Defaults to the local URL; set it for cloud or any non-default port |
-| `AUTOMEM_API_KEY` | Yes | (none) | The server's `AUTOMEM_API_TOKEN`. Local servers need it too: Docker Compose uses `test-token` by default |
-| `AUTOMEM_API_TOKEN` | No | (none) | Alternative name for API key |
+| `AUTOMEM_API_KEY` | Yes, or `AUTOMEM_API_TOKEN` | (none) | Preferred name for the key. Use the value of the server's `AUTOMEM_API_TOKEN`. Local servers need it too: Docker Compose uses `test-token` by default |
+| `AUTOMEM_API_TOKEN` | Only without `AUTOMEM_API_KEY` | (none) | Older name for the same key. Still accepted |
 | `AUTOMEM_PROCESS_TAG` | No | (none) | Process title tag for safe cleanup |
 | `MCP_PROCESS_TAG` | No | (none) | Alternative process tag variable |
 | `AUTOMEM_LOG_LEVEL` | No | (none) | Set to `debug` for verbose logging |

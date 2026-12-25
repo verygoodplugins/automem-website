@@ -70,7 +70,7 @@ A bridge older than v0.17.0 treats `AUTOMEM_API_TOKEN` in its own environment as
 :::caution
 The bridge's `AUTOMEM_API_URL` must point at the port the memory service listens on. The memory service reads `PORT` and falls back to `8001` only when it is unset ([runtime_wiring.py:83](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L83)). Keep the memory service's `PORT` and the port in `AUTOMEM_API_URL` identical; a mismatch makes the bridge's tool calls fail with connection errors.
 
-On Railway, set `PORT=8001` on the memory service (see the [Railway guide](/docs/deployment/railway/)) and use internal DNS for `AUTOMEM_API_URL`: `http://automem.railway.internal:8001`
+On Railway, set `PORT=8001` on the memory service (see the [Railway guide](/docs/deployment/railway/)) and use internal DNS for `AUTOMEM_API_URL`: `http://automem.railway.internal:8001`. `automem` is the API service's name in the Railway template, so use yours if it differs.
 :::
 
 **Bridge endpoints:**

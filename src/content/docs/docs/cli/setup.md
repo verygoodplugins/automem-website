@@ -505,7 +505,7 @@ For **Existing Endpoint** (or **Other**), you'll be prompted for the URL and a m
 
 ```text
 ?  AutoMem API URL  ›  https://your-automem.example
-?  AutoMem API key (leave blank if this endpoint does not require one)  ›  ••••••••
+?  AutoMem API key (leave blank if you don't have one)  ›  ••••••••
 ```
 
 ### "Install AutoMem into which agents?"
@@ -550,7 +550,9 @@ The plan lists the **mode** and **endpoint**, whether an **API key** is set (alw
 Approve, and a live checklist ticks through each step — verify endpoint, write `.env`, configure each agent — finishing with a success card and your endpoint. If an individual agent needs a manual step (for example the OpenClaw CLI isn't installed), that one is flagged with a copy-paste fix and the rest still complete.
 
 :::note[What gets written]
-The installer writes `AUTOMEM_API_URL` and your `AUTOMEM_API_KEY` to a `.env` in the **current directory**, then delegates to each agent's installer to register the MCP server. Agent config files are backed up first.
+The installer writes `AUTOMEM_API_URL` and the API key you gave it (as `AUTOMEM_API_KEY`) to a `.env` in the **current directory**, then delegates to each agent's installer to register the MCP server. Agent config files are backed up first.
+
+If you left the key blank, it isn't written. The install can still finish, because the `/health` check passes without a key, but memory calls then fail with `401`. Add the server's `AUTOMEM_API_TOKEN` as the key and run the installer again.
 :::
 
 ---

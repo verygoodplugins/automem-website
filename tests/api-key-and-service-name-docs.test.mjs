@@ -37,6 +37,24 @@ test('no variable table marks AUTOMEM_API_KEY as optional', async () => {
   assert.ok(rows >= 6, `expected the AUTOMEM_API_KEY rows, found ${rows}`);
 });
 
+// mcp-automem src/env.ts accepts either name, so a setup that uses only the older one works.
+test('the client variable tables ask for one key under either name', async () => {
+  for (const name of ['cli/config-tools.md', 'reference/configuration.md', 'getting-started/environment-variables.md']) {
+    const page = await readFile(path.join(docsRoot, name), 'utf8');
+    assert.match(page, /^\| `AUTOMEM_API_KEY` \| Yes, or `AUTOMEM_API_TOKEN` \|/mu, name);
+    assert.match(page, /^\| `AUTOMEM_API_TOKEN` \| Only without `AUTOMEM_API_KEY` \|/mu, name);
+  }
+});
+
+// The installer skips a blank key (src/cli/install.ts), and /health passes without one.
+test('installer pages say what a blank API key does', async () => {
+  for (const name of ['cli/setup.md', 'cli/guided-cloud-setup.md']) {
+    const page = await readFile(path.join(docsRoot, name), 'utf8');
+    assert.match(page, /blank[^\n]*isn't written[^\n]*`401`/u, name);
+    assert.match(page, /AutoMem API key \(leave blank if you don't have one\)/u, name);
+  }
+});
+
 // The Railway template and AutoMem v0.17.0's own guides name the API service `automem`.
 // Only the notes for people who followed the older manual setup may use the old name.
 test('Railway examples use the service name that the template creates', async () => {
