@@ -54,7 +54,7 @@ The bridge is included in the AutoMem Railway one-click template. For manual dep
 |----------|---------|
 | `AUTOMEM_API_URL` | AutoMem service URL (e.g., `http://memory-service.railway.internal:8001`) |
 | `PORT` | Server listen port (default: `8080`) |
-| `MCP_OAUTH_SECRET` | Turns on OAuth sign-in, which ChatGPT needs. See [Turn on OAuth](#turn-on-oauth) |
+| `MCP_OAUTH_SECRET` | Turns on OAuth sign-in, which ChatGPT needs. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
 
 Leave `AUTOMEM_API_TOKEN` off the MCP bridge. From v0.17.0 the bridge doesn't read it. An older bridge uses it to serve requests that carry no token at all. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
 
@@ -85,17 +85,7 @@ ChatGPT connects with OAuth sign-in. You paste your AutoMem API token once, on a
 
 ### Turn on OAuth
 
-OAuth is off until you set a secret on the bridge.
-
-1. Generate a secret of at least 32 characters:
-
-   ```bash
-   openssl rand -base64 48
-   ```
-
-2. Set it as `MCP_OAUTH_SECRET` on the bridge service. Protect it like the API token. Changing it later ends every OAuth connection.
-3. Make sure the bridge has a public domain, then redeploy it. On Railway it reads its generated domain at startup, so a domain added later needs another redeploy. With a custom domain, or on any other host, also set `MCP_PUBLIC_URL`, for example `https://memory.example.com`.
-4. Check the bridge's log for `oauth_enabled`. `oauth_disabled` means it has no public address yet.
+OAuth is off until you set `MCP_OAUTH_SECRET` on the bridge: follow [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth), then come back here.
 
 ### Add AutoMem to ChatGPT
 
@@ -162,7 +152,7 @@ What are my preferences?
 ### 401 Unauthorized
 
 1. The first `401` is normal. It tells ChatGPT to start OAuth sign-in
-2. If the sign-in page never opens, look for `oauth_enabled` in the bridge's log. Without it, OAuth is off: see [Turn on OAuth](#turn-on-oauth), and check that your bridge runs v0.17.0 or later
+2. If the sign-in page never opens, look for `oauth_enabled` in the bridge's log. Without it, OAuth is off: see [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth), and check that your bridge runs v0.17.0 or later
 3. If the sign-in page rejects your token, it isn't the current `AUTOMEM_API_TOKEN` of the memory service
 4. If ChatGPT asks you to sign in again later, the API token was rotated, `MCP_OAUTH_SECRET` changed, or the connection went unused for 90 days
 5. Test the token directly against an endpoint that checks it (`/health` does not): `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?limit=1"`. A `401` means AutoMem rejected the token.

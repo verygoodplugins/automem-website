@@ -336,7 +336,7 @@ The bridge doesn't validate the token. It checks that one is present and leaves 
 
 **Never put the token in the URL.** A URL with a token in it ends up in server logs, proxy logs, browser history and screenshots. From v0.17.0 the bridge ignores URL tokens on every endpoint and answers `401`. Versions 0.16.3 and older still accept them, and older versions of these docs had you connect that way.
 
-[ChatGPT](/docs/platforms/chatgpt/) can't send a header. It signs in with OAuth instead, which needs AutoMem v0.17.0 or later and [`MCP_OAUTH_SECRET`](/docs/platforms/chatgpt/#turn-on-oauth) on the bridge. [Claude.ai](/docs/platforms/claude-web/) can use OAuth or a header. OAuth works on `/mcp` only, so `/mcp/sse` always takes a header.
+[ChatGPT](/docs/platforms/chatgpt/) can't send a header. It signs in with OAuth instead, which needs AutoMem v0.17.0 or later and [`MCP_OAUTH_SECRET`](/docs/getting-started/choose-your-connection/#turn-on-oauth) on the bridge. [Claude.ai](/docs/platforms/claude-web/) can use OAuth or a header. OAuth works on `/mcp` only, so `/mcp/sse` always takes a header.
 
 <span id="close-an-open-sidecar"></span>
 

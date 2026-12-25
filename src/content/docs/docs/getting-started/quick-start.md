@@ -7,7 +7,7 @@ sidebar:
 
 ## Connect your agent
 
-Run the command for your selected route above. You need [Node.js](https://nodejs.org/) 20.19+, 22.13+, or 24+ and npm. The installer asks for your endpoint, lets you select agents, then shows a plan before applying it.
+Run the command for your selected route above. You need [Node.js](https://nodejs.org/) 20.19+, 22.13+, or 24+ and npm. The installer asks for your endpoint, lets you select agents, then shows a plan before applying it. Not sure whether an app should run AutoMem locally or sign in to a hosted bridge? See [Choose Your Connection](/docs/getting-started/choose-your-connection/).
 
 For a prebuilt Docker setup, enter `http://localhost:8001` and your `AUTOMEM_API_TOKEN` using **Existing Endpoint**. Hosted users can choose [InstaPods](https://instapods.com/apps/automem/?ref=jack) or [Railway](/docs/deployment/railway/).
 

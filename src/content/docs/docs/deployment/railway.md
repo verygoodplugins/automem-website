@@ -207,7 +207,7 @@ Set the root directory on the service. Railway then detects the `Dockerfile` in 
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
 | `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
-| `MCP_OAUTH_SECRET` | For ChatGPT | None | Turns on OAuth sign-in. At least 32 random characters. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
+| `MCP_OAUTH_SECRET` | For OAuth sign-in | None | Turns on OAuth sign-in, which ChatGPT and grok.com need. At least 32 random characters. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
 | `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
 
 If you give the bridge a health check, use `/health`. `/ready` fails whenever AutoMem isn't healthy, and Railway then marks the bridge's deploy failed.
@@ -445,7 +445,7 @@ graph TB
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
 | `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
-| `MCP_OAUTH_SECRET` | For ChatGPT | None | Turns on OAuth sign-in. At least 32 random characters. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
+| `MCP_OAUTH_SECRET` | For OAuth sign-in | None | Turns on OAuth sign-in, which ChatGPT and grok.com need. At least 32 random characters. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
 | `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
 
 ## Troubleshooting

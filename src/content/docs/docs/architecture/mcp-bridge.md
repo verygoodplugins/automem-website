@@ -374,7 +374,7 @@ The first non-blank value wins. [`readAutoMemApiKeyFromEnv()`](https://github.co
 
 ### OAuth sign-in
 
-From v0.17.0 the bridge can sign clients in with OAuth. ChatGPT needs it, because it has no field for a request header. Claude.ai can use either method. OAuth is off until you set `MCP_OAUTH_SECRET` on the bridge: see [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth).
+From v0.17.0 the bridge can sign clients in with OAuth. ChatGPT needs it, because it has no field for a request header. Claude.ai can use either method. OAuth is off until you set `MCP_OAUTH_SECRET` on the bridge: see [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth).
 
 - **Endpoint:** OAuth works on `/mcp` only. `/mcp/sse` takes a static header
 - **What the client holds:** an access token that lasts 1 hour and a refresh token that lasts 90 days and is renewed on each use. The bridge issues both, with your API token encrypted inside. The client can't read it
@@ -605,7 +605,7 @@ The AutoMem API listens on `PORT` and falls back to `8001` only when it is unset
 | FalkorDB | 1 vCPU | 1 GB | ~$10 |
 
 :::tip
-If only using Cursor or Claude Desktop (local MCP clients via mcp-automem package), you can delete the bridge service to save $2-3/month. It is only needed for cloud-hosted AI platforms.
+You can delete the bridge service to save $2-3/month only if every app you use connects in [Local mode](/docs/getting-started/choose-your-connection/#three-ways-to-connect). Cloud apps need the bridge, and so does any desktop app or CLI that signs in with OAuth or sends a header.
 :::
 
 ---
@@ -630,10 +630,13 @@ If only using Cursor or Claude Desktop (local MCP clients via mcp-automem packag
 
 ## Choosing the Right Integration
 
-| Scenario | Recommended Approach |
-|---|---|
-| Claude Desktop, Cursor, Claude Code, Codex | `mcp-automem` npm package (local stdio) |
-| ChatGPT, Claude.ai, ElevenLabs, any cloud AI | Remote MCP bridge (Railway deployment) |
-| Self-hosted local AI with network access | Either approach depending on platform support |
+| Scenario | Mode | What it uses |
+|---|---|---|
+| AutoMem in Docker on your own machine | Local | The `mcp-automem` npm package |
+| Hosted AutoMem, with Claude Code, Claude Desktop, Cursor, Codex and other apps that can sign in | Remote, OAuth. Local if the bridge has OAuth off | The MCP bridge, or the npm package for Local |
+| ChatGPT, Claude.ai, ElevenLabs, any cloud AI | Remote, OAuth. ElevenLabs can't sign in and uses Remote, header | The MCP bridge |
+| Unattended runs, such as CI | Local, or Remote, header | The npm package, or the MCP bridge |
+
+[Choose Your Connection](/docs/getting-started/choose-your-connection/) explains the modes and lists [what each host supports](/docs/getting-started/choose-your-connection/#what-each-host-supports).
 
 For platform-specific integration guides, see [Platform Integrations](/docs/platforms/claude-desktop/).

@@ -53,7 +53,7 @@ Source: [server.js:1982-2018](https://github.com/verygoodplugins/automem/blob/06
 |----------|---------|
 | `AUTOMEM_API_URL` | AutoMem service URL |
 | `PORT` | Listen port (default: `8080`) |
-| `MCP_OAUTH_SECRET` | Optional. Turns on OAuth sign-in. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
+| `MCP_OAUTH_SECRET` | Optional. Turns on OAuth sign-in. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
 
 `AUTOMEM_ENDPOINT` is supported as a legacy alias for `AUTOMEM_API_URL`.
 
@@ -90,7 +90,7 @@ On Railway, set `PORT=8001` on the memory service (see the [Railway guide](/docs
 2. Enter `https://your-mcp-bridge.up.railway.app/mcp` as the server URL. Nothing goes after `/mcp`.
 3. Choose how to sign in:
    - **With a header:** pick **API key**, send it as `Authorization: Bearer`, and paste your AutoMem API token. If your dialog has no API key option, choose **No sign-in** and add a header named `authorization` under **Request headers**, with the value `Bearer YOUR_AUTOMEM_TOKEN`. Claude sends that value exactly as typed, so the `Bearer ` prefix is yours to include. Don't leave the dialog on OAuth. OAuth keeps the `Authorization` header for itself.
-   - **With OAuth:** keep the default sign-in. On the AutoMem page that opens, choose **Read and write** or **Read only**, paste your AutoMem API token and select **Connect**. This needs a bridge on v0.17.0 or later with [OAuth turned on](/docs/platforms/chatgpt/#turn-on-oauth).
+   - **With OAuth:** keep the default sign-in. On the AutoMem page that opens, choose **Read and write** or **Read only**, paste your AutoMem API token and select **Connect**. This needs a bridge on v0.17.0 or later with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
 4. Ask Claude to recall something from AutoMem, for example "What do you remember about me?", and check that it called `recall_memory`. If the [no-token check](/docs/reference/authentication/#close-an-open-mcp-bridge) answered `401`, a recall that works proves your token is arriving. A health check doesn't, because `check_database_health` never tests the token.
 
 Claude won't let you edit a connector's sign-in settings later. To change the token or the URL, remove the connector and add it again. The dialog comes in a few forms and its labels vary. Anthropic's own steps, Team and Enterprise included, are in [Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/add-unlisted).

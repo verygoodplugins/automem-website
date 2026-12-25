@@ -86,7 +86,7 @@ graph TB
 
 ### MCP Bridge Position
 
-The mcp-automem package runs as a **local MCP server** between AI platforms and the AutoMem service. Standard MCP platforms (Claude Desktop, Cursor, Claude Code, Codex, GitHub Copilot, Antigravity, Grok) connect to it via stdio transport. Cloud platforms (ChatGPT, Claude.ai, ElevenLabs) connect through the MCP bridge over HTTP. Direct API clients such as OpenClaw plugin mode can bypass the bridge entirely.
+The mcp-automem package runs as a **local MCP server** between AI platforms and the AutoMem service. Standard MCP platforms (Claude Desktop, Cursor, Claude Code, Codex, GitHub Copilot, Antigravity, Grok) can connect to it via stdio transport, and most can use the MCP bridge instead. Cloud platforms (ChatGPT, Claude.ai, ElevenLabs) connect through the MCP bridge over HTTP. Direct API clients such as OpenClaw plugin mode can bypass the bridge entirely.
 
 ```mermaid
 graph TB
@@ -469,9 +469,11 @@ graph TB
 
 AutoMem supports AI platforms through three integration strategies:
 
-### Standard MCP Integration (Recommended)
+<span id="standard-mcp-integration-recommended"></span>
 
-Platforms connect via MCP protocol using stdio transport:
+### Standard MCP Integration
+
+These platforms can start the local MCP server themselves and talk to it over stdio. Most of them can also connect to the MCP bridge with OAuth or a header. [Choose Your Connection](/docs/getting-started/choose-your-connection/) says which to use. The paths below are where each one keeps its local setup:
 
 - **[Claude Desktop](/docs/platforms/claude-desktop/)**: JSON config in `claude_desktop_config.json`
 - **[Cursor IDE](/docs/platforms/cursor/)**: `.cursor/rules/automem.mdc` + `~/.cursor/mcp.json`
@@ -483,7 +485,7 @@ Platforms connect via MCP protocol using stdio transport:
 
 ### Remote MCP (Cloud Platforms)
 
-Cloud platforms connect through the MCP bridge over HTTP:
+These cloud platforms can't start a server on your machine, so they connect through the MCP bridge over HTTP:
 
 - **[ChatGPT](/docs/platforms/chatgpt/)** (Developer Mode)
 - **[Claude.ai & Mobile](/docs/platforms/claude-web/)** (web + iOS/Android)
