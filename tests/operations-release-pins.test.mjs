@@ -36,19 +36,19 @@ for (const page of pages) {
 test('relationship-count cache links name the decorated method only', async () => {
   for (const page of ['operations/performance.md', 'operations/troubleshooting.md']) {
     const text = await readPage(page);
-    assert.match(text, /consolidation\.py#L201-L216\)/u, page);
-    assert.doesNotMatch(text, /consolidation\.py#L201-L217\b/u, page);
+    assert.match(text, /consolidation\.py#L203-L218\)/u, page);
+    assert.doesNotMatch(text, /consolidation\.py#L203-L219\b/u, page);
   }
   assert.match(
     await readPage('operations/troubleshooting.md'),
-    /\[`consolidation\.py:201-216`\]\([^)]*consolidation\.py#L201-L216\)/u,
+    /\[`consolidation\.py:203-218`\]\([^)]*consolidation\.py#L203-L218\)/u,
   );
 });
 
 test('performance query-time links open the timing lines', async () => {
   const page = await readPage('operations/performance.md');
   // /analyze reports elapsed_ms on its success return; the old anchor opened its error return.
-  assert.match(page, /automem\/api\/recall\.py#L2901\) \| `elapsed_ms`/u);
-  assert.match(page, /automem\/api\/health\.py#L100-L107\)/u);
-  assert.match(page, /\[`app\.py`\]\([^)]*app\.py#L224-L225\) and passed into `embedding_worker\(\)`/u);
+  assert.match(page, /automem\/api\/recall\.py#L3165\) \| `elapsed_ms`/u);
+  assert.match(page, /automem\/api\/health\.py#L114-L121\)/u);
+  assert.match(page, /\[`app\.py`\]\([^)]*app\.py#L231-L232\) and passed into `embedding_worker\(\)`/u);
 });

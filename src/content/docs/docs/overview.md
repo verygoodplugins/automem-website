@@ -315,12 +315,12 @@ AutoMem is designed to continue operating even when components fail. The most cr
 
 | Scenario | System Behavior | Code Reference |
 |----------|----------------|----------------|
-| **Qdrant unavailable at startup** | Logs warning, initializes with `state.qdrant = None`, graph operations continue normally | [`automem/api/`](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api) |
-| **Qdrant fails during write** | Logs error, memory persists in FalkorDB, enrichment queued | [`automem/api/memory.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/memory.py) |
-| **Qdrant fails during recall** | Falls back to keyword/graph search only, returns results without vector scoring | [`automem/api/recall.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py) |
+| **Qdrant unavailable at startup** | Logs warning, initializes with `state.qdrant = None`, graph operations continue normally | [`automem/api/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/api) |
+| **Qdrant fails during write** | Logs error, memory persists in FalkorDB, enrichment queued | [`automem/api/memory.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/memory.py) |
+| **Qdrant fails during recall** | Falls back to keyword/graph search only, returns results without vector scoring | [`automem/api/recall.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py) |
 | **Embedding provider unavailable** | A recall query falls back to a placeholder vector. The background worker retries instead, then leaves the memory for the sync worker. A `PATCH` that changes `content` and `POST /memory/batch` store a placeholder vector, which stays until you run `POST /admin/reembed` | [`automem/embedding/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding) |
 | **Enrichment worker crashes** | Failed jobs are logged, counted in `enrichment_stats`, and retried up to `ENRICHMENT_MAX_ATTEMPTS`; after that, `POST /enrichment/reprocess` re-queues memories that were not enriched | [`automem/enrichment/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment) |
-| **Consolidation scheduler fails** | Logs error, scheduler continues on next tick, control node tracks last successful runs | [`automem/consolidation/`](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/consolidation) |
+| **Consolidation scheduler fails** | Logs error, scheduler continues on next tick, control node tracks last successful runs | [`automem/consolidation/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation) |
 
 ---
 
@@ -508,7 +508,7 @@ AutoMem implements two-tier authentication: standard API tokens for normal opera
 | `POST /admin/reembed` | Both tokens | `Authorization: Bearer <token>` + `X-Admin-Token: <admin_token>` | Admin operations |
 | `POST /enrichment/reprocess` | Both tokens | Same as above | Admin operations |
 
-Token validation is handled by `require_api_token()` in [`automem/api/`](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api), which an `@app.before_request` hook calls and which checks headers and query parameters in order of preference. Admin endpoints additionally validate the `X-Admin-Token` (or `X-Admin-Api-Key`) header.
+Token validation is handled by `require_api_token()` in [`automem/api/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/api), which an `@app.before_request` hook calls and which checks headers and query parameters in order of preference. Admin endpoints additionally validate the `X-Admin-Token` (or `X-Admin-Api-Key`) header.
 
 For full details, see [Authentication](/docs/reference/authentication/).
 

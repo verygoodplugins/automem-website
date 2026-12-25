@@ -197,7 +197,7 @@ recall_memory({
 })
 ```
 
-**Optimization**: Pass `queries` to run several searches in one call. [`AutoMemClient.recallMemory()`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts#L499-L501) sends each entry as a repeated `queries` parameter, and the AutoMem service [runs the queries, then merges and deduplicates the results](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py#L2207-L2217) server-side (`dedup_removed` in the response counts the duplicates dropped).
+**Optimization**: Pass `queries` to run several searches in one call. [`AutoMemClient.recallMemory()`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts#L499-L501) sends each entry as a repeated `queries` parameter, and the AutoMem service [runs the queries, then merges and deduplicates the results](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py#L2418-L2428) server-side (`dedup_removed` in the response counts the duplicates dropped).
 
 ---
 

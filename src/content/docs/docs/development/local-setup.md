@@ -24,7 +24,7 @@ Before setting up the development environment, ensure the following tools are in
 | git | Any recent version | Source control |
 
 :::tip[One-shot bootstrap]
-The repo now ships [`scripts/bootstrap_dev.sh`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/scripts/bootstrap_dev.sh), which creates a Python 3.12 virtualenv and installs dev requirements in one command. Prefer it over the manual steps below unless you need a custom setup.
+The repo now ships [`scripts/bootstrap_dev.sh`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/bootstrap_dev.sh), which creates a Python 3.12 virtualenv and installs dev requirements in one command. Prefer it over the manual steps below unless you need a custom setup.
 :::
 
 ### Repository Contents
@@ -137,7 +137,7 @@ This starts all services in the foreground (attached), rebuilding images if `Doc
 - **FalkorDB** on port `6379`, with data in the `falkordb_data` named volume
 - **Qdrant** on port `6333`, with data in the `qdrant_data` named volume
 
-The [`docker-compose.yml`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/docker-compose.yml) file defines these services with persistent storage, ensuring data survives container restarts. Its API service is named `flask-api`.
+The [`docker-compose.yml`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docker-compose.yml) file defines these services with persistent storage, ensuring data survives container restarts. Its API service is named `flask-api`.
 
 ```bash
 # Stop services
@@ -225,7 +225,7 @@ sequenceDiagram
     Flask-->>Dev: '{"status": "healthy"}'
 ```
 
-The [scheduler defaults](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/config.py) run decay daily, creative consolidation weekly, and clustering every 30 days. Forgetting defaults to `0` seconds, which disables it until explicitly configured.
+The [scheduler defaults](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py) run decay daily, creative consolidation weekly, and clustering every 30 days. Forgetting defaults to `0` seconds, which disables it until explicitly configured.
 
 ---
 
@@ -268,9 +268,9 @@ AUTOMEM_API_TOKEN=your-dev-token
 | `FLASK_ENV` | _unset_ | Docker Compose exports `development`; it does not control the runtime debug setting. |
 | `FLASK_DEBUG` | _unset_ | Docker Compose exports `1`; it does not control the runtime debug setting. |
 
-**Application logging:** AutoMem has no log-level environment variable, and `LOG_LEVEL` is not read. The server starts logging at `INFO` ([`app.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/app.py#L104)). Read the output in the terminal running `python app.py`, or with `docker compose logs -f flask-api`.
+**Application logging:** AutoMem has no log-level environment variable, and `LOG_LEVEL` is not read. The server starts logging at `INFO` ([`app.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py#L104)). Read the output in the terminal running `python app.py`, or with `docker compose logs -f flask-api`.
 
-Docker Compose exports `FLASK_ENV=development` and `FLASK_DEBUG=1` for the `flask-api` container, but the [runtime entry point](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/runtime_wiring.py) hardcodes `debug=False`. Those exports therefore do not enable Flask debug mode or the autoreloader; restart the process or container after changing source files.
+Docker Compose exports `FLASK_ENV=development` and `FLASK_DEBUG=1` for the `flask-api` container, but the [runtime entry point](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py) hardcodes `debug=False`. Those exports therefore do not enable Flask debug mode or the autoreloader; restart the process or container after changing source files.
 
 ---
 

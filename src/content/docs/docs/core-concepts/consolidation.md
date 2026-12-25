@@ -7,18 +7,18 @@ sidebar:
 
 :::note[Source files]
 Key implementation files:
-- [consolidation.py#L121](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L121) — `MemoryConsolidator` class
-- [consolidation.py#L1118](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L1118) — `ConsolidationScheduler` class
-- [consolidation.py#L227-L332](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L227-L332) — Relevance score calculation (decay task)
-- [consolidation.py#L334-L455](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L334-L455) — Creative association discovery
-- [consolidation.py#L457-L617](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L457-L617) — Clustering algorithm
-- [consolidation.py#L619-L807](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L619-L807) — Forgetting/archiving
-- [consolidation.py#L978-L1005](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L978-L1005) — Optional identity consolidation
-- [automem/consolidation/runtime_helpers.py#L78-L99](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/consolidation/runtime_helpers.py#L78-L99) — Runtime schedule overrides
-- [automem/consolidation/runtime_scheduler.py#L82-L107](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/consolidation/runtime_scheduler.py#L82-L107) — Scheduler initialization
-- [automem/consolidation/runtime_bindings.py#L42-L176](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/consolidation/runtime_bindings.py#L42-L176) — Background thread startup
-- [automem/api/consolidation.py#L8-L71](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/consolidation.py#L8-L71) — Manual trigger endpoint
-- [tests/test_consolidation_engine.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/tests/test_consolidation_engine.py) — Test coverage
+- [consolidation.py#L121](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L121) — `MemoryConsolidator` class
+- [consolidation.py#L1136](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L1136) — `ConsolidationScheduler` class
+- [consolidation.py#L229-L334](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L229-L334) — Relevance score calculation (decay task)
+- [consolidation.py#L336-L457](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L336-L457) — Creative association discovery
+- [consolidation.py#L459-L619](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L459-L619) — Clustering algorithm
+- [consolidation.py#L621-L823](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L621-L823) — Forgetting/archiving
+- [consolidation.py#L994-L1021](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L994-L1021) — Optional identity consolidation
+- [automem/consolidation/runtime_helpers.py#L78-L99](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation/runtime_helpers.py#L78-L99) — Runtime schedule overrides
+- [automem/consolidation/runtime_scheduler.py#L82-L107](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation/runtime_scheduler.py#L82-L107) — Scheduler initialization
+- [automem/consolidation/runtime_bindings.py#L42-L178](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation/runtime_bindings.py#L42-L178) — Background thread startup
+- [automem/api/consolidation.py#L8-L71](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/consolidation.py#L8-L71) — Manual trigger endpoint
+- [tests/test_consolidation_engine.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_consolidation_engine.py) — Test coverage
 :::
 
 The Consolidation Engine maintains and optimizes the memory graph through scheduled background processing inspired by biological memory consolidation. It applies exponential decay, discovers non-obvious associations, clusters similar memories, optionally synthesizes entity identity records, and implements controlled forgetting to prevent unbounded memory growth.
@@ -288,7 +288,7 @@ graph TB
 **Clustering Parameters:**
 
 - **Similarity threshold:** 0.75 (configurable via `CONSOLIDATION_CLUSTER_SIMILARITY_THRESHOLD`)
-- **Minimum cluster size:** 3 memories (configurable via `CONSOLIDATION_MIN_CLUSTER_SIZE`) — components smaller than this are discarded during clustering; MetaMemory nodes are created only when [`cluster["size"] >= 5`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L926-L927).
+- **Minimum cluster size:** 3 memories (configurable via `CONSOLIDATION_MIN_CLUSTER_SIZE`) — components smaller than this are discarded during clustering; MetaMemory nodes are created only when [`cluster["size"] >= 5`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L942-L943).
 - **Relevance filter:** Only clusters memories with `relevance_score > 0.3`
 
 The primary clustering path in `v0.15.1` loads memory metadata from FalkorDB and scrolls vectors from Qdrant. Reading `m.embeddings` from graph nodes remains a legacy/test fallback when no vector store is available.

@@ -68,17 +68,17 @@ test('admin source notes split the app.py link into exemptions and the error han
 
   assert.match(
     page,
-    new RegExp(`\\[app\\.py\\]\\(${base}/app\\.py#L273-L289\\) — API-token exemptions\\n`),
+    new RegExp(`\\[app\\.py\\]\\(${base}/app\\.py#L280-L296\\) — API-token exemptions\\n`),
     'expected the exemptions link to cover only the API-token guard',
   );
   assert.match(
     page,
-    new RegExp(`\\[app\\.py\\]\\(${base}/app\\.py#L480-L489\\) — HTTP error responses\\n`),
+    new RegExp(`\\[app\\.py\\]\\(${base}/app\\.py#L490-L499\\) — HTTP error responses\\n`),
     'expected a separate link for the error handler',
   );
   assert.match(
     page,
-    new RegExp(`\\[automem/api/entity\\.py\\]\\(${base}/automem/api/entity\\.py#L316-L456\\)`),
+    new RegExp(`\\[automem/api/entity\\.py\\]\\(${base}/automem/api/entity\\.py#L317-L459\\)`),
     'expected a source link for the entity audit and merge endpoints',
   );
   assert.doesNotMatch(page, /API-token exemptions and HTTP error responses/);

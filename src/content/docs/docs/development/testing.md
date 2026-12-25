@@ -137,7 +137,7 @@ The test suite uses in-memory mock objects that implement the same protocols as 
 
 #### `FakeGraph` Class
 
-`FakeGraph` simulates FalkorDB query behavior ([tests/support/fake_graph.py:57-899](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/tests/support/fake_graph.py#L57-L899)):
+`FakeGraph` simulates FalkorDB query behavior ([tests/support/fake_graph.py:57-953](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/support/fake_graph.py#L57-L953)):
 
 - **Query pattern matching**: Uses string matching to identify query type (e.g., `"COUNT(DISTINCT r)"` for relationship counts)
 - **Deterministic responses**: Returns pre-configured data from state attributes
@@ -146,17 +146,17 @@ The test suite uses in-memory mock objects that implement the same protocols as 
 
 #### `FakeVectorStore` Class
 
-`FakeVectorStore` records each `delete()` call as a `(collection_name, points_selector)` tuple in `vector_store.deletions` ([tests/test_consolidation_engine.py:19-24](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/tests/test_consolidation_engine.py#L19-L24)).
+`FakeVectorStore` records each `delete()` call as a `(collection_name, points_selector)` tuple in `vector_store.deletions` ([tests/test_consolidation_engine.py:19-24](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_consolidation_engine.py#L19-L24)).
 
 #### `FakeResult` Class
 
-`FakeResult` mimics FalkorDB query result structure with a `result_set` attribute ([tests/support/fake_graph.py:9-11](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/tests/support/fake_graph.py#L9-L11)).
+`FakeResult` mimics FalkorDB query result structure with a `result_set` attribute ([tests/support/fake_graph.py:9-11](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/support/fake_graph.py#L9-L11)).
 
 ### Test Fixtures
 
 #### `freeze_time` Fixture
 
-The `freeze_time` fixture uses `monkeypatch` to replace `datetime.now()` with a fixed timestamp (2024-01-01 00:00:00 UTC), ensuring deterministic decay calculations ([tests/test_consolidation_engine.py:27-39](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/tests/test_consolidation_engine.py#L27-L39)):
+The `freeze_time` fixture uses `monkeypatch` to replace `datetime.now()` with a fixed timestamp (2024-01-01 00:00:00 UTC), ensuring deterministic decay calculations ([tests/test_consolidation_engine.py:27-39](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_consolidation_engine.py#L27-L39)):
 
 - **Auto-use**: Applies to all tests automatically
 - **Module patching**: Patches `consolidation_module.datetime`, not global `datetime`
@@ -165,7 +165,7 @@ The `freeze_time` fixture uses `monkeypatch` to replace `datetime.now()` with a 
 
 #### Helper Functions
 
-`iso_days_ago(days: int)` generates ISO timestamp strings relative to the same 2024-01-01 UTC base as the frozen time ([tests/test_consolidation_engine.py:42-44](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/tests/test_consolidation_engine.py#L42-L44)):
+`iso_days_ago(days: int)` generates ISO timestamp strings relative to the same 2024-01-01 UTC base as the frozen time ([tests/test_consolidation_engine.py:42-44](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_consolidation_engine.py#L42-L44)):
 
 ```python
 def iso_days_ago(days: int) -> str:

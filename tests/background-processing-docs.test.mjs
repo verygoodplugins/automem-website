@@ -131,10 +131,10 @@ test('background processing points the relationship-count cache link at the lru_
   const page = await readPage();
   const cacheSection = section(page, '**Relationship Count Caching', /\n---\n/);
   const link = cacheSection.match(
-    /\[consolidation\.py:201-216\]\(https:\/\/github\.com\/verygoodplugins\/automem\/blob\/([0-9a-f]{40})\/consolidation\.py#L201-L216\)/,
+    /\[consolidation\.py:203-218\]\(https:\/\/github\.com\/verygoodplugins\/automem\/blob\/([0-9a-f]{40})\/consolidation\.py#L203-L218\)/,
   );
 
-  assert.ok(link, 'expected the cache link to point at consolidation.py lines 201-216');
+  assert.ok(link, 'expected the cache link to point at consolidation.py lines 203-218');
   assert.ok(isPinnedSha('automem', link[1]), 'cache link must use a pinned AutoMem commit');
   assert.doesNotMatch(page, /consolidation\.py#L152/);
   assert.doesNotMatch(page, /consolidation\.py:152/);

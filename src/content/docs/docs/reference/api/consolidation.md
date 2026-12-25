@@ -6,13 +6,13 @@ sidebar:
 ---
 
 :::note[Source files]
-- [automem/api/consolidation.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/consolidation.py#L22-L69) — Consolidation API endpoints
-- [consolidation.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L820-L1042) — Consolidation engine implementation
-- [automem/consolidation/runtime_scheduler.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/consolidation/runtime_scheduler.py#L21-L27) — Scheduled consolidation runs
-- [automem/config.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/config.py#L51-L87) — Decay threshold, identity synthesis, and consolidation control settings
-- [app.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/app.py#L273-L289) — API-token guard for all endpoints
-- [automem/api/auth_helpers.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/auth_helpers.py#L55-L57) — `/health` exemption
-- [app.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/app.py#L480-L489) — HTTP error response envelope
+- [automem/api/consolidation.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/consolidation.py#L22-L69) — Consolidation API endpoints
+- [consolidation.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L836-L1058) — Consolidation engine implementation
+- [automem/consolidation/runtime_scheduler.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation/runtime_scheduler.py#L21-L27) — Scheduled consolidation runs
+- [automem/config.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py#L51-L87) — Decay threshold, identity synthesis, and consolidation control settings
+- [app.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py#L280-L296) — API-token guard for all endpoints
+- [automem/api/auth_helpers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/auth_helpers.py#L76-L78) — `/health` exemption
+- [app.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py#L490-L499) — HTTP error response envelope
 :::
 
 This page documents the HTTP API endpoints for triggering and monitoring memory consolidation tasks. Consolidation is AutoMem's background maintenance system that mimics biological memory processes — decay, creative association, clustering, and forgetting. An `identity` task also merges duplicate entities and synthesizes identity definitions for Entity nodes.

@@ -7,17 +7,17 @@ sidebar:
 
 :::note[Source files]
 Key GitHub sources:
-- [automem/embedding/runtime_pipeline.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/runtime_pipeline.py) — Embedding worker and batch processing logic
-- [automem/embedding/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/runtime_bindings.py) — Queue setup and worker startup
-- [automem/embedding/provider_init.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/provider_init.py) — Provider factory and auto-selection logic
-- [automem/embedding/provider.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/provider.py) — Abstract provider base class
-- [automem/embedding/voyage.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/voyage.py) — Voyage AI provider
-- [automem/embedding/openai.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/openai.py) — OpenAI provider
-- [automem/embedding/fastembed.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/fastembed.py) — FastEmbed local provider
-- [automem/embedding/ollama.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/ollama.py) — Ollama local provider
-- [automem/embedding/placeholder.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/placeholder.py) — Deterministic fallback provider
-- [automem/utils/validation.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/validation.py) — Dimension validation
-- [tests/test_embedding_providers.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/tests/test_embedding_providers.py) — Provider tests
+- [automem/embedding/runtime_pipeline.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_pipeline.py) — Embedding worker and batch processing logic
+- [automem/embedding/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_bindings.py) — Queue setup and worker startup
+- [automem/embedding/provider_init.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/provider_init.py) — Provider factory and auto-selection logic
+- [automem/embedding/provider.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/provider.py) — Abstract provider base class
+- [automem/embedding/voyage.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/voyage.py) — Voyage AI provider
+- [automem/embedding/openai.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/openai.py) — OpenAI provider
+- [automem/embedding/fastembed.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/fastembed.py) — FastEmbed local provider
+- [automem/embedding/ollama.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/ollama.py) — Ollama local provider
+- [automem/embedding/placeholder.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/placeholder.py) — Deterministic fallback provider
+- [automem/utils/validation.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/validation.py) — Dimension validation
+- [tests/test_embedding_providers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_embedding_providers.py) — Provider tests
 :::
 
 AutoMem generates vectors for stored memories in a background worker. The embedding provider is a server setting, independent of where the AutoMem service is deployed. See [Choose your setup](/docs/getting-started/quick-start/#choose-how-embeddings-run) for the choices to make before storing your first memory.
@@ -106,11 +106,11 @@ In `auto`, Ollama is considered when `OLLAMA_BASE_URL` or `OLLAMA_MODEL` is set.
 
 Dimension reconciliation happens at startup — **not** on every write:
 
-- **Default (`VECTOR_SIZE_AUTODETECT=true`):** `get_effective_vector_size()` in [automem/utils/validation.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/validation.py#L36-L87) reads the existing collection's dimension. If it differs from `VECTOR_SIZE`, AutoMem logs a warning, adopts the collection's dimension, and builds the embedding provider at that size.
+- **Default (`VECTOR_SIZE_AUTODETECT=true`):** `get_effective_vector_size()` in [automem/utils/validation.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/validation.py#L36-L87) reads the existing collection's dimension. If it differs from `VECTOR_SIZE`, AutoMem logs a warning, adopts the collection's dimension, and builds the embedding provider at that size.
 - **Strict mode (`VECTOR_SIZE_AUTODETECT=false`):** a mismatch makes `get_effective_vector_size()` raise `VectorDimensionMismatchError` (a `RuntimeError`, not a `ValueError`) with both dimensions and fix options in the message. From v0.17.0 [`ensure_qdrant_collection()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/runtime_clients.py#L193-L197) passes that error on, and `python app.py` exits. Under a WSGI server the error appears on the first request that uses Qdrant. Older versions log it and continue without a Qdrant client.
-- **Provider check:** once the effective dimension is set, Voyage is the only provider with a hard dimension check at init ([`_PROVIDER_DIMENSION_CONSTRAINTS`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/provider_init.py#L12-L40)): the dimension must be 256, 512, 1024, or 2048. With `EMBEDDING_PROVIDER=voyage`, any other dimension (for example an adopted 1536d or 3072d collection) raises a `RuntimeError` and startup fails. In `auto` mode the same failure is logged as a warning and selection moves on to the next provider.
-- `validate_vector_dimensions()` is a [legacy wrapper](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/validation.py#L100-L117) kept for backwards compatibility. `app.py` imports it but nothing calls it.
-- Length checks happen where vectors are produced, not at the Qdrant call. [`generate_real_embeddings_batch()`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/runtime_helpers.py#L118-L169) compares every vector with the effective dimension, retries a failed or mismatched batch item by item, and replaces items that still fail with placeholder vectors (or raises when called with `allow_placeholder_fallback=False`). A client-supplied `embedding` with the wrong length is rejected with a 400 by [`coerce_embedding()`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/runtime_helpers.py#L30-L47) on `POST /memory`.
+- **Provider check:** once the effective dimension is set, Voyage is the only provider with a hard dimension check at init ([`_PROVIDER_DIMENSION_CONSTRAINTS`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/provider_init.py#L12-L59)): the dimension must be 256, 512, 1024, or 2048. With `EMBEDDING_PROVIDER=voyage`, any other dimension (for example an adopted 1536d or 3072d collection) raises a `RuntimeError` and startup fails. In `auto` mode the same failure is logged as a warning and selection moves on to the next provider.
+- `validate_vector_dimensions()` is a [legacy wrapper](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/validation.py#L100-L117) kept for backwards compatibility. `app.py` imports it but nothing calls it.
+- Length checks happen where vectors are produced, not at the Qdrant call. [`generate_real_embeddings_batch()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_helpers.py#L128-L179) compares every vector with the effective dimension, retries a failed or mismatched batch item by item, and replaces items that still fail with placeholder vectors (or raises when called with `allow_placeholder_fallback=False`). A client-supplied `embedding` with the wrong length is rejected with a 400 by [`coerce_embedding()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_helpers.py#L30-L47) on `POST /memory`.
 - Together these checks prevent Qdrant collection corruption from mixed dimensions when switching providers.
 - FalkorDB writes always succeed regardless of embedding status — the graph never depends on a healthy vector path.
 
@@ -424,7 +424,7 @@ The embedding worker runs in a dedicated thread started during application initi
 
 ### Memory Storage Integration
 
-The `POST /memory` endpoint integrates with the embedding queue via [automem/api/memory.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/memory.py).
+The `POST /memory` endpoint integrates with the embedding queue via [automem/api/memory.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/memory.py).
 
 ### Enrichment Pipeline Coordination
 

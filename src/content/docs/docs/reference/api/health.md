@@ -7,8 +7,8 @@ sidebar:
 
 :::note[Source files]
 - [automem/api/health.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/health.py) — `/health` endpoint
-- [automem/api/recall.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py) — `/analyze` and `/startup-recall` endpoints
-- [app.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/app.py) — Thin bootstrap; `@app.before_request` delegates to `require_api_token()`
+- [automem/api/recall.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py) — `/analyze` and `/startup-recall` endpoints
+- [app.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py) — Thin bootstrap; `@app.before_request` delegates to `require_api_token()`
 - [automem/api/auth_helpers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/auth_helpers.py) — Token validation and `/health` auth exemption
 - [automem/runtime_environment.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_environment.py) — Process logging configuration
 - [scripts/health_monitor.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/health_monitor.py#L40-L365) - Polling health monitor, drift thresholds, and alerts

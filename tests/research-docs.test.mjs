@@ -77,10 +77,10 @@ test('research dual database table points at the client initialisation helpers',
 
   assert.equal(rows.length, 2);
   const [falkordb, qdrant] = rows;
-  assert.match(falkordb, /\[`automem\/stores\/runtime_clients\.py:12-51`\]/);
-  assert.match(falkordb, /runtime_clients\.py#L12-L51\) `init_falkordb\(\)`/);
-  assert.match(qdrant, /\[`automem\/stores\/runtime_clients\.py:54-110`\]/);
-  assert.match(qdrant, /runtime_clients\.py#L54-L110\) `init_qdrant\(\)`/);
+  assert.match(falkordb, /\[`automem\/stores\/runtime_clients\.py:13-62`\]/);
+  assert.match(falkordb, /runtime_clients\.py#L13-L62\) `init_falkordb\(\)`/);
+  assert.match(qdrant, /\[`automem\/stores\/runtime_clients\.py:65-122`\]/);
+  assert.match(qdrant, /runtime_clients\.py#L65-L122\) `init_qdrant\(\)`/);
   assert.doesNotMatch(text, /app\.py/);
 });
 
@@ -89,9 +89,9 @@ test('research entity tags use plural categories assembled as entity:{category}:
   const lead = text.match(/\*\*Auto-tagging strategy\*\*([\s\S]*?)\n\n\|/);
 
   assert.ok(lead, 'expected the auto-tagging lead-in before the table');
-  assert.match(lead[1], /`enrich_memory\(\)`/);
+  assert.match(lead[1], /Enrichment assembles each entity tag/);
   assert.match(lead[1], /`entity:\{category\}:\{slug\}`/);
-  assert.match(lead[1], /runtime_orchestration\.py#L221-L228/);
+  assert.match(lead[1], /runtime_orchestration\.py#L92-L97/);
   for (const category of ['tools', 'projects', 'people', 'concepts', 'organizations']) {
     assert.match(
       lead[1],
@@ -132,8 +132,8 @@ test('research hybrid search section links /recall to its handler and route', as
   assert.deepEqual(
     links.map(({ path, from, to }) => [path, from, to]),
     [
-      ['automem/api/recall.py', 1704, 1704],
-      ['automem/api/recall.py', 2665, 2666],
+      ['automem/api/recall.py', 1828, 1828],
+      ['automem/api/recall.py', 2928, 2929],
     ],
   );
   assert.match(text, /`handle_recall\(\)`/);
@@ -151,11 +151,11 @@ test('research summary table links each implementation to the module that holds 
 
   assert.match(
     rowFor('HippoRAG 2'),
-    /\[`automem\/stores\/runtime_clients\.py:12-110`\].*runtime_clients\.py#L12-L110\)/,
+    /\[`automem\/stores\/runtime_clients\.py:13-122`\].*runtime_clients\.py#L13-L122\)/,
   );
   assert.match(
     rowFor('A-MEM'),
-    /\[`consolidation\.py:1118-1137`\].*\/consolidation\.py#L1118-L1137\)/,
+    /\[`consolidation\.py:1136-1155`\].*\/consolidation\.py#L1136-L1155\)/,
   );
   assert.match(
     rowFor('MELODI'),

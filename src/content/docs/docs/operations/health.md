@@ -277,7 +277,7 @@ The current `/analyze` response has six result groups under `analytics`:
 5. **`entity_frequency`**: Terms extracted from memory metadata
 6. **`confidence_distribution`**: Confidence values grouped into low, medium, and high buckets
 
-The temporal query is isolated: a temporal-query failure leaves `temporal_insights` empty. Other analytics failures return the endpoint's error response rather than partial placeholder values. See the current [analytics handler](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py#L2755-L2904).
+The temporal query is isolated: a temporal-query failure leaves `temporal_insights` empty. Other analytics failures return the endpoint's error response rather than partial placeholder values. See the current [analytics handler](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py#L3019-L3168).
 
 #### Analytics Query Flow
 
@@ -326,7 +326,7 @@ curl -s -H "Authorization: Bearer YOUR_TOKEN" \
 | Inspect learned patterns | `patterns` |
 | Inspect stored preferences | `preferences` |
 
-`/analyze` does not report edge counts. For edge counts by relationship type, use `GET /graph/stats` (`totals.edges` and `by_relationship`). See the current [graph stats handler](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/graph.py#L366-L458).
+`/analyze` does not report edge counts. For edge counts by relationship type, use `GET /graph/stats` (`totals.edges` and `by_relationship`). See the current [graph stats handler](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/graph.py#L366-L458).
 
 ## Startup Context Retrieval
 
@@ -349,7 +349,7 @@ The endpoint makes two fixed tag queries:
 - `critical`, `lesson`, or `ai-assistant` memories, ordered by importance, up to 10 results
 - `system` or `memory-recall` memories, up to 5 results
 
-It does not fall back to a recent-memory query. See the current [startup recall handler](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py#L2696-L2753).
+It does not fall back to a recent-memory query. See the current [startup recall handler](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py#L2960-L3017).
 
 #### Integration with AI Agents
 
@@ -581,7 +581,7 @@ Health monitor sends JSON payloads to configured webhooks. This example is a dri
 }
 ```
 
-`level` is one of `info`, `warning`, or `critical`. Every alert carries the same six top-level keys (`level`, `title`, `message`, `details`, `timestamp`, and `system`). Alert-specific values, such as the drift figures, are nested under `details` and vary by alert. `timestamp` is a UTC ISO 8601 string without a timezone suffix. See the current [alert sender](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/scripts/health_monitor.py#L184-L217).
+`level` is one of `info`, `warning`, or `critical`. Every alert carries the same six top-level keys (`level`, `title`, `message`, `details`, `timestamp`, and `system`). Alert-specific values, such as the drift figures, are nested under `details` and vary by alert. `timestamp` is a UTC ISO 8601 string without a timezone suffix. See the current [alert sender](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/health_monitor.py#L184-L217).
 
 ### Slack Integration
 

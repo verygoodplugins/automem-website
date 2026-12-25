@@ -11,7 +11,7 @@ sidebar:
 
 The AutoMem Graph Viewer is a standalone web application that renders your memory graph as an interactive 3D layout. It connects to the AutoMem API to fetch a bounded graph overview and lets you visually explore memories, relationships, clusters, and temporal patterns.
 
-The `automem` API keeps a [`/viewer` compatibility route](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/viewer.py#L94-L113) that forwards the browser to the standalone viewer, so users can reach it from a running AutoMem instance. It needs `GRAPH_VIEWER_URL` set to your deployed viewer (without it, `/viewer` answers 503) and is registered while `ENABLE_GRAPH_VIEWER` is enabled, which is the default. The route itself skips the API-token guard, but the viewer's own API calls do not: they need your `AUTOMEM_API_TOKEN`. From v0.17.0 the API answers `503` to them if the server has no token set.
+The `automem` API keeps a [`/viewer` compatibility route](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/viewer.py#L94-L113) that forwards the browser to the standalone viewer, so users can reach it from a running AutoMem instance. It needs `GRAPH_VIEWER_URL` set to your deployed viewer (without it, `/viewer` answers 503) and is registered while `ENABLE_GRAPH_VIEWER` is enabled, which is the default. The route itself skips the API-token guard, but the viewer's own API calls do not: they need your `AUTOMEM_API_TOKEN`. From v0.17.0 the API answers `503` to them if the server has no token set.
 
 ![AutoMem Graph Viewer overview with 3D memory graph, search bar, stats, minimap, and timeline controls](/img/docs/graph-viewer-overview.png)
 

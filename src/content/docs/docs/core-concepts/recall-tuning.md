@@ -7,10 +7,10 @@ sidebar:
 
 :::note[Source files]
 Key implementation files:
-- [automem/config.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/config.py) — All ranking weights and tuning knobs (with inline rationale)
-- [automem/utils/scoring.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/scoring.py) — Score computation
-- [automem/api/recall.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py) — Recall endpoint orchestration and re-rank
-- [automem/search/**](https://github.com/verygoodplugins/automem/tree/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/search) — Vector, keyword, and relation search
+- [automem/config.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py) — All ranking weights and tuning knobs (with inline rationale)
+- [automem/utils/scoring.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/scoring.py) — Score computation
+- [automem/api/recall.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py) — Recall endpoint orchestration and re-rank
+- [automem/search/**](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/search) — Vector, keyword, and relation search
 :::
 
 AutoMem ships with a ranking pipeline that works well out of the box — apart from the metadata sidecar weight `SEARCH_WEIGHT_METADATA` (new in v0.16.0 and active by default), the v0.16.0 ranking knobs on this page default to *no behavior change* from prior releases, while the vector candidate pool and artifact-type exclusion added in v0.16.1 are on by default. This guide is for operators who want to **tune** recall for a specific corpus: bias toward freshness, tighten a tag-scoped pool against off-topic memories, or adjust how much structured metadata and relationships contribute.
@@ -144,7 +144,7 @@ The background consolidation pass groups near-duplicate memories into clusters. 
 | `CONSOLIDATION_CLUSTER_SIMILARITY_THRESHOLD` | `0.75` | Minimum cosine similarity for a memory to join a cluster. Higher = tighter, fewer clusters. |
 | `CONSOLIDATION_MIN_CLUSTER_SIZE` | `3` | Minimum members before a cluster is formed. |
 
-Raise the similarity threshold if unrelated memories are being clustered. `CONSOLIDATION_MIN_CLUSTER_SIZE` only decides which groups are reported as clusters: a `MetaPattern` summary is written only when [`cluster["size"] >= 5`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L926-L927), a fixed threshold, so any value of 5 or less writes the same summaries, and lowering it from the default 3 only reports more clusters. See [Consolidation & Decay](/docs/core-concepts/consolidation/) for the full lifecycle.
+Raise the similarity threshold if unrelated memories are being clustered. `CONSOLIDATION_MIN_CLUSTER_SIZE` only decides which groups are reported as clusters: a `MetaPattern` summary is written only when [`cluster["size"] >= 5`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L942-L943), a fixed threshold, so any value of 5 or less writes the same summaries, and lowering it from the default 3 only reports more clusters. See [Consolidation & Decay](/docs/core-concepts/consolidation/) for the full lifecycle.
 
 ---
 

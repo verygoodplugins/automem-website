@@ -7,14 +7,14 @@ sidebar:
 
 :::note[Source files]
 Key GitHub sources:
-- [automem/enrichment/runtime_queue_bindings.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/enrichment/runtime_queue_bindings.py) — Enrichment queue setup
-- [automem/enrichment/runtime_worker.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/enrichment/runtime_worker.py) — Enrichment worker thread
-- [automem/embedding/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/runtime_bindings.py) — Embedding queue setup
-- [automem/embedding/runtime_pipeline.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/runtime_pipeline.py) — Embedding worker and batch processing
-- [automem/consolidation/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/consolidation/runtime_bindings.py) — Consolidation scheduler
-- [automem/sync/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/sync/runtime_bindings.py) — Sync worker
-- [automem/runtime_wiring.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/runtime_wiring.py) — Startup sequence and worker initialization
-- [.env.example](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/.env.example) — Background processing configuration variables
+- [automem/enrichment/runtime_queue_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment/runtime_queue_bindings.py) — Enrichment queue setup
+- [automem/enrichment/runtime_worker.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment/runtime_worker.py) — Enrichment worker thread
+- [automem/embedding/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_bindings.py) — Embedding queue setup
+- [automem/embedding/runtime_pipeline.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_pipeline.py) — Embedding worker and batch processing
+- [automem/consolidation/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation/runtime_bindings.py) — Consolidation scheduler
+- [automem/sync/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/sync/runtime_bindings.py) — Sync worker
+- [automem/runtime_wiring.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py) — Startup sequence and worker initialization
+- [.env.example](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/.env.example) — Background processing configuration variables
 :::
 
 AutoMem implements four background processing systems that operate independently of the main Flask API request/response cycle. These systems handle computationally expensive operations without blocking client requests.
@@ -146,9 +146,9 @@ All background workers run in daemon threads started during Flask application in
 
 | Component | Started At | Daemon | Lifecycle |
 |---|---|---|---|
-| `enrichment_worker` | [automem/enrichment/runtime_queue_bindings.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/enrichment/runtime_queue_bindings.py) | Yes | Runs until app shutdown |
-| `embedding_worker` | [automem/embedding/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/runtime_bindings.py) | Yes | Runs until app shutdown |
-| Consolidation scheduler | [automem/consolidation/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/consolidation/runtime_bindings.py) | Yes | Custom thread-based scheduler |
+| `enrichment_worker` | [automem/enrichment/runtime_queue_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment/runtime_queue_bindings.py) | Yes | Runs until app shutdown |
+| `embedding_worker` | [automem/embedding/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_bindings.py) | Yes | Runs until app shutdown |
+| Consolidation scheduler | [automem/consolidation/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation/runtime_bindings.py) | Yes | Custom thread-based scheduler |
 
 **Thread Safety:**
 - `enrichment_queue` and `embedding_queue` use Python's thread-safe `Queue` class
@@ -161,7 +161,7 @@ All background workers run in daemon threads started during Flask application in
 
 ### Application Startup Sequence
 
-Startup is orchestrated by [automem/runtime_wiring.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/runtime_wiring.py):
+Startup is orchestrated by [automem/runtime_wiring.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py):
 
 1. `init_falkordb()` — Establish FalkorDB connection
 2. `init_qdrant()` — Establish optional Qdrant connection
@@ -312,7 +312,7 @@ Consolidation tasks catch exceptions and continue:
 **Relationship Count Caching (80% consolidation speedup):**
 - LRU cache with 10,000 entry capacity
 - Hourly cache invalidation via timestamp key
-- Dramatically reduces graph queries during decay cycles ([consolidation.py:201-216](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L201-L216))
+- Dramatically reduces graph queries during decay cycles ([consolidation.py:203-218](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L203-L218))
 
 ---
 
