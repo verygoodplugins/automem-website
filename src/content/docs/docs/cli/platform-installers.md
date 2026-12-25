@@ -269,10 +269,10 @@ For cloud AI platforms that cannot run local processes (ChatGPT, Claude.ai via A
 
 The bridge exposes AutoMem tools over Streamable HTTP (recommended) with SSE (Server-Sent Events) as a legacy fallback, both compatible with remote MCP clients. Deploy it alongside the AutoMem backend — see [Railway Deployment](/docs/deployment/railway/) for the deployment setup.
 
-Configure cloud platforms with the public URL of your deployed bridge:
+Configure cloud platforms with the `/mcp` URL of your deployed bridge:
 
 ```
-https://your-mcp-bridge.up.railway.app
+https://your-mcp-bridge.up.railway.app/mcp
 ```
 
 ## Configuration Structure by Platform
