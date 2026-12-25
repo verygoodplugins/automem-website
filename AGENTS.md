@@ -57,10 +57,11 @@ public/              — Static assets (favicon, OG image)
 
 - **D1 databases**: `D1` binding (waitlist), `EMDASH_DB` binding (CMS)
 - **KV namespace**: `SESSION` binding (Astro sessions for emdash auth)
+- **R2 bucket**: `MEDIA` binding (CMS uploads in builds; `npm run dev` uses `./uploads`)
 - **Environment access**: Use `import('cloudflare:workers')` to get env — do NOT use `locals.runtime.env` (deprecated in Astro v6)
 - **Pages Functions**: Plain JS files in `functions/` (not TypeScript, not in `src/`)
 - **API routes**: Dispatched through `src/middleware.ts`, which dynamically imports from `functions/`
-- **Environments**: `wrangler.toml` has production and preview configs. Preview currently has a separate `EMDASH_DB`, but shares the waitlist `D1` and `SESSION` KV IDs with production; create and bind separate preview resources before enabling write-capable PR previews.
+- **Environments**: `wrangler.toml` has production and preview configs. Preview currently has a separate `EMDASH_DB` and `MEDIA` bucket, but shares the waitlist `D1` and `SESSION` KV IDs with production; create and bind separate preview resources before enabling write-capable PR previews. `scripts/bundle-worker.mjs` copies each preview binding type by name, so a new type needs a line there or previews use the production resource. The GitHub Actions deploy ignores `wrangler.toml` and uses the Pages project settings, so add a new binding there too before merging.
 
 ## Theming System
 
