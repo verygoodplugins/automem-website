@@ -21,7 +21,7 @@ export function createPlugin() {
   return definePlugin({
     id: 'automem-resend-email',
     version: '1.0.0',
-    capabilities: ['email:provide', 'network:fetch:any'],
+    capabilities: ['hooks.email-transport:register', 'network:request:unrestricted'],
     hooks: {
       'email:deliver': {
         exclusive: true,

@@ -575,6 +575,25 @@ async function ensureLocalDbPathIsExplicit() {
   }
 }
 
+// EmDash 1.x refuses dev-bypass sign-in until setup is complete, and
+// `cms:seed:apply` does not complete it. `content=0` skips sample content.
+async function ensureLocalSetupIsComplete() {
+  if (!isLocalTarget || emdashToken) return;
+
+  const statusResponse = await fetch(new URL('/_emdash/api/setup/status', emdashUrl));
+  const status = await statusResponse.json();
+  if (!status.data?.needsSetup) return;
+
+  const response = await fetch(new URL('/_emdash/api/setup/dev-bypass?content=0', emdashUrl), {
+    method: 'POST',
+    headers: { 'X-EmDash-Request': '1', Origin: new URL(emdashUrl).origin },
+  });
+  if (!response.ok) {
+    throw new Error(`Local EmDash setup failed: HTTP ${response.status} ${await response.text()}`);
+  }
+  console.log('Completed local EmDash setup.');
+}
+
 async function main() {
   await ensureLocalDbPathIsExplicit();
 
@@ -601,6 +620,7 @@ async function main() {
     return;
   }
 
+  await ensureLocalSetupIsComplete();
   const byline = await ensureByline();
   const migrated = [];
 
