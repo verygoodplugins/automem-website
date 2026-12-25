@@ -20,6 +20,11 @@ database_id = "46f2fc48-79fe-4fbf-a131-0c392bb59b4e"
 binding = "SESSION"
 id = "f02355fe3bbb4a4b8a8429ea1eb53192"
 
+# R2 bucket for emdash CMS media uploads
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "automem-media"
+
 # Environment variables (example)
 [env.production]
 compatibility_date = "2026-04-04"
@@ -58,8 +63,15 @@ binding = "SESSION"
 # TODO: replace with a preview-only session KV before enabling write-capable PR previews.
 id = "f02355fe3bbb4a4b8a8429ea1eb53192"
 
+[[env.preview.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "automem-media-preview"
+
 [env.preview.vars]
 PUBLIC_API_URL = "https://staging-api.automem.ai"
 PUBLIC_GITHUB_URL = "https://github.com/verygoodplugins/automem"
+# Nothing migrates the preview CMS database before a preview goes live, so
+# previews do it on their first request. Production only checks (astro.config.mjs).
+EMDASH_MIGRATIONS_MODE = "auto"
 # EMDASH_PREVIEW_BASE_URL should be set per-preview environment in Cloudflare Pages
 # project settings rather than hard-coded here to a specific deployment URL.

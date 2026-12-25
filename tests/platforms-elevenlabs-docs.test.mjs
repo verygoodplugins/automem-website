@@ -72,14 +72,14 @@ test('elevenlabs connection stability lists the full Cache-Control value', async
   assert.doesNotMatch(page, /`Cache-Control: no-cache`/u);
 });
 
-test('elevenlabs "Agent cannot connect" separates sidecar liveness from upstream readiness', async () => {
+test('elevenlabs "Agent cannot connect" separates bridge liveness from upstream readiness', async () => {
   const text = subsection(await readElevenLabsPage(), 'Agent cannot connect');
 
-  assert.match(text, /\/health`\. It returns `200` whenever the sidecar process is up, even if AutoMem is down/u);
+  assert.match(text, /\/health`\. It returns `200` whenever the bridge process is up, even if AutoMem is down/u);
   // Since v0.17.0 the public body is only ok or degraded; details stay in the log.
-  assert.match(text, /`\{"status": "ok"\}` means the sidecar's last check found AutoMem healthy/u);
+  assert.match(text, /`\{"status": "ok"\}` means the bridge's last check found AutoMem healthy/u);
   assert.match(text, /`\{"status": "degraded"\}` means AutoMem was unreachable, reported itself degraded, or hasn't been checked yet/u);
-  assert.match(text, /If `\/health` also returns an `upstream` field, the sidecar is older than v0\.17\.0/u);
+  assert.match(text, /If `\/health` also returns an `upstream` field, the bridge is older than v0\.17\.0/u);
   assert.doesNotMatch(text, /`upstream_error`|`upstream_details`/u);
   assert.match(text, /`GET \/ready` repeats the check when the last one is more than 8 seconds old, and returns `503` unless AutoMem reports healthy/u);
 });
@@ -94,20 +94,20 @@ test('elevenlabs token test hits a guarded AutoMem route, never a /health endpoi
   );
   assert.match(text, /A `401` means AutoMem rejected the token; a `200` means the token was accepted/u);
   assert.doesNotMatch(text, /any other status means the token passed/u);
-  assert.match(text, /neither the sidecar's `\/health` nor AutoMem's own `\/health` checks the token/u);
+  assert.match(text, /neither the bridge's `\/health` nor AutoMem's own `\/health` checks the token/u);
 
   // AutoMem's /health skips the API-token guard, so no token test may point at a /health URL.
   assert.doesNotMatch(page, /curl[^\n]*Authorization[^\n]*https?:\/\/[^\s"`]*\/health\b/u);
   assert.doesNotMatch(page, /curl[^\n]*https?:\/\/[^\s"`]*\/health\b[^\n]*Authorization/u);
 });
 
-test('elevenlabs 401 section ties sidecar 401s to a missing header token and scopes the default to old sidecars', async () => {
+test('elevenlabs 401 section ties bridge 401s to a missing header token and scopes the default to old bridges', async () => {
   const text = subsection(await readElevenLabsPage(), '401 Unauthorized');
 
   assert.match(text, /returns `401` when a request carries no token in a header\. A token in the URL is ignored/u);
   assert.match(
     text,
-    /A sidecar older than v0\.17\.0 behaves differently when `AUTOMEM_API_TOKEN` is set on it: a request with no token uses that token/u,
+    /A bridge older than v0\.17\.0 behaves differently when `AUTOMEM_API_TOKEN` is set on it: a request with no token uses that token/u,
   );
   assert.doesNotMatch(text, /only when no token is presented at all/iu);
 });
@@ -116,19 +116,19 @@ test('elevenlabs 401 section explains that a wrong token surfaces as a tool erro
   const text = subsection(await readElevenLabsPage(), '401 Unauthorized');
 
   assert.match(text, /A token that is present but wrong is forwarded to AutoMem/u);
-  assert.match(text, /MCP tool error \(for example `AutoMem error: Unauthorized`\) instead of an HTTP `401` from the sidecar/u);
+  assert.match(text, /MCP tool error \(for example `AutoMem error: Unauthorized`\) instead of an HTTP `401` from the bridge/u);
   assert.match(
     text,
     /`check_database_health` can still succeed with a wrong token, because AutoMem's `\/health` does not check it/u,
   );
 });
 
-test('elevenlabs unreachable-service troubleshooting reports a tool error, not a sidecar 502', async () => {
+test('elevenlabs unreachable-service troubleshooting reports a tool error, not a bridge 502', async () => {
   const page = await readElevenLabsPage();
   const text = subsection(page, 'Memory service unreachable');
 
-  assert.doesNotMatch(page, /sidecar returns 502/iu);
-  assert.match(text, /the sidecar does not turn it into an HTTP `502`/u);
+  assert.doesNotMatch(page, /(?:sidecar|bridge) returns 502/iu);
+  assert.match(text, /the bridge does not turn it into an HTTP `502`/u);
   assert.match(text, /MCP tool error \(`isError: true`\)/u);
   assert.match(text, /`AutoMem error: fetch failed`/u);
   assert.match(text, /`AutoMem request timed out`/u);
@@ -143,6 +143,6 @@ test('elevenlabs page does not invent a missing-URL configuration error', async 
   assert.doesNotMatch(page, /returns `500`/u);
   assert.match(
     text,
-    /If `AUTOMEM_API_URL` is not set, the sidecar falls back to the legacy `AUTOMEM_ENDPOINT`, then to `http:\/\/127\.0\.0\.1:8001`, instead of reporting a configuration error/u,
+    /If `AUTOMEM_API_URL` is not set, the bridge falls back to the legacy `AUTOMEM_ENDPOINT`, then to `http:\/\/127\.0\.0\.1:8001`, instead of reporting a configuration error/u,
   );
 });

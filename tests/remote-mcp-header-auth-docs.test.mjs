@@ -3,8 +3,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// The MCP sidecar (mcp-sse-server) takes the client's token in a request header.
-// The released sidecar still reads a token from the query string, and it falls back to
+// The MCP bridge (mcp-sse-server) takes the client's token in a request header.
+// The released bridge still reads a token from the query string, and it falls back to
 // its own AUTOMEM_API_TOKEN, which serves requests that carry no token at all
 // (mcp-sse-server/server.js getAuthToken() and the /mcp and /mcp/sse handlers).
 // No page may tell a reader to rely on either.
@@ -51,37 +51,37 @@ function slug(heading) {
     .replace(/\s/gu, '-');
 }
 
-// A sidecar URL with a credential in its query string. `/mcp/messages?sessionId=` is
+// A bridge URL with a credential in its query string. `/mcp/messages?sessionId=` is
 // the SSE transport's own parameter and is not a credential.
-const SIDECAR_URL_TOKEN =
+const BRIDGE_URL_TOKEN =
   /\/mcp(?:\/sse)?\?[^\s`"')>]*(?:api_token|api_key|apiKey|access_token|token)=/u;
 
-const sidecarPlatformPages = ['platforms/chatgpt.md', 'platforms/claude-web.md', 'platforms/elevenlabs.md'];
+const bridgePlatformPages = ['platforms/chatgpt.md', 'platforms/claude-web.md', 'platforms/elevenlabs.md'];
 
-test('no docs page puts a token in a sidecar URL', async () => {
-  assert.match('https://x.example/mcp?api_token=T', SIDECAR_URL_TOKEN);
-  assert.match('https://x.example/mcp/sse?foo=1&apiKey=T', SIDECAR_URL_TOKEN);
-  assert.doesNotMatch('/mcp/messages?sessionId=<id>', SIDECAR_URL_TOKEN);
+test('no docs page puts a token in a bridge URL', async () => {
+  assert.match('https://x.example/mcp?api_token=T', BRIDGE_URL_TOKEN);
+  assert.match('https://x.example/mcp/sse?foo=1&apiKey=T', BRIDGE_URL_TOKEN);
+  assert.doesNotMatch('/mcp/messages?sessionId=<id>', BRIDGE_URL_TOKEN);
 
   for (const file of await listDocs()) {
-    assert.doesNotMatch(await readFile(file, 'utf8'), SIDECAR_URL_TOKEN, fileURLToPath(file));
+    assert.doesNotMatch(await readFile(file, 'utf8'), BRIDGE_URL_TOKEN, fileURLToPath(file));
   }
 });
 
-test('sidecar setup never lists AUTOMEM_API_TOKEN as a variable to set on the sidecar', async () => {
-  for (const path of sidecarPlatformPages) {
-    const deploy = section(await readDoc(path), 'Deploy the MCP Sidecar');
+test('bridge setup never lists AUTOMEM_API_TOKEN as a variable to set on the bridge', async () => {
+  for (const path of bridgePlatformPages) {
+    const deploy = section(await readDoc(path), 'Deploy the MCP Bridge');
 
     assert.doesNotMatch(deploy, /^\| `AUTOMEM_API_TOKEN` \|/mu, path);
     assert.doesNotMatch(deploy, /Required environment variables/u, path);
-    assert.match(deploy, /Leave `?AUTOMEM_API_TOKEN`? off the sidecar/u, path);
-    assert.match(deploy, /\/docs\/reference\/authentication\/#close-an-open-sidecar/u, path);
+    assert.match(deploy, /Leave `?AUTOMEM_API_TOKEN`? off the MCP bridge/u, path);
+    assert.match(deploy, /\/docs\/reference\/authentication\/#close-an-open-mcp-bridge/u, path);
   }
 
   // The Railway template sets the variable, so the steps remove it before the
-  // sidecar gets a public domain.
+  // bridge gets a public domain.
   for (const path of ['platforms/chatgpt.md', 'platforms/claude-web.md']) {
-    const deploy = section(await readDoc(path), 'Deploy the MCP Sidecar');
+    const deploy = section(await readDoc(path), 'Deploy the MCP Bridge');
     const remove = deploy.indexOf('delete `AUTOMEM_API_TOKEN`');
     const publish = deploy.indexOf('Generate Domain');
     assert.ok(remove !== -1 && remove < publish, `${path}: remove the token before generating a domain`);
@@ -95,23 +95,23 @@ test('sidecar setup never lists AUTOMEM_API_TOKEN as a variable to set on the si
   // Template users read the quick start, not the manual steps.
   const quickStart = between(railway, '\n## Quick Start: One-Click Template\n', '\n## Manual Deployment\n');
   assert.match(quickStart, /:::danger\[Remove AUTOMEM_API_TOKEN from the bridge after a template deploy\]/u);
-  assert.match(quickStart, /\/docs\/reference\/authentication\/#close-an-open-sidecar/u);
+  assert.match(quickStart, /\/docs\/reference\/authentication\/#close-an-open-mcp-bridge/u);
 });
 
-test('authentication page says how to check for and close an open sidecar', async () => {
+test('authentication page says how to check for and close an open bridge', async () => {
   const page = await readDoc('reference/authentication.md');
   const close = between(
     page,
-    '\n### Close an open sidecar\n',
+    '\n### Close an open MCP bridge\n',
     '\n### If your connector URL still has a token in it\n',
   );
 
   assert.match(close, /A request that carries no token at all is served with it/u);
-  assert.match(close, /The Railway template sets the variable on the sidecar/u);
-  assert.match(close, /`401` is the right answer\. `200` means the sidecar is open/u);
+  assert.match(close, /The Railway template sets the variable on the bridge/u);
+  assert.match(close, /`401` is the right answer\. `200` means the bridge is open/u);
   assert.match(close, /it has to be `\/health`/u);
-  assert.match(close, /`\/ready` answers `503` on a sidecar older than v0\.17\.0/u);
-  assert.match(close, /Remove `AUTOMEM_API_TOKEN` from the sidecar service\. Keep it on the memory service/u);
+  assert.match(close, /`\/ready` answers `503` on a bridge older than v0\.17\.0/u);
+  assert.match(close, /Remove `AUTOMEM_API_TOKEN` from the bridge service\. Keep it on the memory service/u);
   assert.match(close, /reports `upstream: unconfigured`/u);
 
   // The probe has to arrive with no credential, or it proves nothing.
@@ -121,7 +121,7 @@ test('authentication page says how to check for and close an open sidecar', asyn
   assert.doesNotMatch(probe[1], /Authorization|X-API-Key|X-API-Token|\?/u);
 });
 
-test('links to the sidecar sections resolve to headings on the authentication page', async () => {
+test('links to the bridge sections resolve to headings on the authentication page', async () => {
   const page = await readDoc('reference/authentication.md');
   const anchors = new Set([...page.matchAll(/^#{2,4} (.+)$/gmu)].map(([, heading]) => slug(heading)));
 
@@ -147,20 +147,20 @@ test('Claude.ai page connects with the plain /mcp URL and a header', async () =>
   assert.match(connect, /choose \*\*No sign-in\*\* and add a header named `authorization` under \*\*Request headers\*\*/u);
   assert.match(connect, /`https:\/\/your-mcp-bridge\.up\.railway\.app\/mcp\/sse` takes the same header/u);
   // The last setup step has to exercise the token, which a health check does not.
-  // A recall only proves that on a sidecar that rejects requests with no token,
+  // A recall only proves that on a bridge that rejects requests with no token,
   // so the step leans on the no-token check and on Claude having made the call.
   assert.match(connect, /check that it called `recall_memory`/u);
   assert.match(
     connect,
-    /If the \[no-token check\]\(\/docs\/reference\/authentication\/#close-an-open-sidecar\) answered `401`, a recall that works proves your token is arriving\. A health check doesn't/u,
+    /If the \[no-token check\]\(\/docs\/reference\/authentication\/#close-an-open-mcp-bridge\) answered `401`, a recall that works proves your token is arriving\. A health check doesn't/u,
   );
   assert.doesNotMatch(connect, /A recall proves the token works/u);
 
   assert.match(auth, /^- `Authorization: Bearer YOUR_AUTOMEM_TOKEN`$/mu);
   assert.match(auth, /^- `X-API-Key: YOUR_AUTOMEM_TOKEN`$/mu);
   assert.match(auth, /Never put the token in the URL/u);
-  // URL parameters may appear only as something older sidecars read, never as an option.
-  assert.match(auth, /Sidecars older than v0\.17\.0 also read `\?api_key=`[^\n]*The query parameters put your token in logs/u);
+  // URL parameters may appear only as something older bridges read, never as an option.
+  assert.match(auth, /Bridges older than v0\.17\.0 also read `\?api_key=`[^\n]*The query parameters put your token in logs/u);
   assert.doesNotMatch(page, /URL-based \(simpler\)|supports both header-based and URL-based authentication/u);
 });
 
@@ -170,7 +170,11 @@ test('ChatGPT page connects with OAuth and says which release that needs', async
 
   // OAuth arrived in v0.17.0, so the steps cannot stand without the version they need.
   assert.match(page, /:::note\[Needs AutoMem v0\.17\.0 or later\]/u);
-  assert.match(connect, /Set it as `MCP_OAUTH_SECRET` on the sidecar service/u);
+  assert.match(connect, /\(\/docs\/getting-started\/choose-your-connection\/#turn-on-oauth\)/u);
+  assert.match(
+    await readDoc('getting-started/choose-your-connection.md'),
+    /Set it as `MCP_OAUTH_SECRET` on the bridge service/u,
+  );
   assert.match(connect, /server URL `https:\/\/your-mcp-bridge\.up\.railway\.app\/mcp`\. Nothing goes after `\/mcp`/u);
   assert.match(connect, /Set \*\*Authentication\*\* to \*\*OAuth\*\*/u);
   assert.match(connect, /### If you already connected ChatGPT with a token in the URL\n/u);
@@ -218,14 +222,14 @@ test('Copilot remote MCP examples send the token in a header from a COPILOT_MCP_
 
 test('bridge architecture page warns about the environment fallback instead of recommending it', async () => {
   const page = await readDoc('architecture/mcp-bridge.md');
-  const warning = page.match(/:::danger\[Leave AUTOMEM_API_TOKEN off the sidecar\]\n([\s\S]*?)\n:::/u);
+  const warning = page.match(/:::danger\[Leave AUTOMEM_API_TOKEN off the MCP bridge\]\n([\s\S]*?)\n:::/u);
 
   assert.ok(warning, 'expected the fallback warning');
   // v0.17.0 removed the fallback, so the warning has to say which bridges have it.
   assert.match(warning[1], /A bridge older than v0\.17\.0 falls back to `AUTOMEM_API_TOKEN`/u);
   assert.match(page, /From v0\.17\.0 the bridge ignores a token in the URL\. A request with no token in a header gets `401`/u);
-  assert.match(warning[1], /a request with no token at all is served with the sidecar's own token/u);
-  assert.match(warning[1], /\/docs\/reference\/authentication\/#close-an-open-sidecar/u);
+  assert.match(warning[1], /a request with no token at all is served with the bridge's own token/u);
+  assert.match(warning[1], /\/docs\/reference\/authentication\/#close-an-open-mcp-bridge/u);
   assert.doesNotMatch(page, /Update `AUTOMEM_API_TOKEN` in both mcp-sse-server and memory-service/u);
   assert.doesNotMatch(page, /Prefer header-based auth \(`Authorization: Bearer`\) when platform supports it/u);
 });

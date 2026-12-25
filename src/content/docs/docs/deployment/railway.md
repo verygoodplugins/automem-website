@@ -100,7 +100,7 @@ The template deploys prebuilt images. It names the API `automem` and the bridge 
 | `mcp-automem` | `ghcr.io/verygoodplugins/mcp-automem:stable` | MCP bridge for cloud AI platforms | Yes (if using ChatGPT/Claude.ai) |
 
 :::danger[Remove AUTOMEM_API_TOKEN from the bridge after a template deploy]
-The template sets `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem` in the current template). From v0.17.0 the bridge doesn't read it. A bridge older than that uses it to serve requests that carry no token, so with a public domain it is open to anyone who has its URL. Delete the variable from the bridge and keep it on the memory service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+The template sets `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem` in the current template). From v0.17.0 the bridge doesn't read it. A bridge older than that uses it to serve requests that carry no token, so with a public domain it is open to anyone who has its URL. Delete the variable from the bridge and keep it on the memory service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
 :::
 
 :::caution[Keep a 4.x FalkorDB volume on a 4.x image]
@@ -188,7 +188,7 @@ Set `AUTOMEM_API_TOKEN` before you turn the health check on. From v0.17.0 the AP
 
 ### Step 3: MCP Bridge (Optional)
 
-The MCP bridge is only needed for cloud AI platforms (ChatGPT, Claude.ai, ElevenLabs). Skip this if you only use Cursor, Claude Desktop, or direct API access. Name the service `mcp-automem`, as the template does. Its code is in the `mcp-sse-server/` folder. A bridge you already run under another name keeps working.
+Cloud AI platforms (ChatGPT, Claude.ai, grok.com, ElevenLabs) need the MCP bridge. Apps on your own machine, such as Cursor and Claude Code, can use it but don't need it: [Choose Your Connection](/docs/getting-started/choose-your-connection/) shows what each one supports. Skip this step if every app runs the local package or calls the API directly. Name the service `mcp-automem`, as the template does. Its code is in the `mcp-sse-server/` folder. A bridge you already run under another name keeps working.
 
 **Build Configuration**
 
@@ -206,8 +206,8 @@ Set the root directory on the service. Railway then detects the `Dockerfile` in 
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
-| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
-| `MCP_OAUTH_SECRET` | For ChatGPT | None | Turns on OAuth sign-in. At least 32 random characters. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
+| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
+| `MCP_OAUTH_SECRET` | For OAuth sign-in | None | Turns on OAuth sign-in, which ChatGPT and grok.com need. At least 32 random characters. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
 | `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
 
 If you give the bridge a health check, use `/health`. `/ready` fails whenever AutoMem isn't healthy, and Railway then marks the bridge's deploy failed.
@@ -444,8 +444,8 @@ graph TB
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
-| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
-| `MCP_OAUTH_SECRET` | For ChatGPT | None | Turns on OAuth sign-in. At least 32 random characters. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
+| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
+| `MCP_OAUTH_SECRET` | For OAuth sign-in | None | Turns on OAuth sign-in, which ChatGPT and grok.com need. At least 32 random characters. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
 | `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
 
 ## Troubleshooting

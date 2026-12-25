@@ -265,15 +265,17 @@ All modes also write an AutoMem rules block to `~/.hermes/AGENTS.md`. See the [H
 
 ## Remote MCP (Cloud Platforms)
 
-For cloud AI platforms that cannot run local processes (ChatGPT, Claude.ai via API, ElevenLabs), AutoMem provides a remote MCP bridge via the `automem` server's built-in remote MCP sidecar (see [`docs/MCP_SSE.md`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md)).
+For cloud AI platforms that cannot run local processes (ChatGPT, Claude.ai via API, ElevenLabs), the AutoMem server includes a remote MCP bridge (see [`docs/MCP_SSE.md`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md)).
 
-The sidecar exposes AutoMem tools over Streamable HTTP (recommended) with SSE (Server-Sent Events) as a legacy fallback, both compatible with remote MCP clients. Deploy it alongside the AutoMem backend — see [Railway Deployment](/docs/deployment/railway/) for the deployment setup.
+The bridge exposes AutoMem tools over Streamable HTTP (recommended) with SSE (Server-Sent Events) as a legacy fallback, both compatible with remote MCP clients. Deploy it alongside the AutoMem backend — see [Railway Deployment](/docs/deployment/railway/) for the deployment setup.
 
-Configure cloud platforms with the public URL of your deployed remote MCP sidecar:
+Configure cloud platforms with the `/mcp` URL of your deployed bridge:
 
 ```
-https://your-mcp-bridge.up.railway.app
+https://your-mcp-bridge.up.railway.app/mcp
 ```
+
+That address speaks Streamable HTTP. A client that only supports the legacy SSE transport uses `https://your-mcp-bridge.up.railway.app/mcp/sse` instead.
 
 ## Configuration Structure by Platform
 
@@ -304,7 +306,7 @@ graph TB
 
     subgraph "MCP Server"
         NPX["npx @verygoodplugins/mcp-automem<br/>(stdio transport)"]
-        SSE["automem remote MCP sidecar<br/>(Streamable HTTP, SSE fallback; cloud platforms)"]
+        SSE["automem remote MCP bridge<br/>(Streamable HTTP, SSE fallback; cloud platforms)"]
     end
 
     ClaudeDesktop --> NPX

@@ -504,10 +504,10 @@ test('graph viewer setup source links use pinned releases', async () => {
   assert.ok(isPinnedSha('automem-graph-viewer', viewerLinks[0][1]));
 });
 
-// Item 12: the sidecar sets `Cache-Control: no-cache, no-transform` on /mcp and /mcp/sse
+// Item 12: the bridge sets `Cache-Control: no-cache, no-transform` on /mcp and /mcp/sse
 // (mcp-sse-server/server.js:1053-1054, :1114-1115), and only delete_memory carries
 // destructiveHint: true (:615); update_memory is destructiveHint: false (:593).
-test('claude-web documents the sidecar Cache-Control header and labels update_memory as a plain write', async () => {
+test('claude-web documents the bridge Cache-Control header and labels update_memory as a plain write', async () => {
   const page = await readDoc('platforms/claude-web.md');
 
   assert.match(page, /\(`X-Accel-Buffering: no`, `Cache-Control: no-cache, no-transform`\)/u);
@@ -517,7 +517,7 @@ test('claude-web documents the sidecar Cache-Control header and labels update_me
   assert.match(page, /^\| `delete_memory` \| Write\/Destructive \| Permanently remove a memory \|$/mu);
 });
 
-test('the ElevenLabs page and Claude.ai page agree on the sidecar streaming headers', async () => {
+test('the ElevenLabs page and Claude.ai page agree on the bridge streaming headers', async () => {
   const elevenlabs = await readDoc('platforms/elevenlabs.md');
   const web = await readDoc('platforms/claude-web.md');
 
@@ -527,7 +527,7 @@ test('the ElevenLabs page and Claude.ai page agree on the sidecar streaming head
 });
 
 // Item 13: AUTOMEM_API_URL is optional. mcp-automem defaults it to http://127.0.0.1:8001
-// (src/env.ts:26), and the Railway sidecar falls back to the same default (server.js:807).
+// (src/env.ts:26), and the Railway bridge falls back to the same default (server.js:807).
 test('no page marks AUTOMEM_API_URL as plainly required', async () => {
   const rows = {
     'cli/config-tools.md': /^\| `AUTOMEM_API_URL` \| No \| `http:\/\/127\.0\.0\.1:8001` \| HTTP URL of the AutoMem service\. Defaults to the local URL; set it for cloud or any non-default port \|$/mu,
@@ -546,7 +546,7 @@ test('no page marks AUTOMEM_API_URL as plainly required', async () => {
   }
 });
 
-test('Railway sidecar tables show the real AUTOMEM_API_URL default', async () => {
+test('Railway bridge tables show the real AUTOMEM_API_URL default', async () => {
   const page = await readDoc('deployment/railway.md');
   const rows = [...page.matchAll(/^\| `AUTOMEM_API_URL` \|.*$/gmu)].map(([row]) => row);
 

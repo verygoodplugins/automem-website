@@ -15,7 +15,7 @@ sidebar:
 Line numbers on this page refer to mcp-automem 0.17.0.
 :::
 
-The AutoMem system is accessible through two interfaces: the **HTTP API** (direct REST calls to the AutoMem server) and the **MCP tools** (JSON-RPC calls through the `mcp-automem` bridge). Both interfaces reach the same backend but differ in transport, parameter style, and what they expose to callers.
+The AutoMem system is accessible through two interfaces: the **HTTP API** (direct REST calls to the AutoMem server) and the **MCP tools** (JSON-RPC calls through the local MCP server, `mcp-automem`). Both interfaces reach the same backend but differ in transport, parameter style, and what they expose to callers.
 
 For the HTTP API reference, see [Memory Operations](/docs/reference/api/memory-operations/), [Recall Operations](/docs/reference/api/recall-operations/), and related pages. For MCP setup, see [MCP Integration](/docs/platforms/claude-desktop/).
 
@@ -67,7 +67,7 @@ graph LR
     HealthMethod -->|"No params"| GetHealth
 ```
 
-The MCP bridge (`mcp-automem`) operates as a thin translation layer. Each MCP tool call is mapped to an `AutoMemClient` method, which in turn makes an HTTP request to the AutoMem server. The bridge keeps no storage or ranking logic of its own — it handles parameter mapping, argument validation, the client-side supersede flow, and response formatting.
+The local MCP server (`mcp-automem`) operates as a thin translation layer. Each MCP tool call is mapped to an `AutoMemClient` method, which in turn makes an HTTP request to the AutoMem server. The local MCP server keeps no storage or ranking logic of its own — it handles parameter mapping, argument validation, the client-side supersede flow, and response formatting.
 
 ---
 
@@ -323,7 +323,7 @@ The table above is a subset. The published `inputSchema` also carries `per_query
 
 **Response shaping and backend-owned recall:**
 
-The MCP bridge forwards recall arguments to the AutoMem backend and then formats the response for MCP clients. Hybrid scoring, tag filtering, deduplication, entity expansion, and `priority_ids` guarantees all live in AutoMem itself, so HTTP and MCP produce the same recall behavior when you pass the same arguments.
+The local MCP server forwards recall arguments to the AutoMem backend and then formats the response for MCP clients. Hybrid scoring, tag filtering, deduplication, entity expansion, and `priority_ids` guarantees all live in AutoMem itself, so HTTP and MCP produce the same recall behavior when you pass the same arguments.
 
 **MCP response budgeting (v0.15+; content previews since v0.16):** Budgeted formats (`text`, `items`, `detailed`) trim each memory to stay under MCP client tool-response caps (~25k tokens in Claude Code). Content longer than 400 characters is cut to a 400-character preview and flagged with `content_truncated` and `content_chars` (the full length). A server-generated `summary` is kept as an additional field; it only stands in for the preview in the text channel when `content` is empty. In `detailed`, relations collapse to compact stubs (max 3 per memory) and metadata collapses to its key list; `text` and `items` structured results leave both out. The default token budget is 18,000 estimated tokens (override with `AUTOMEM_RECALL_TOKEN_BUDGET`). `format: "json"` keeps raw per-field passthrough but the global budget still applies. ID fetches via `memory_id` are never truncated — use that mode to retrieve a full record.
 

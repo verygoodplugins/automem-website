@@ -45,7 +45,7 @@ Blog content is CMS-first. `src/content/blog` is migration input only; runtime b
 `npm run build` runs `scripts/build-pages.mjs`, which:
 
 1. Temporarily strips `pages_build_output_dir` from `wrangler.toml` (Astro's adapter rejects the build if it's present).
-2. Runs `astro build` with a 6 GB Node heap, unless `NODE_OPTIONS` already sets one.
+2. Runs `astro build` with a Node heap of at least 6 GB. Cloudflare's builder sets 4 GB in `NODE_OPTIONS`, so a smaller limit is raised and a larger one is kept.
 3. Runs `scripts/bundle-worker.mjs` (esbuild) to bundle the Pages worker.
 4. Restores the original `wrangler.toml` in a `finally` block.
 
@@ -84,12 +84,12 @@ automem-website/
 ├── public/                 # Static assets
 ├── patches/                # patch-package patches
 ├── astro.config.mjs
-└── wrangler.toml           # Cloudflare bindings (D1, KV) for prod and preview
+└── wrangler.toml           # Cloudflare bindings (D1, KV, R2) for prod and preview
 ```
 
 ## Cloudflare Setup
 
-The waitlist needs a D1 database; EmDash needs a second D1 database and a KV namespace.
+The waitlist needs a D1 database; EmDash needs a second D1 database, a KV namespace, and an R2 bucket for media uploads.
 
 ```bash
 # Create the waitlist D1
@@ -101,9 +101,17 @@ npx wrangler d1 create automem-emdash
 
 # Create the sessions KV
 npx wrangler kv namespace create SESSION
+
+# Create the EmDash media buckets (production and preview)
+npx wrangler r2 bucket create automem-media
+npx wrangler r2 bucket create automem-media-preview
 ```
 
-Update `wrangler.toml` with your own database and namespace IDs. The IDs in this repo point at the `verygoodplugins/automem-website` deployment and are not credentials — they're resource pointers and won't grant access without the matching Cloudflare account.
+Create both buckets before the first deploy: without the `MEDIA` binding, the EmDash admin and API return errors on every request. Local dev doesn't need them; `npm run dev` keeps uploads in `./uploads`.
+
+A new binding also has to be in the Pages project settings before you merge it. The GitHub Actions deploy (`.github/workflows/deploy.yml`) runs outside the repo folder, so it uses the project settings and ignores `wrangler.toml`.
+
+Update `wrangler.toml` with your own database and namespace IDs and bucket names. The IDs in this repo point at the `verygoodplugins/automem-website` deployment and are not credentials — they're resource pointers and won't grant access without the matching Cloudflare account.
 
 [WAITLIST_SETUP.md](./WAITLIST_SETUP.md) describes the earlier waitlist setup, whose signup endpoint and broadcast sender have been removed.
 
@@ -124,7 +132,7 @@ Secrets are **never** committed — set them in the Cloudflare Pages dashboard u
 For local dev, mirror these in `.dev.vars` (gitignored).
 
 Preview isolation note: `wrangler.toml` currently uses a separate preview
-`EMDASH_DB`, but preview still shares the waitlist `D1` database and `SESSION`
+`EMDASH_DB` and `MEDIA` bucket, but preview still shares the waitlist `D1` database and `SESSION`
 KV namespace with production. Before enabling write-capable PR previews for
 admin/session flows, create preview-specific waitlist D1 and session KV
 resources and bind those under `[env.preview]`.
@@ -132,17 +140,36 @@ resources and bind those under `[env.preview]`.
 ## Deployment
 
 Deployed to Cloudflare Pages. The repo-owned production deploy path is
-`.github/workflows/deploy.yml`, which builds with `npm run build` and uploads
-`dist/client` via `wrangler pages deploy --project-name automem-website --branch
-main`. If Cloudflare's connected Git integration is enabled in the dashboard,
-keep one deploy path canonical and disable or document the other to avoid double
-deploys.
+`.github/workflows/deploy.yml`, which builds with `npm run build`, migrates the
+CMS database, and uploads `dist/client` via `wrangler pages deploy
+--project-name automem-website --branch main`.
 
-To deploy manually:
+Turn off automatic production deployments in the Pages project (Settings > Build
+> Branch control). Cloudflare's Git integration doesn't migrate the database, so
+with it on, a new version can go live before the workflow has migrated. Leave
+preview deployments on.
+
+### CMS database migrations
+
+Most EmDash upgrades change the database. The deployed site only checks for that
+(`migrations.runtime: 'check'` in `astro.config.mjs`) and answers CMS pages with
+a 503 until the workflow has applied the changes. Previews migrate their own
+database on the first request.
+
+- The workflow's `CLOUDFLARE_API_TOKEN` secret needs D1 Edit as well as
+  Cloudflare Pages Edit.
+- The old version serves traffic while the workflow migrates. Before you upgrade
+  EmDash, check its release notes for migrations that can't run that way.
+- To go back to an older EmDash, roll back the deployment in Pages. Reverting the
+  upgrade in git fails at the migration step, because the database is newer.
+- If a migration was cut off, the next run fails and prints the id of the lock it
+  left. Make sure nothing else is migrating, then follow
+  [EmDash's steps for a stuck lock](https://docs.emdashcms.com/deployment/core-migrations/#release-a-stuck-migration-lock).
+
+To deploy `main` again without a new commit:
 
 ```bash
-npm run build
-npx wrangler pages deploy dist/client --project-name=automem-website
+gh workflow run deploy.yml --ref main
 ```
 
 ## Related Repositories

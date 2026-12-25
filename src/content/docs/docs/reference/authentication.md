@@ -325,24 +325,26 @@ The client automatically injects the token as `Authorization: Bearer` header on 
 
 ### MCP Bridge
 
-Cloud clients such as Claude.ai and ElevenLabs reach AutoMem through the MCP bridge, a sidecar service. The client sends your AutoMem API token to the sidecar in a request header, and the sidecar forwards it to the AutoMem API as a `Bearer` token. Either header works:
+Cloud clients such as Claude.ai and ElevenLabs reach AutoMem through the MCP bridge, a separate service. The client sends your AutoMem API token to the bridge in a request header, and the bridge forwards it to the AutoMem API as a `Bearer` token. Either header works:
 
 ```text
 Authorization: Bearer YOUR_API_TOKEN
 X-API-Key: YOUR_API_TOKEN
 ```
 
-The sidecar doesn't validate the token. It checks that one is present and leaves the verdict to AutoMem.
+The bridge doesn't validate the token. It checks that one is present and leaves the verdict to AutoMem.
 
-**Never put the token in the URL.** A URL with a token in it ends up in server logs, proxy logs, browser history and screenshots. From v0.17.0 the sidecar ignores URL tokens on every endpoint and answers `401`. Versions 0.16.3 and older still accept them, and older versions of these docs had you connect that way.
+**Never put the token in the URL.** A URL with a token in it ends up in server logs, proxy logs, browser history and screenshots. From v0.17.0 the bridge ignores URL tokens on every endpoint and answers `401`. Versions 0.16.3 and older still accept them, and older versions of these docs had you connect that way.
 
-[ChatGPT](/docs/platforms/chatgpt/) can't send a header. It signs in with OAuth instead, which needs AutoMem v0.17.0 or later and [`MCP_OAUTH_SECRET`](/docs/platforms/chatgpt/#turn-on-oauth) on the sidecar. [Claude.ai](/docs/platforms/claude-web/) can use OAuth or a header. OAuth works on `/mcp` only, so `/mcp/sse` always takes a header.
+[ChatGPT](/docs/platforms/chatgpt/) can't send a header. It signs in with OAuth instead, which needs AutoMem v0.17.0 or later and [`MCP_OAUTH_SECRET`](/docs/getting-started/choose-your-connection/#turn-on-oauth) on the bridge. [Claude.ai](/docs/platforms/claude-web/) can use OAuth or a header. OAuth works on `/mcp` only, so `/mcp/sse` always takes a header.
 
-### Close an open sidecar
+<span id="close-an-open-sidecar"></span>
 
-This affects sidecars older than v0.17.0. They treat `AUTOMEM_API_TOKEN` in the sidecar's own environment as a default token. A request that carries no token at all is served with it. **Anyone who finds the sidecar's URL can read and write your memories.** The Railway template sets the variable on the sidecar (a reference to the memory service's token), so an older sidecar deployed from the template is in this state until you update it or remove the variable.
+### Close an open MCP bridge
 
-From v0.17.0 the sidecar doesn't read that variable. A request with no token gets `401` whether or not it's set.
+This affects bridges older than v0.17.0. They treat `AUTOMEM_API_TOKEN` in the bridge's own environment as a default token. A request that carries no token at all is served with it. **Anyone who finds the bridge's URL can read and write your memories.** The Railway template sets the variable on the bridge (a reference to the memory service's token), so an older bridge deployed from the template is in this state until you update it or remove the variable.
+
+From v0.17.0 the bridge doesn't read that variable. A request with no token gets `401` whether or not it's set.
 
 Check yours. This request carries no token:
 
@@ -353,28 +355,28 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://your-mcp-bridge.up.rail
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-`401` is the right answer. `200` means the sidecar is open. `403` with `Invalid Host` means a v0.17.0 or later sidecar started before it knew its public domain. Redeploy it and check again.
+`401` is the right answer. `200` means the bridge is open. `403` with `Invalid Host` means a v0.17.0 or later bridge started before it knew its public domain. Redeploy it and check again.
 
-To close an open sidecar, update it to v0.17.0 or later. If you can't update it yet, take the token away from it:
+To close an open bridge, update it to v0.17.0 or later. If you can't update it yet, take the token away from it:
 
-1. Look at the sidecar's health check path. If one is set, it has to be `/health`. Once the variable is gone, `/ready` answers `503` on a sidecar older than v0.17.0, and Railway marks a deploy failed when its health check never returns a 2xx.
-2. Remove `AUTOMEM_API_TOKEN` from the sidecar service. Keep it on the memory service.
-3. Redeploy the sidecar and run the `curl` check again. You want `401`.
+1. Look at the bridge's health check path. If one is set, it has to be `/health`. Once the variable is gone, `/ready` answers `503` on a bridge older than v0.17.0, and Railway marks a deploy failed when its health check never returns a 2xx.
+2. Remove `AUTOMEM_API_TOKEN` from the bridge service. Keep it on the memory service.
+3. Redeploy the bridge and run the `curl` check again. You want `401`.
 
-The current Railway template names the sidecar service `mcp-automem` and the memory service `automem`. These docs use the same name for the sidecar and call the memory service `memory-service`.
+The current Railway template names the bridge service `mcp-automem` and the memory service `automem`. These docs use the same name for the bridge and call the memory service `memory-service`.
 
-Calls that carry a token keep working. An older sidecar's `/health` now reports `upstream: unconfigured`, because the sidecar has no token of its own to probe AutoMem with. That reading is expected. From v0.17.0, `/health` returns only `{"status": "ok"}` or `{"status": "degraded"}`, so an `upstream` field in the reply also tells you the sidecar is older.
+Calls that carry a token keep working. An older bridge's `/health` now reports `upstream: unconfigured`, because the bridge has no token of its own to probe AutoMem with. That reading is expected. From v0.17.0, `/health` returns only `{"status": "ok"}` or `{"status": "degraded"}`, so an `upstream` field in the reply also tells you the bridge is older.
 
 ### If your connector URL still has a token in it
 
-Older versions of these docs had you paste the token into the sidecar URL as `?api_token=...`. From v0.17.0 the sidecar answers that URL with `401`. An older sidecar still accepts it, so stop using the URL even if it connects.
+Older versions of these docs had you paste the token into the bridge URL as `?api_token=...`. From v0.17.0 the bridge answers that URL with `401`. An older bridge still accepts it, so stop using the URL even if it connects.
 
 1. Remove the connector from the client.
-2. Rotate `AUTOMEM_API_TOKEN` on the memory service. The old URL contains your real API token, and copies of it can sit in request logs. Updating the sidecar or moving the token to a header doesn't change that. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot.
+2. Rotate `AUTOMEM_API_TOKEN` on the memory service. The old URL contains your real API token, and copies of it can sit in request logs. Updating the bridge or moving the token to a header doesn't change that. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot.
 3. Add the connector again with the plain `/mcp` URL and the new token in a header, or sign in with OAuth.
 4. Give every other client that uses the token the new value.
 
-A ChatGPT connector can't be moved to a header. Remove it, then [connect again with OAuth](/docs/platforms/chatgpt/#connect-chatgpt) once your sidecar runs v0.17.0 or later.
+A ChatGPT connector can't be moved to a header. Remove it, then [connect again with OAuth](/docs/platforms/chatgpt/#connect-chatgpt) once your bridge runs v0.17.0 or later.
 
 ---
 
