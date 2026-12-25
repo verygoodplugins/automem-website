@@ -114,7 +114,7 @@ Based on existing templates in `templates/cursor/automem.mdc.template` and `temp
 2. **Use platform-specific tool naming** — Show exact tool prefix format (e.g., `mcp__memory__` vs `mcp_memory_`)
 3. **Provide concrete examples** — Don't just describe tools, show actual usage with project variables
 4. **Explain importance scoring** — Critical: 0.9+, Important: 0.7-0.9, Standard: 0.5-0.7
-5. **Document tagging conventions** — Project name, platform, month, component tags
+5. **Document tagging conventions** — Bare tags for project name, category, and language; no platform or date-stamped tags
 6. **Include content size guidelines** — Target 150-300 chars, max 500 chars, hard limit 2000 chars
 7. **Show relationship types** — Explain all 11 association types with examples
 8. **Add troubleshooting hints** — What to do if recall fails, service unreachable, etc.
@@ -216,9 +216,9 @@ if (content.length > 500) {
 **Recommended tagging conventions:**
 
 - Always include project/workspace identifier
-- Add temporal tag (year-month): `2025-01`
-- Use hierarchical tags with prefix matching: `auth/login`, `auth/tokens`
-- Include type tags: `decision`, `pattern`, `bug-fix`, `preference`
+- Do not add date-stamped tags (such as `2025-01`); use the `timestamp` field and `time_query`
+- Use bare tags with no namespace prefixes: `auth`, not `auth/login`
+- Include type tags: `decision`, `pattern`, `bugfix`, `preference`
 
 ### 4. Recall Optimization
 
@@ -231,7 +231,7 @@ const results = await client.recallMemory({ query: 'authentication decisions' })
 // Enhanced: semantic + tag filter
 const results = await client.recallMemory({
   query: 'authentication decisions',
-  tags: ['my-project', '2025-01'],
+  tags: ['my-project'],
   limit: 10
 });
 ```

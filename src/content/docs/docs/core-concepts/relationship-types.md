@@ -312,18 +312,21 @@ The enrichment worker detects recurring patterns across memory types and creates
 - **Trigger:** Pattern detection during enrichment
 - **Target:** Shared `Pattern` nodes (created if needed)
 - **Direction:** Memory → Pattern node
-- **Properties:** `key_terms` (list of pattern indicators), `confidence`
+- **Properties:** `confidence` and `updated_at` (ISO timestamp)
 
 **Pattern Node Structure:**
 
 ```json
 {
   "label": "Pattern",
-  "pattern_type": "recurring-testing-behavior",
-  "key_terms": ["pytest", "before deploying", "integration tests"],
-  "confidence": 0.82
+  "type": "Habit",
+  "key_terms": ["pytest", "deploying", "integration"],
+  "confidence": 0.6,
+  "observations": 6
 }
 ```
+
+`type` is the memory type the pattern covers.
 
 ---
 

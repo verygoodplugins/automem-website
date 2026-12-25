@@ -174,10 +174,9 @@ The sidecar answers only on hostnames it knows: `localhost`, its Railway domains
 
 ### Memory service connection errors (502/504)
 
-**Symptom in sidecar logs:**
-```
-[AutoMem] Fetch failed for http://memory-service.railway.internal:8001/memory:
-Error: connect ECONNREFUSED fd12:ca03:42be:0:1000:50:1079:5b6c:8001
+**Symptom in sidecar logs** (some fields left out):
+```json
+{"level":"error","msg":"upstream_fetch_failed","url":"http://memory-service.railway.internal:8001/memory","method":"POST","error":"fetch failed"}
 ```
 
 | Cause | Solution |
@@ -188,9 +187,9 @@ Error: connect ECONNREFUSED fd12:ca03:42be:0:1000:50:1079:5b6c:8001
 
 ### Variable resolution failures
 
-**Symptom:** Logs show literal `${{...}}` syntax:
-```
-[AutoMem] GET http://${{FalkorDB.RAILWAY_PRIVATE_DOMAIN}}:6379/health
+**Symptom:** The `url` in an `upstream_request` log line has a literal `${{...}}` in it (some fields left out):
+```json
+{"level":"info","msg":"upstream_request","method":"POST","url":"http://${{memory-service.railway_private_domain}}:8001/memory"}
 ```
 
 Railway variable references (`${{...}}`) only work in template deployments. Use hardcoded values for manual service configuration.

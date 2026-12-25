@@ -435,12 +435,14 @@ Relationships created via `/associate` are utilized during recall operations whe
 Relationship strength contributes to the hybrid scoring formula:
 
 ```
-relation_score = Σ (edge.strength × related_memory.importance)
+relation_score = edge_strength + max(seed_score, 0.0) × 0.25
 final_score = vector_score × 0.35
             + keyword_score × 0.35
             + relation_score × 0.25    ← Relationship contribution
-            + ... (6 other components)
+            + ... (7 other weighted components)
 ```
+
+When several seed results reach the same memory, the highest `relation_score` is kept.
 
 ---
 

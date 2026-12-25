@@ -425,7 +425,7 @@ curl -X POST http://localhost:8001/memory \
   -d '{"content": "Prefer PostgreSQL for relational data", "type": "Preference"}'
 
 # Recall memories
-curl "http://localhost:8001/recall?q=database+preferences" \
+curl "http://localhost:8001/recall?query=database+preferences" \
   -H "Authorization: Bearer test-token"
 ```
 

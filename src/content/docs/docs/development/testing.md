@@ -336,6 +336,7 @@ Based on the current batching and logging implementation:
 for i in {1..25}; do
   curl -X POST http://localhost:8001/memory \
     -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: application/json" \
     -d "{\"content\": \"Memory $i\", \"tags\": [\"test\"]}"
 done
 ```

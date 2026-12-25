@@ -236,7 +236,8 @@ AutoMem is designed to continue operating if Qdrant is unavailable or misconfigu
 
 **Write Operations (Qdrant Unavailable):**
 - Memory writes to FalkorDB succeed normally
-- Embedding generation jobs are queued but not stored
+- If the server has no Qdrant connection, no embedding job is queued. The response reports `embedding_status: "skipped"` and `qdrant: "unconfigured"`
+- If Qdrant goes down after the server connected, the job is queued and retried, then left for the sync worker to repair
 - Memories remain fully accessible via keyword search
 - No error is returned to clients
 
