@@ -20,7 +20,7 @@ npm run cms:migrate-blog  # Import old src/content/blog markdown into EmDash
 
 **Local preview & link-checking notes:**
 - `npm run dev` runs on port 4321. **Never use port 5000 — it is reserved on this system.** If another process already holds 4321, Astro silently bumps to 4322+. For the Claude Code preview tool, use the `.claude/launch.json` `automem-web` config (it runs `astro dev` on `0.0.0.0:4321` — binding `0.0.0.0` avoids the macOS `localhost`→IPv6 `::1` resolution that breaks readiness checks on a 127.0.0.1-only bind).
-- `npm run check-links` boots `wrangler pages dev` against the built `_worker.js`. In restricted/sandboxed environments where wrangler can't serve, it returns 404 for *every* asset (favicon, JS bundles, all routes) — these are false negatives, not broken links. Verify links with an `npm run dev` crawl instead.
+- `npm run check-links` serves `dist/client` with `wrangler pages dev`, so run `npm run build` first. It uses the local CMS database in `.wrangler/state`: links to blog posts return 404 unless that database has the posts, so check those on the live site. If the server can't start or the home page fails, it stops with that error and checks nothing. Where wrangler can't run at all, crawl `npm run dev` instead.
 - Blog posts are CMS-first. Runtime routes (`/blog`, `/blog/[slug]`, `/rss.xml`, archives, search) must not use `getCollection('blog')` or read `src/content/blog`; markdown files are migration input only. Use `npm run cms:migrate-blog` after `npm run cms:seed:apply` when importing old markdown posts.
 
 ## Stack
