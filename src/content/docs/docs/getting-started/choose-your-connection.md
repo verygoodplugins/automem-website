@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Every AI app reaches AutoMem in one of three ways. This page helps you pick one. The platform pages then have the steps for each app.
+Every AI app reaches AutoMem in one of three ways. This page helps you pick one, and the platform pages have steps for each app.
 
 :::note[Versions]
 OAuth sign-in needs [AutoMem v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0) or later on the MCP bridge. The `automem-remote` plugin for Claude Code, the remote fields in the Cursor plugin and the installer's remote modes need `mcp-automem` 0.20.0 or later. Until you have that version, add the bridge's `/mcp` URL in the app itself.
@@ -47,6 +47,8 @@ From `mcp-automem` 0.20.0, the installer follows these rules in order. Follow th
 3. **A bridge with OAuth on, and an app that can sign in, means Remote, OAuth.**
 4. **Anything else is Local.** To move to OAuth later, follow [Turn on OAuth](#turn-on-oauth).
 
+Web apps such as ChatGPT, grok.com and Claude.ai can't use Local, so turn on OAuth on your bridge first. Claude.ai can also send a header.
+
 The installer never picks header mode on its own. A run with `--yes` or without a terminal stays on Local unless you pass a flag. An app that can neither sign in nor run `npx`, such as ElevenLabs, needs Remote, header.
 
 ---
@@ -64,7 +66,7 @@ The guided installer can start the stack and connect your apps in one go. It gen
 npx @verygoodplugins/mcp-automem@latest install --target local
 ```
 
-Claude on the web, ChatGPT and other cloud apps can't reach an address on your machine. To use those, [deploy AutoMem to a host](/docs/deployment/railway/) first.
+Claude on the web, ChatGPT and other cloud apps can't reach an address on your machine. To use those, [deploy AutoMem online](/docs/deployment/railway/) first.
 
 ---
 
@@ -101,7 +103,9 @@ To change the choice, remove the connection in the app and sign in again. A head
 
 ## What each host supports
 
-"Start with" is the mode to try first when AutoMem runs on a host. With [local Docker only](#local-docker-only), use Local.
+"Start with" is the mode to try first when your AutoMem is deployed online. With [local Docker only](#local-docker-only), use Local.
+
+Some platform pages cover only Local until `mcp-automem` 0.20.0, which adds the `automem-remote` plugin and the installer's remote modes. Before then, add the bridge's `/mcp` URL in the app's own MCP settings.
 
 | Host | Local | Remote, OAuth | Remote, header | Start with |
 |---|---|---|---|---|
