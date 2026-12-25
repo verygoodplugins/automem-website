@@ -275,6 +275,8 @@ Configure cloud platforms with the `/mcp` URL of your deployed bridge:
 https://your-mcp-bridge.up.railway.app/mcp
 ```
 
+That address speaks Streamable HTTP. A client that only supports the legacy SSE transport uses `https://your-mcp-bridge.up.railway.app/mcp/sse` instead.
+
 ## Configuration Structure by Platform
 
 The following diagram shows how configuration files map to different platforms:

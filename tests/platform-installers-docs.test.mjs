@@ -50,4 +50,6 @@ test('cloud platforms get the MCP endpoint of the bridge, not its bare domain', 
 
   // The bridge serves MCP at /mcp and has no handler for /.
   assert.match(page, /the `\/mcp` URL of your deployed bridge:\n\n```\nhttps:\/\/your-mcp-bridge\.up\.railway\.app\/mcp\n```/u);
+  // /mcp is Streamable HTTP only. A client that speaks the legacy SSE transport needs /mcp/sse.
+  assert.match(page, /legacy SSE transport uses `https:\/\/your-mcp-bridge\.up\.railway\.app\/mcp\/sse` instead/u);
 });
