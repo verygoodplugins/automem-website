@@ -243,12 +243,12 @@ The MCP client supports the following AI platforms via stdio:
 - Claude Code
 - OpenAI Codex
 - [GitHub Copilot](/docs/platforms/github-copilot/)
-- Grok Build
+- [Grok Build](/docs/platforms/grok/)
 - [Google Antigravity](/docs/platforms/antigravity/)
 - OpenClaw
 - [Hermes](/docs/platforms/hermes/) (Nous Research terminal agent — MCP tools, native memory provider, or both)
 
-Cloud AI platforms (ChatGPT, Claude Web/Mobile, ElevenLabs) connect via a Remote MCP sidecar deployed alongside the AutoMem server on Railway.
+Cloud AI platforms (ChatGPT, Claude Web/Mobile, [Grok](/docs/platforms/grok/#remote-mcp-sidecar), ElevenLabs) connect via a Remote MCP sidecar deployed alongside the AutoMem server on Railway.
 
 ## Next Steps
 
