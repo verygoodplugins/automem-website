@@ -206,6 +206,7 @@ export default defineConfig({
             { label: 'OpenAI Codex', slug: 'docs/platforms/codex' },
 
             { label: 'GitHub Copilot', slug: 'docs/platforms/github-copilot' },
+            { label: 'Grok', slug: 'docs/platforms/grok' },
             { label: 'ElevenLabs Agents', slug: 'docs/platforms/elevenlabs' },
             { label: 'OpenClaw', slug: 'docs/platforms/openclaw' },
             { label: 'Hermes', slug: 'docs/platforms/hermes' },

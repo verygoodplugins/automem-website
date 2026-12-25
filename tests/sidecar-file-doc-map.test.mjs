@@ -13,6 +13,8 @@ const docsRoot = path.join(repoRoot, 'src/content/docs/docs');
 const CONNECT_PAGES = [
   'platforms/claude-web',
   'platforms/chatgpt',
+  // grok.com and Grok Bot sign in to the sidecar with OAuth.
+  'platforms/grok',
   'platforms/elevenlabs',
   'platforms/github-copilot',
   'reference/authentication',
@@ -55,6 +57,7 @@ test('the sidecar OAuth module flags the pages whose advice depends on OAuth', a
   // ElevenLabs links ChatGPT's status, and Railway is where the sidecar's OAuth settings get deployed.
   const oauthPages = [
     'platforms/chatgpt',
+    'platforms/grok',
     'platforms/claude-web',
     'platforms/elevenlabs',
     'reference/authentication',

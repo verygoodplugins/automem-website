@@ -479,7 +479,7 @@ Platforms connect via MCP protocol using stdio transport:
 - **[OpenAI Codex](/docs/platforms/codex/)**: `~/.codex/config.toml` MCP config
 - **[Google Antigravity](/docs/platforms/antigravity/)**: MCP Store custom server config
 - **[GitHub Copilot](/docs/platforms/github-copilot/)**: Repository MCP configuration
-- **Grok Build**: `~/.grok/config.toml` MCP config
+- **[Grok Build](/docs/platforms/grok/)**: `~/.grok/config.toml` MCP config
 
 ### Remote MCP (Cloud Platforms)
 
@@ -487,6 +487,7 @@ Cloud platforms connect through the MCP bridge over HTTP:
 
 - **[ChatGPT](/docs/platforms/chatgpt/)** (Developer Mode)
 - **[Claude.ai & Mobile](/docs/platforms/claude-web/)** (web + iOS/Android)
+- **[Grok](/docs/platforms/grok/#remote-mcp-sidecar)** (grok.com and Grok Bot)
 - **[ElevenLabs Agents](/docs/platforms/elevenlabs/)**
 
 ### Direct API Integration
