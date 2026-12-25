@@ -51,16 +51,16 @@ test('architecture says only SSE keeps sessions and Streamable HTTP is stateless
 });
 
 test('endpoint table describes the Streamable HTTP route as stateless, not full-duplex', async () => {
-  const deploy = section(await readClaudeWebPage(), 'Deploy the MCP Sidecar');
+  const deploy = section(await readClaudeWebPage(), 'Deploy the MCP Bridge');
   const mcpRow = deploy.split('\n').find((line) => line.startsWith('| `/mcp` |'));
 
-  assert.ok(mcpRow, 'expected a /mcp row in the sidecar endpoints table');
+  assert.ok(mcpRow, 'expected a /mcp row in the bridge endpoints table');
   assert.match(mcpRow, /\| POST \| Streamable HTTP \| Stateless MCP over HTTP \(recommended\) \|/u);
   assert.doesNotMatch(mcpRow, /full-duplex/iu);
 });
 
 test('port caution says the memory service defaults to 8001 and does not blame Flask port 5000', async () => {
-  const deploy = section(await readClaudeWebPage(), 'Deploy the MCP Sidecar');
+  const deploy = section(await readClaudeWebPage(), 'Deploy the MCP Bridge');
   const caution = deploy.match(/:::caution\n([\s\S]*?)\n:::/u);
 
   assert.ok(caution, 'expected the port caution block');
@@ -78,7 +78,7 @@ test('port caution says the memory service defaults to 8001 and does not blame F
   assert.doesNotMatch(caution[1], /5000/u);
 });
 
-test('token extraction lists the three headers getAuthToken reads and scopes URL tokens to older sidecars', async () => {
+test('token extraction lists the three headers getAuthToken reads and scopes URL tokens to older bridges', async () => {
   const auth = section(await readClaudeWebPage(), 'Authentication Options');
   const start = auth.indexOf('**Token extraction priority**');
   assert.notEqual(start, -1, 'expected the token extraction list');
@@ -95,12 +95,12 @@ test('token extraction lists the three headers getAuthToken reads and scopes URL
   assert.doesNotMatch(extraction, /^\d+\. `\?/mu);
 
   assert.match(extraction, /`getAuthToken\(\)` reads only those three headers\. It ignores a token in the URL/u);
-  assert.match(extraction, /the sidecar never uses `AUTOMEM_API_TOKEN` from its own environment/u);
+  assert.match(extraction, /the bridge never uses `AUTOMEM_API_TOKEN` from its own environment/u);
   assert.match(extraction, /none of the headers, `\/mcp` and `\/mcp\/sse` answer `401`/u);
   assert.match(extraction, /forwarded to AutoMem as a `Bearer` token/u);
   assert.match(extraction, /on every endpoint except `\/health`, so `check_database_health` does not test the token/u);
-  // Readers on an older sidecar still need to know what it accepts.
-  assert.match(extraction, /Sidecars older than v0\.17\.0 also read `\?api_key=`, `\?apiKey=` and `\?api_token=`, then fall back to their own `AUTOMEM_API_TOKEN`/u);
+  // Readers on an older bridge still need to know what it accepts.
+  assert.match(extraction, /Bridges older than v0\.17\.0 also read `\?api_key=`, `\?apiKey=` and `\?api_token=`, then fall back to their own `AUTOMEM_API_TOKEN`/u);
 });
 
 test('401 troubleshooting tests the token against an endpoint that checks it, not /health', async () => {
@@ -132,7 +132,7 @@ test('troubleshooting says Streamable HTTP does not replay events', async () => 
   const troubleshooting = section(page, 'Troubleshooting');
   const reconnecting = subsection(page, 'Reconnecting (Streamable HTTP)');
 
-  assert.match(reconnecting, /The sidecar does not replay missed events/u);
+  assert.match(reconnecting, /The bridge does not replay missed events/u);
   assert.match(reconnecting, /created without an event store/u);
   assert.match(reconnecting, /a `Last-Event-ID` header has no effect/u);
   assert.match(reconnecting, /`InMemoryEventStore` class in `server\.js` is defined but never attached to a transport/u);
@@ -151,7 +151,7 @@ test('page no longer claims Last-Event-ID resumability, full-duplex streaming, o
   assert.doesNotMatch(page, /Flask defaults to port 5000/u);
   assert.doesNotMatch(page, /\bmust\*\* have `PORT=8001`/u);
   assert.doesNotMatch(page, /supports `Last-Event-ID` for (?:stream )?resumability/iu);
-  assert.doesNotMatch(page, /sidecar replays missed events/u);
+  assert.doesNotMatch(page, /(?:sidecar|bridge) replays missed events/u);
   assert.doesNotMatch(page, /Sessions are maintained server-side with a 1-hour TTL/u);
 });
 

@@ -1,14 +1,14 @@
 ---
 title: ChatGPT
-description: Connect ChatGPT to AutoMem through the remote MCP sidecar with OAuth sign-in.
+description: Connect ChatGPT to AutoMem through the remote MCP bridge with OAuth sign-in.
 sidebar:
   order: 5
 ---
 
-ChatGPT connects to AutoMem through a **remote MCP sidecar** — a separately deployed HTTP service that translates MCP protocol requests to AutoMem API calls. This is required because ChatGPT is cloud-based and cannot spawn local processes.
+ChatGPT connects to AutoMem through a **remote MCP bridge** — a separately deployed HTTP service that translates MCP protocol requests to AutoMem API calls. This is required because ChatGPT is cloud-based and cannot spawn local processes.
 
 :::note[Needs AutoMem v0.17.0 or later]
-ChatGPT signs in with OAuth, which the sidecar supports from [v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0). Update the sidecar before you start. Older versions have no safe way to connect ChatGPT, because it has no field for a request header and a token must never go in the URL.
+ChatGPT signs in with OAuth, which the bridge supports from [v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0). Update the bridge before you start. Older versions have no safe way to connect ChatGPT, because it has no field for a request header and a token must never go in the URL.
 :::
 
 ---
@@ -19,34 +19,36 @@ ChatGPT signs in with OAuth, which the sidecar supports from [v0.17.0](https://g
 graph TB
     subgraph "Remote MCP (HTTP/SSE Transport)"
         CGP["ChatGPT Developer Mode"]
-        SIDECAR["MCP Sidecar (separate deployment) — POST /mcp / GET /mcp/sse"]
+        BRIDGE["MCP bridge (separate deployment) — POST /mcp / GET /mcp/sse"]
         AUTOMEM["AutoMem API :8001"]
 
-        CGP -->|"HTTP POST"| SIDECAR
-        SIDECAR -->|"HTTP"| AUTOMEM
+        CGP -->|"HTTP POST"| BRIDGE
+        BRIDGE -->|"HTTP"| AUTOMEM
     end
 ```
 
 - **Local MCP** (Claude Desktop, Cursor, Claude Code): AI platform → stdio → MCP server → AutoMem API
-- **Remote MCP** (ChatGPT, Claude.ai, ElevenLabs): AI platform → HTTPS → MCP sidecar → AutoMem API
+- **Remote MCP** (ChatGPT, Claude.ai, ElevenLabs): AI platform → HTTPS → MCP bridge → AutoMem API
 
-The MCP sidecar is part of the AutoMem server repository (`mcp-sse-server/`), deployed separately from your local tools.
+The MCP bridge is part of the AutoMem server repository (`mcp-sse-server/`), deployed separately from your local tools.
 
 ---
 
 ## Prerequisites
 
 1. A deployed AutoMem service (see [deployment guide](/docs/getting-started/introduction/))
-2. The MCP sidecar deployed and accessible over HTTPS
+2. The MCP bridge deployed and accessible over HTTPS
 3. A ChatGPT account that can add a custom MCP server. OpenAI decides which plans can: see [Developer mode and MCP connectors](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-connectors)
 
 ---
 
-## Deploy the MCP Sidecar
+<span id="deploy-the-mcp-sidecar"></span>
 
-The sidecar is included in the AutoMem Railway one-click template. For manual deployment:
+## Deploy the MCP Bridge
 
-**Sidecar environment variables:**
+The bridge is included in the AutoMem Railway one-click template. For manual deployment:
+
+**Bridge environment variables:**
 
 | Variable | Purpose |
 |----------|---------|
@@ -54,19 +56,19 @@ The sidecar is included in the AutoMem Railway one-click template. For manual de
 | `PORT` | Server listen port (default: `8080`) |
 | `MCP_OAUTH_SECRET` | Turns on OAuth sign-in, which ChatGPT needs. See [Turn on OAuth](#turn-on-oauth) |
 
-Leave `AUTOMEM_API_TOKEN` off the sidecar. From v0.17.0 the sidecar doesn't read it. An older sidecar uses it to serve requests that carry no token at all. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+Leave `AUTOMEM_API_TOKEN` off the MCP bridge. From v0.17.0 the bridge doesn't read it. An older bridge uses it to serve requests that carry no token at all. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
 
 **Railway deployment:**
-1. Deploy via Railway one-click template (includes sidecar)
-2. Open the sidecar service (`mcp-automem` in the current template), go to Variables, delete `AUTOMEM_API_TOKEN` and let the service redeploy. The template sets it there, and nothing from v0.17.0 on needs it. If you deployed before v0.17.0, follow [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) instead. On an older sidecar the redeploy fails if its health check path is `/ready`, so change that to `/health` first
-3. On the same service, go to Settings → Networking → Generate Domain (skip this if it already has one), then redeploy the service. The sidecar reads its domain at startup and answers `403 Invalid Host` on a domain it doesn't know
+1. Deploy via Railway one-click template (includes bridge)
+2. Open the bridge service (`mcp-automem` in the current template), go to Variables, delete `AUTOMEM_API_TOKEN` and let the service redeploy. The template sets it there, and nothing from v0.17.0 on needs it. If you deployed before v0.17.0, follow [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) instead. On an older bridge the redeploy fails if its health check path is `/ready`, so change that to `/health` first
+3. On the same service, go to Settings → Networking → Generate Domain (skip this if it already has one), then redeploy the service. The bridge reads its domain at startup and answers `403 Invalid Host` on a domain it doesn't know
 4. Note the public URL: `https://your-mcp-bridge.up.railway.app`
 
 :::caution
 On Railway, use the internal DNS (`http://memory-service.railway.internal:8001`) for `AUTOMEM_API_URL` to avoid egress charges. The memory service listens on `PORT` and falls back to `8001` only when `PORT` is unset ([`run_default_server()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L84)), so the port in `AUTOMEM_API_URL` must match the port the service is actually listening on. Set `PORT=8001` explicitly on the memory service rather than relying on the fallback.
 :::
 
-**Sidecar endpoints:**
+**Bridge endpoints:**
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
@@ -79,11 +81,11 @@ On Railway, use the internal DNS (`http://memory-service.railway.internal:8001`)
 
 ## Connect ChatGPT
 
-ChatGPT connects with OAuth sign-in. You paste your AutoMem API token once, on a page your own sidecar serves. ChatGPT gets tokens issued by the sidecar and never sees the API token.
+ChatGPT connects with OAuth sign-in. You paste your AutoMem API token once, on a page your own bridge serves. ChatGPT gets tokens issued by the bridge and never sees the API token.
 
 ### Turn on OAuth
 
-OAuth is off until you set a secret on the sidecar.
+OAuth is off until you set a secret on the bridge.
 
 1. Generate a secret of at least 32 characters:
 
@@ -91,9 +93,9 @@ OAuth is off until you set a secret on the sidecar.
    openssl rand -base64 48
    ```
 
-2. Set it as `MCP_OAUTH_SECRET` on the sidecar service. Protect it like the API token. Changing it later ends every OAuth connection.
-3. Make sure the sidecar has a public domain, then redeploy it. On Railway it reads its generated domain at startup, so a domain added later needs another redeploy. With a custom domain, or on any other host, also set `MCP_PUBLIC_URL`, for example `https://memory.example.com`.
-4. Check the sidecar's log for `oauth_enabled`. `oauth_disabled` means it has no public address yet.
+2. Set it as `MCP_OAUTH_SECRET` on the bridge service. Protect it like the API token. Changing it later ends every OAuth connection.
+3. Make sure the bridge has a public domain, then redeploy it. On Railway it reads its generated domain at startup, so a domain added later needs another redeploy. With a custom domain, or on any other host, also set `MCP_PUBLIC_URL`, for example `https://memory.example.com`.
+4. Check the bridge's log for `oauth_enabled`. `oauth_disabled` means it has no public address yet.
 
 ### Add AutoMem to ChatGPT
 
@@ -107,9 +109,9 @@ These are the labels ChatGPT showed on 2026-12-24.
 ### If you already connected ChatGPT with a token in the URL
 
 1. Remove the connector from ChatGPT. It can't be moved to a header.
-2. Rotate `AUTOMEM_API_TOKEN` on the memory service. The old URL contains your real API token, and removing the connector doesn't change that. Copies of the URL can sit in request logs, and a sidecar older than v0.17.0 still accepts it. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot. Every other client that uses the token needs the new value afterwards.
-3. Check that your sidecar isn't answering requests that carry no token: [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
-4. Once your sidecar runs v0.17.0 or later, connect again with the steps above and the new token.
+2. Rotate `AUTOMEM_API_TOKEN` on the memory service. The old URL contains your real API token, and removing the connector doesn't change that. Copies of the URL can sit in request logs, and a bridge older than v0.17.0 still accepts it. Don't put this off if the URL was ever shared, pasted into a chat or caught in a screenshot. Every other client that uses the token needs the new value afterwards.
+3. Check that your bridge isn't answering requests that carry no token: [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
+4. Once your bridge runs v0.17.0 or later, connect again with the steps above and the new token.
 
 ---
 
@@ -126,7 +128,7 @@ All six AutoMem tools are available via remote MCP:
 | `delete_memory` | Permanently remove a memory |
 | `check_database_health` | Check FalkorDB and Qdrant connection status |
 
-If you chose **Read only** when you signed in, ChatGPT gets `recall_memory` and `check_database_health` only. To change that, remove the connector and sign in again. To end a connection from the sidecar's side, see [OAuth sign-in](/docs/architecture/mcp-bridge/#oauth-sign-in).
+If you chose **Read only** when you signed in, ChatGPT gets `recall_memory` and `check_database_health` only. To change that, remove the connector and sign in again. To end a connection from the bridge's side, see [OAuth sign-in](/docs/architecture/mcp-bridge/#oauth-sign-in).
 
 ---
 
@@ -152,7 +154,7 @@ What are my preferences?
 
 ### ChatGPT cannot connect to the MCP endpoint
 
-1. Verify the sidecar is running: `curl https://your-mcp-bridge.up.railway.app/health`
+1. Verify the bridge is running: `curl https://your-mcp-bridge.up.railway.app/health`
 2. Check DNS resolves for your domain
 3. Ensure HTTPS (port 443) is open — ChatGPT requires TLS
 4. Verify TLS certificate is valid (Railway domains use wildcard certs automatically)
@@ -160,21 +162,21 @@ What are my preferences?
 ### 401 Unauthorized
 
 1. The first `401` is normal. It tells ChatGPT to start OAuth sign-in
-2. If the sign-in page never opens, look for `oauth_enabled` in the sidecar's log. Without it, OAuth is off: see [Turn on OAuth](#turn-on-oauth), and check that your sidecar runs v0.17.0 or later
+2. If the sign-in page never opens, look for `oauth_enabled` in the bridge's log. Without it, OAuth is off: see [Turn on OAuth](#turn-on-oauth), and check that your bridge runs v0.17.0 or later
 3. If the sign-in page rejects your token, it isn't the current `AUTOMEM_API_TOKEN` of the memory service
 4. If ChatGPT asks you to sign in again later, the API token was rotated, `MCP_OAUTH_SECRET` changed, or the connection went unused for 90 days
 5. Test the token directly against an endpoint that checks it (`/health` does not): `curl -i -H "Authorization: Bearer $TOKEN" "https://your-automem.up.railway.app/recall?limit=1"`. A `401` means AutoMem rejected the token.
 
 ### 403 Invalid Host
 
-The sidecar answers only on hostnames it knows: `localhost`, its Railway domains, the host in `MCP_PUBLIC_URL`, and anything listed in `MCP_ALLOWED_HOSTS` (comma-separated).
+The bridge answers only on hostnames it knows: `localhost`, its Railway domains, the host in `MCP_PUBLIC_URL`, and anything listed in `MCP_ALLOWED_HOSTS` (comma-separated).
 
-- Right after you generate a Railway domain, redeploy the sidecar once. It reads the domain at startup
+- Right after you generate a Railway domain, redeploy the bridge once. It reads the domain at startup
 - With a custom domain, set `MCP_PUBLIC_URL` to its `https://` address and redeploy
 
 ### Memory service connection errors (502/504)
 
-**Symptom in sidecar logs** (some fields left out):
+**Symptom in bridge logs** (some fields left out):
 ```json
 {"level":"error","msg":"upstream_fetch_failed","url":"http://memory-service.railway.internal:8001/memory","method":"POST","error":"fetch failed"}
 ```
@@ -196,7 +198,7 @@ Railway variable references (`${{...}}`) only work in template deployments. Use 
 
 ### SSE connection drops
 
-If using SSE transport (legacy), the sidecar sends heartbeats every 20 seconds. Some proxies buffer SSE streams — ensure your proxy is configured for streaming responses.
+If using SSE transport (legacy), the bridge sends heartbeats every 20 seconds. Some proxies buffer SSE streams — ensure your proxy is configured for streaming responses.
 
 Consider switching to Streamable HTTP (`/mcp`) instead of SSE (`/mcp/sse`) for better reliability.
 
@@ -205,15 +207,15 @@ Consider switching to Streamable HTTP (`/mcp`) instead of SSE (`/mcp/sse`) for b
 ## Security Notes
 
 - Never put the token in a URL. URL-based tokens (`?api_token=`) appear in server logs and browser history
-- ChatGPT has no field for a custom header, so it uses OAuth. If it connects with no authentication, your sidecar is open: [close it](/docs/reference/authentication/#close-an-open-sidecar)
-- Leave `AUTOMEM_API_TOKEN` off the sidecar. With it set, a sidecar older than v0.17.0 serves requests that carry no token
-- Use Railway's private networking to keep the sidecar-to-AutoMem communication internal
+- ChatGPT has no field for a custom header, so it uses OAuth. If it connects with no authentication, your bridge is open: [close it](/docs/reference/authentication/#close-an-open-mcp-bridge)
+- Leave `AUTOMEM_API_TOKEN` off the MCP bridge. With it set, a bridge older than v0.17.0 serves requests that carry no token
+- Use Railway's private networking to keep the bridge-to-AutoMem communication internal
 - Rotate your `AUTOMEM_API_TOKEN` periodically, and right away if it was ever in a connector URL
 
 ---
 
 ## Related Platforms
 
-Other cloud-based platforms using the same remote MCP sidecar:
+Other cloud-based platforms using the same remote MCP bridge:
 - [Claude.ai (Web)](/docs/platforms/claude-web/) — supports header-based auth
 - [ElevenLabs](/docs/platforms/elevenlabs/) — uses SSE transport with header auth

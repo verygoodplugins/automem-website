@@ -11,7 +11,7 @@ Grok is more than one product, and each connects to AutoMem its own way.
 |---|---|---|---|
 | [Grok Build](#grok-build), xAI's CLI | Local stdio server registered in `~/.grok/config.toml` | API key in the config file | All six |
 | [Grok Bot](#grok-bot), desktop and mobile | The AutoMem plugin, which runs the same server on the cloud Bot computer | API key in the plugin's form | Five. No `delete_memory` |
-| [grok.com, or Grok Bot again](#remote-mcp-sidecar) | The remote MCP sidecar at `/mcp` | OAuth sign-in | All six, or two with **Read only** |
+| [grok.com, or Grok Bot again](#remote-mcp-bridge) | The remote MCP bridge at `/mcp` | OAuth sign-in | All six, or two with **Read only** |
 
 ---
 
@@ -97,7 +97,7 @@ Grok Bot is a separate product from Grok Build. Its desktop and mobile apps shar
 ### Install the plugin
 
 1. Open **Settings → Plugins** on desktop or mobile, search for **AutoMem** and choose **Add**. The plugin installs for the whole account.
-2. In its form, enter **AutoMem API URL** and **AutoMem API key**. The URL is the base URL of the AutoMem API, such as `https://your-automem.up.railway.app`. It is not the sidecar's `/mcp` URL. The key is the `AUTOMEM_API_TOKEN` of your memory service. From v0.17.0 the API refuses every memory request without it.
+2. In its form, enter **AutoMem API URL** and **AutoMem API key**. The URL is the base URL of the AutoMem API, such as `https://your-automem.up.railway.app`. It is not the bridge's `/mcp` URL. The key is the `AUTOMEM_API_TOKEN` of your memory service. From v0.17.0 the API refuses every memory request without it.
 3. In a new conversation, ask the Bot to check AutoMem database health and to recall a memory. The health check passes without a key, so the recall is what proves the key works. An installed badge proves neither.
 
 The plugin also adds a memory skill, an always-on memory rule and a session-start hook. The Bot computer needs Node.js to run the server.
@@ -130,25 +130,27 @@ That's an older copy of the plugin's metadata, which Grok Bot can keep after the
 
 ---
 
-## Remote MCP sidecar
+<span id="remote-mcp-sidecar"></span>
 
-grok.com and Grok Bot can both connect to the [remote MCP sidecar](/docs/architecture/mcp-bridge/) instead. Neither has a field for a request header, so they sign in with OAuth. That takes a sidecar on [AutoMem v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0) or later, with OAuth turned on.
+## Remote MCP bridge
 
-1. Turn on OAuth. It stays off until the sidecar has `MCP_OAUTH_SECRET` and a public address. The steps are in [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) on the ChatGPT page, and they're the same for Grok.
+grok.com and Grok Bot can both connect to the [remote MCP bridge](/docs/architecture/mcp-bridge/) instead. Neither has a field for a request header, so they sign in with OAuth. That takes a bridge on [AutoMem v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0) or later, with OAuth turned on.
+
+1. Turn on OAuth. It stays off until the bridge has `MCP_OAUTH_SECRET` and a public address. The steps are in [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) on the ChatGPT page, and they're the same for Grok.
 2. Add the server.
    - **grok.com:** open **Connectors**, select **New Connector**, then **Custom**, and enter `https://your-mcp-bridge.up.railway.app/mcp`.
    - **Grok Bot:** ask the bot to add a custom MCP server with that URL. It shows a connect card. Open it.
 3. On the AutoMem page that opens, choose **Read and write** or **Read only**, paste your AutoMem API token and select **Connect**.
 
-Your own sidecar serves that page. Grok gets tokens the sidecar issued and never sees the API token.
+Your own bridge serves that page. Grok gets tokens the bridge issued and never sees the API token.
 
-**Read only** leaves Grok with `recall_memory` and `check_database_health`. There's no setting in between. **Read and write** includes `delete_memory`, which the Grok Bot plugin leaves out. To change the choice, remove the connector and sign in again. To end a connection from the sidecar's side, see [OAuth sign-in](/docs/architecture/mcp-bridge/#oauth-sign-in).
+**Read only** leaves Grok with `recall_memory` and `check_database_health`. There's no setting in between. **Read and write** includes `delete_memory`, which the Grok Bot plugin leaves out. To change the choice, remove the connector and sign in again. To end a connection from the bridge's side, see [OAuth sign-in](/docs/architecture/mcp-bridge/#oauth-sign-in).
 
 :::caution
-If Grok connects without sending you to a sign-in page, stop. The sidecar is answering requests that carry no token. [Close it](/docs/reference/authentication/#close-an-open-sidecar) first.
+If Grok connects without sending you to a sign-in page, stop. The bridge is answering requests that carry no token. [Close it](/docs/reference/authentication/#close-an-open-mcp-bridge) first.
 :::
 
-Two URLs are easy to mix up. The plugin's **AutoMem API URL** field takes the base URL of the AutoMem API. A connector takes the sidecar's URL, which ends in `/mcp`.
+Two URLs are easy to mix up. The plugin's **AutoMem API URL** field takes the base URL of the AutoMem API. A connector takes the bridge's URL, which ends in `/mcp`.
 
 The xAI API's remote MCP tool is different again. It takes a static header, so pass the token in the tool's `authorization` field.
 
@@ -164,16 +166,16 @@ Then ask what it remembers about you, and check that it called `recall_memory`.
 
 ### Troubleshooting
 
-- **The sign-in page never opens.** Look for `oauth_enabled` in the sidecar's log. Without it, OAuth is off or the sidecar is older than v0.17.0.
+- **The sign-in page never opens.** Look for `oauth_enabled` in the bridge's log. Without it, OAuth is off or the bridge is older than v0.17.0.
 - **The sign-in page rejects your token.** It isn't the current `AUTOMEM_API_TOKEN` of the memory service.
-- **`403 Invalid Host`.** The sidecar doesn't know its own domain yet. See [403 Invalid Host](/docs/platforms/chatgpt/#403-invalid-host) on the ChatGPT page.
+- **`403 Invalid Host`.** The bridge doesn't know its own domain yet. See [403 Invalid Host](/docs/platforms/chatgpt/#403-invalid-host) on the ChatGPT page.
 - **Grok asks you to sign in again.** The API token was rotated, `MCP_OAUTH_SECRET` changed, or the connection went unused for 90 days.
 
 ---
 
 ## Related
 
-- [ChatGPT](/docs/platforms/chatgpt/) signs in to the same sidecar with OAuth
+- [ChatGPT](/docs/platforms/chatgpt/) signs in to the same bridge with OAuth
 - [Claude.ai and mobile](/docs/platforms/claude-web/) can use OAuth or a request header
 - [Authentication](/docs/reference/authentication/) covers the API token and how to rotate it
 - The [guided installer](/docs/getting-started/quick-start/) sets up Grok Build next to your other agents

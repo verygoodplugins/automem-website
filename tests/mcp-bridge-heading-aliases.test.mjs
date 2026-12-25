@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-// These headings were renamed when "sse" left the bridge's name. Links from other sites
+// These headings were renamed when "sse" and "sidecar" left the bridge's name. Links from other sites
 // and bookmarks still use the old anchors, so each one stays in place above its heading.
 const ALIASES = {
   'architecture/mcp-bridge.md': {
@@ -13,7 +13,14 @@ const ALIASES = {
   },
   'deployment/railway.md': { 'mcp-sse-server-variables': '### mcp-automem Variables' },
   'development/structure.md': { 'mcp-sse-server--nodejs-sse-bridge': '#### `mcp-sse-server/` — MCP Bridge' },
-  'reference/authentication.md': { 'sse-bridge-mcp-sse-server': '### MCP Bridge' },
+  'platforms/chatgpt.md': { 'deploy-the-mcp-sidecar': '## Deploy the MCP Bridge' },
+  'platforms/claude-web.md': { 'deploy-the-mcp-sidecar': '## Deploy the MCP Bridge' },
+  'platforms/elevenlabs.md': { 'deploy-the-mcp-sidecar': '## Deploy the MCP Bridge' },
+  'platforms/grok.md': { 'remote-mcp-sidecar': '## Remote MCP bridge' },
+  'reference/authentication.md': {
+    'sse-bridge-mcp-sse-server': '### MCP Bridge',
+    'close-an-open-sidecar': '### Close an open MCP bridge',
+  },
 };
 
 for (const [page, aliases] of Object.entries(ALIASES)) {

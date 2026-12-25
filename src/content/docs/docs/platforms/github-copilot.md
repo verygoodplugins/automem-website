@@ -66,7 +66,7 @@ GitHub Copilot Coding Agent runs in a GitHub-hosted environment. `localhost` or 
 
 ### Using Remote MCP (HTTP/SSE)
 
-Alternatively, configure Copilot to use the MCP sidecar directly via HTTP. The token goes in a header, never in the URL:
+Alternatively, configure Copilot to use the MCP bridge directly via HTTP. The token goes in a header, never in the URL:
 
 ```json
 {

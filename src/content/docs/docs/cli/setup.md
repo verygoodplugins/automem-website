@@ -13,7 +13,7 @@ This page covers installing the `@verygoodplugins/mcp-automem` package and runni
 
 ## Prerequisites
 
-The mcp-automem package is a **bridge component** that translates Model Context Protocol (MCP) calls into AutoMem HTTP API requests. It does not store memories itself — it requires a separate AutoMem backend service that handles memory storage, retrieval, and graph operations.
+The mcp-automem package runs as a **local MCP server** that translates Model Context Protocol (MCP) calls into AutoMem HTTP API requests. It does not store memories itself — it requires a separate AutoMem backend service that handles memory storage, retrieval, and graph operations.
 
 ### Node.js Runtime Requirements
 
@@ -452,7 +452,7 @@ It is safe to run, and safe to re-run:
 
 | Tool | When it's needed |
 |---|---|
-| **Node.js** 20.19+, 22.13+, or 24+ and **npm** | Always (the installer and the MCP bridge run on it) |
+| **Node.js** 20.19+, 22.13+, or 24+ and **npm** | Always (the installer and the local MCP server run on it) |
 | **Docker** + **Git** | Only if you choose the **Local Docker** path |
 
 The launcher checks for Node and npm first and stops with a clear message if either is missing — it never dumps a stack trace at you.

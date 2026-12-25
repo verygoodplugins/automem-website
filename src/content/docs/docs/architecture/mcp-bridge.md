@@ -16,7 +16,7 @@ Key GitHub sources:
 - [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts) — HTTP client implementation
 :::
 
-The MCP Bridge connects AI platforms to AutoMem's memory service. It exists in two forms that serve different integration scenarios:
+AI platforms reach AutoMem's memory service through one of two MCP servers, which serve different integration scenarios:
 
 1. **Remote MCP bridge** (`mcp-sse-server/` in the `automem` repo) — A Node.js/Express service that exposes AutoMem's HTTP API as an MCP server over Streamable HTTP or SSE transports, enabling **cloud-hosted AI platforms** (ChatGPT, Claude.ai, ElevenLabs) to access memory over the network.
 
@@ -44,7 +44,7 @@ graph TB
         Sessions["Legacy SSE Session Map"]
     end
 
-    subgraph "MCP Bridge (mcp-automem package)"
+    subgraph "Local MCP server (mcp-automem package)"
         StdioServer["stdio MCP Server<br/>spawned by platform"]
         AutoMemClientLocal["AutoMemClient<br/>(HTTP)"]
     end
@@ -218,7 +218,7 @@ The remote bridge supports two MCP transport protocols with different characteri
 
 ## Protocol Translation
 
-Both bridge implementations translate between MCP JSON-RPC tool calls and AutoMem's REST API.
+The MCP bridge and the local MCP server both translate between MCP JSON-RPC tool calls and AutoMem's REST API.
 
 ### Tool-to-Endpoint Mapping
 
@@ -315,7 +315,7 @@ sequenceDiagram
 
 ## Authentication
 
-Both bridge implementations support multiple authentication methods for flexibility across different client platforms.
+The MCP bridge and the local MCP server both support multiple authentication methods for flexibility across different client platforms.
 
 ### Authentication Flow
 
@@ -359,8 +359,8 @@ graph TB
 
 From v0.17.0 the bridge ignores a token in the URL. A request with no token in a header gets `401`, and if its URL has a token parameter such as `?api_token=`, the message says to send the token in a header instead. The bridge does not read `AUTOMEM_API_TOKEN` from its own environment. It doesn't check a plain API token either. It passes the token on, and AutoMem accepts or rejects it. (Source: [getAuthToken()](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1936-L1943), [resolveCaller()](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1963-L1979))
 
-:::danger[Leave AUTOMEM_API_TOKEN off the sidecar]
-A bridge older than v0.17.0 falls back to `AUTOMEM_API_TOKEN` from its own environment, so a request with no token at all is served with the sidecar's own token. The bridge has a public domain, so the URL alone is then enough to read and write memories. Those versions also accept a token in the URL, where it lands in logs. Update the bridge, keep the variable on memory-service only, and send the client's token in a header. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+:::danger[Leave AUTOMEM_API_TOKEN off the MCP bridge]
+A bridge older than v0.17.0 falls back to `AUTOMEM_API_TOKEN` from its own environment, so a request with no token at all is served with the bridge's own token. The bridge has a public domain, so the URL alone is then enough to read and write memories. Those versions also accept a token in the URL, where it lands in logs. Update the bridge, keep the variable on memory-service only, and send the client's token in a header. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
 :::
 
 **mcp-automem environment variable priority:**
@@ -394,7 +394,7 @@ A client can also end its own connection when you remove the connector. The brid
 
 ## Tool Definitions
 
-Both bridge implementations expose six MCP tools with JSON schemas for validation.
+The MCP bridge and the local MCP server both expose six MCP tools with JSON schemas for validation.
 
 ### Detailed Tool Specifications
 

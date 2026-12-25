@@ -3,18 +3,13 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { anchorsOf, readDoc } from './helpers/doc-pages.mjs';
 import { isPinnedSha } from './helpers/source-pins.mjs';
 
 // Grok reaches AutoMem three ways: the Grok Build CLI (local stdio), the Grok Bot plugin
-// (stdio on the cloud Bot computer) and the remote MCP sidecar with OAuth (grok.com and
+// (stdio on the cloud Bot computer) and the remote MCP bridge with OAuth (grok.com and
 // Grok Bot). The page has to keep them apart, because their URLs, credentials and tool
 // sets differ.
-const docsRoot = new URL('../src/content/docs/docs/', import.meta.url);
-
-async function readDoc(path) {
-  return readFile(new URL(path, docsRoot), 'utf8');
-}
-
 async function readRepoFile(path) {
   return readFile(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8');
 }
@@ -25,19 +20,6 @@ function section(page, heading, nextHeading) {
   const end = nextHeading ? page.indexOf(`\n${nextHeading}\n`, start + 1) : page.length;
   assert.notEqual(end, -1, `expected "${nextHeading}" after "${heading}"`);
   return page.slice(start, end);
-}
-
-// Anchors a page offers: its headings, slugged the way Starlight does, plus explicit ids.
-function anchors(page) {
-  const fromHeadings = [...page.matchAll(/^#{2,4} (.+)$/gmu)].map(([, text]) =>
-    text
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N} -]/gu, '')
-      .trim()
-      .replace(/ /gu, '-'),
-  );
-  const fromIds = [...page.matchAll(/id="([^"]+)"/gu)].map(([, id]) => id);
-  return new Set([...fromHeadings, ...fromIds]);
 }
 
 // Same rule as the source repos' docs-dispatch workflow: a pattern ending in "/**"
@@ -56,13 +38,13 @@ test('the Grok page keeps its three routes in separate sections', async () => {
   const page = await readDoc('platforms/grok.md');
 
   assert.match(page, /^title: Grok$/mu);
-  for (const heading of ['## Grok Build', '## Grok Bot', '## Remote MCP sidecar']) {
+  for (const heading of ['## Grok Build', '## Grok Bot', '## Remote MCP bridge']) {
     assert.match(page, new RegExp(`^${heading}$`, 'mu'), heading);
   }
   // The table at the top is how a reader picks a route.
   assert.match(page, /\[Grok Build\]\(#grok-build\)/u);
   assert.match(page, /\[Grok Bot\]\(#grok-bot\)/u);
-  assert.match(page, /\(#remote-mcp-sidecar\)/u);
+  assert.match(page, /\(#remote-mcp-bridge\)/u);
 });
 
 test('Grok Build is set up through the native config, not a Claude or Cursor import', async () => {
@@ -82,10 +64,10 @@ test('Grok Build is set up through the native config, not a Claude or Cursor imp
 });
 
 test('the Grok Bot plugin takes the API URL and ships without delete_memory', async () => {
-  const bot = section(await readDoc('platforms/grok.md'), '## Grok Bot', '## Remote MCP sidecar');
+  const bot = section(await readDoc('platforms/grok.md'), '## Grok Bot', '## Remote MCP bridge');
 
   assert.match(bot, /\*\*AutoMem API URL\*\*/u);
-  assert.match(bot, /It is not the sidecar's `\/mcp` URL\./u);
+  assert.match(bot, /It is not the bridge's `\/mcp` URL\./u);
   // A current API refuses memory requests without a token, so the key is not optional.
   assert.match(bot, /The key is the `AUTOMEM_API_TOKEN` of your memory service\./u);
   assert.doesNotMatch(bot, /if your service (?:needs|requires) one/u);
@@ -97,9 +79,9 @@ test('the Grok Bot plugin takes the API URL and ships without delete_memory', as
   assert.match(bot, /A custom server also exposes `delete_memory`/u);
 });
 
-test('the sidecar route signs in with OAuth and never puts a token in the URL', async () => {
+test('the bridge route signs in with OAuth and never puts a token in the URL', async () => {
   const page = await readDoc('platforms/grok.md');
-  const remote = section(page, '## Remote MCP sidecar', '## Related');
+  const remote = section(page, '## Remote MCP bridge', '## Related');
 
   assert.match(remote, /they sign in with OAuth/u);
   assert.match(remote, /`MCP_OAUTH_SECRET`/u);
@@ -108,7 +90,7 @@ test('the sidecar route signs in with OAuth and never puts a token in the URL', 
   assert.match(remote, /`https:\/\/your-mcp-bridge\.up\.railway\.app\/mcp`/u);
   assert.match(remote, /\*\*Read and write\*\* or \*\*Read only\*\*/u);
   assert.match(remote, /`recall_memory` and `check_database_health`/u);
-  assert.match(remote, /\(\/docs\/reference\/authentication\/#close-an-open-sidecar\)/u);
+  assert.match(remote, /\(\/docs\/reference\/authentication\/#close-an-open-mcp-bridge\)/u);
 
   assert.doesNotMatch(page, /\/mcp(?:\/sse)?\?[a-z_]*(?:token|key)=/iu);
   assert.doesNotMatch(page, /[?&](?:api_token|api_key|apiKey|access_token)=/u);
@@ -121,7 +103,7 @@ test('every in-site anchor the Grok page links to exists', async () => {
 
   for (const [, target, anchor] of links) {
     const path = target ? `${target.slice('/docs/'.length, -1)}.md` : 'platforms/grok.md';
-    assert.ok(anchors(await readDoc(path)).has(anchor), `${path} has no #${anchor}`);
+    assert.ok(anchorsOf(await readDoc(path)).has(anchor), `${path} has no #${anchor}`);
   }
 });
 
@@ -148,11 +130,11 @@ test('the sidebar and both platform lists link the Grok page', async () => {
 
   const introduction = await readDoc('getting-started/introduction.md');
   assert.match(introduction, /^- \[Grok Build\]\(\/docs\/platforms\/grok\/\)$/mu);
-  assert.match(introduction, /\[Grok\]\(\/docs\/platforms\/grok\/#remote-mcp-sidecar\)/u);
+  assert.match(introduction, /\[Grok\]\(\/docs\/platforms\/grok\/#remote-mcp-bridge\)/u);
 
   const overview = await readDoc('overview.md');
   assert.match(overview, /- \*\*\[Grok Build\]\(\/docs\/platforms\/grok\/\)\*\*: `~\/\.grok\/config\.toml`/u);
-  assert.match(overview, /- \*\*\[Grok\]\(\/docs\/platforms\/grok\/#remote-mcp-sidecar\)\*\*/u);
+  assert.match(overview, /- \*\*\[Grok\]\(\/docs\/platforms\/grok\/#remote-mcp-bridge\)\*\*/u);
 });
 
 test('changes to the Grok installer, template and plugin manifest flag the Grok page', async () => {

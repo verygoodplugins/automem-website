@@ -41,7 +41,7 @@ AutoMem consists of two separate components that work together:
 
 2. **The MCP client** (`verygoodplugins/mcp-automem`) — a TypeScript/Node.js package that translates Model Context Protocol calls from AI platforms into AutoMem HTTP API requests.
 
-The MCP client is a bridge. It receives instructions from AI platforms over MCP and forwards them to the AutoMem server over HTTP. The Claude Code plugin bundles that client and connects to the same separate service.
+This package runs as a local MCP server. It receives instructions from AI platforms over MCP and forwards them to the AutoMem server over HTTP. The Claude Code plugin bundles that client and connects to the same separate service.
 
 ```mermaid
 graph TB
@@ -248,7 +248,7 @@ The MCP client supports the following AI platforms via stdio:
 - OpenClaw
 - [Hermes](/docs/platforms/hermes/) (Nous Research terminal agent — MCP tools, native memory provider, or both)
 
-Cloud AI platforms (ChatGPT, Claude Web/Mobile, [Grok](/docs/platforms/grok/#remote-mcp-sidecar), ElevenLabs) connect via a Remote MCP sidecar deployed alongside the AutoMem server on Railway.
+Cloud AI platforms (ChatGPT, Claude Web/Mobile, [Grok](/docs/platforms/grok/#remote-mcp-bridge), ElevenLabs) connect via a remote MCP bridge deployed alongside the AutoMem server on Railway.
 
 ## Next Steps
 
