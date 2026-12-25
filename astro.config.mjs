@@ -192,6 +192,7 @@ export default defineConfig({
           label: 'Getting Started',
           items: [
             { label: 'Quick Start', slug: 'docs/getting-started/quick-start' },
+            { label: 'Choose Your Connection', slug: 'docs/getting-started/choose-your-connection' },
             { label: 'Introduction', slug: 'docs/getting-started/introduction' },
             { label: 'Docker & Local Dev', slug: 'docs/getting-started/docker' },
           ],

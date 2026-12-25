@@ -236,7 +236,7 @@ If you need to upgrade:
 
 ## Supported Platforms
 
-The MCP client supports the following AI platforms via stdio:
+These AI platforms can start the MCP client themselves and talk to it over stdio:
 
 - Claude Desktop (macOS, Windows, Linux)
 - Cursor IDE
@@ -249,6 +249,8 @@ The MCP client supports the following AI platforms via stdio:
 - [Hermes](/docs/platforms/hermes/) (Nous Research terminal agent — MCP tools, native memory provider, or both)
 
 Cloud AI platforms (ChatGPT, Claude Web/Mobile, [Grok](/docs/platforms/grok/#remote-mcp-bridge), ElevenLabs) connect via a remote MCP bridge deployed alongside the AutoMem server on Railway.
+
+Most of the platforms in the first list can use the bridge too. [Choose Your Connection](/docs/getting-started/choose-your-connection/) shows what each one supports and which mode to start with.
 
 ## Next Steps
 

@@ -86,7 +86,7 @@ test('the bridge route signs in with OAuth and never puts a token in the URL', a
   assert.match(remote, /they sign in with OAuth/u);
   assert.match(remote, /`MCP_OAUTH_SECRET`/u);
   assert.match(remote, /releases\/tag\/v0\.17\.0/u);
-  assert.match(remote, /\(\/docs\/platforms\/chatgpt\/#turn-on-oauth\)/u);
+  assert.match(remote, /\(\/docs\/getting-started\/choose-your-connection\/#turn-on-oauth\)/u);
   assert.match(remote, /`https:\/\/your-mcp-bridge\.up\.railway\.app\/mcp`/u);
   assert.match(remote, /\*\*Read and write\*\* or \*\*Read only\*\*/u);
   assert.match(remote, /`recall_memory` and `check_database_health`/u);
