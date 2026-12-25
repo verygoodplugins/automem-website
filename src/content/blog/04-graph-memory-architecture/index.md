@@ -29,7 +29,7 @@ Here's what I mean:
 
 Okay, but... **how do these relate to each other?** Did I switch from OAuth to JWT? Is the middleware preference connected to JWT? What was the actual decision flow?
 
-Vector search gives you a bag of similar memories. It doesn't tell you the *story*.
+Vector search gives you a bag of similar memories. It doesn't tell you the _story_.
 
 ## Enter the Knowledge Graph
 
@@ -50,7 +50,7 @@ Memory: "Prefers JWT for auth"
         └─ DERIVED_FROM ─→ "Next.js middleware pattern"
 ```
 
-Now I can see the actual context. The AI doesn't just know *what* I prefer — it knows *why* and *how* that preference developed.
+Now I can see the actual context. The AI doesn't just know _what_ I prefer — it knows _why_ and _how_ that preference developed.
 
 ## The Hybrid Approach: FalkorDB + Qdrant
 

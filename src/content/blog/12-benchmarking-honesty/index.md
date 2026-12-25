@@ -81,7 +81,7 @@ Here's where we actually stand, with a corrected evaluator and honest methodolog
 
 The full run includes all five categories across all 10 conversations. The mini subset gives us fast iteration; the full run is the official number.
 
-The earlier inflated number came from the fake Category 5 score. The corrected number was lower, but it was *real*. And the temporal score going from 22% to 92% means the system was dramatically better at time-based recall than we thought.
+The earlier inflated number came from the fake Category 5 score. The corrected number was lower, but it was _real_. And the temporal score going from 22% to 92% means the system was dramatically better at time-based recall than we thought.
 
 I'd rather publish an honest 89% than a bullshit 91%.
 

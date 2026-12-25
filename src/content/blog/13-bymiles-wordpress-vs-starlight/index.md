@@ -12,7 +12,7 @@ tags:
 
 I just watched a demo of [bymiles.ai](https://bymiles.ai). Miles is an AI agent that designs and builds WordPress websites — custom blocks, plugin integration, production-ready code — from a plain-English description. The demo sites look sharp. The pitch is compelling: describe what you want, get a real website in the time it takes to drink a coffee.
 
-Miles is genuinely impressive. But watching it made me think about a different question: *why WordPress?*
+Miles is genuinely impressive. But watching it made me think about a different question: _why WordPress?_
 
 Not as a criticism of Miles specifically — it's a smart product decision to target the platform that runs 43% of the web. But as an exercise: if you were building an agentic content site from scratch in 2026, what would you actually reach for?
 
