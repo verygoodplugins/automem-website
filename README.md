@@ -105,7 +105,7 @@ npx wrangler kv namespace create SESSION
 
 Update `wrangler.toml` with your own database and namespace IDs. The IDs in this repo point at the `verygoodplugins/automem-website` deployment and are not credentials — they're resource pointers and won't grant access without the matching Cloudflare account.
 
-See [WAITLIST_SETUP.md](./WAITLIST_SETUP.md) for the full waitlist setup, including double-opt-in and Resend wiring.
+[WAITLIST_SETUP.md](./WAITLIST_SETUP.md) describes the earlier waitlist setup, whose signup endpoint and broadcast sender have been removed.
 
 ## Environment Variables
 
