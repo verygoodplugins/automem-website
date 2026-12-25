@@ -48,8 +48,11 @@ test('the signup handler and the broadcast sender are gone', () => {
 test('nothing posts to the signup route or adds to the waitlist', async () => {
   const files = [...(await sources()), ...(await sources('functions/'))];
   assert.ok(files.some(({ path }) => path === 'functions/confirm.js'), 'functions/ was scanned');
-  const collects = /\/api\/signup|INSERT\s+(?:OR\s+\w+\s+)?INTO\s+["'`]?waitlist/iu;
+  const collects = /\/api\/signup|(?:INSERT\s+(?:OR\s+\w+\s+)?|REPLACE\s+)INTO\s+["'`]?waitlist/iu;
   assert.deepEqual(files.filter(({ text }) => collects.test(text)).map(({ path }) => path), []);
+  // A broadcast sender under any name reads the list and calls Resend.
+  const sends = files.filter(({ text }) => /FROM\s+["'`]?waitlist/iu.test(text) && text.includes('api.resend.com'));
+  assert.deepEqual(sends.map(({ path }) => path), []);
 });
 
 test('the privacy page covers the product and claims nothing the code cannot back', async () => {
