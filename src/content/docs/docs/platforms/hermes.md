@@ -50,7 +50,7 @@ Hermes is also one of the agents offered by the [guided installer](/docs/getting
 |---|---|---|---|
 | `--mode <mode>` | — | `mcp`, `provider`, or `both` | `mcp` |
 | `--endpoint <url>` | `AUTOMEM_API_URL` | AutoMem HTTP API endpoint | `http://127.0.0.1:8001` |
-| `--api-key <token>` | `AUTOMEM_API_KEY` | Bearer token for authenticated endpoints | — |
+| `--api-key <token>` | `AUTOMEM_API_KEY` | The server's `AUTOMEM_API_TOKEN` | — |
 | `--rules <path>` | — | Rules file to update | `$HERMES_HOME/AGENTS.md` |
 | `--dry-run` | — | Print the plan; write nothing | Off |
 | `--yes` / `-y` | — | Skip prompts (CI) | Off |
@@ -84,7 +84,7 @@ mcp_servers:
       - "@verygoodplugins/mcp-automem"
     env:
       AUTOMEM_API_URL: http://127.0.0.1:8001
-      # AUTOMEM_API_KEY: your-token   # added for authenticated endpoints
+      AUTOMEM_API_KEY: your-token
     tools:
       include:
         - recall_memory

@@ -384,7 +384,7 @@ curl https://your-automem.example.com/health
 ### Memories not storing
 
 - Check AutoMem service logs for errors
-- Verify `AUTOMEM_API_KEY` is set if using cloud deployment
+- Verify `AUTOMEM_API_KEY` is set to the server's `AUTOMEM_API_TOKEN`. Local servers need it too
 - Check content size — hard limit is 2000 chars
 - Ensure service has write permissions to database directories
 

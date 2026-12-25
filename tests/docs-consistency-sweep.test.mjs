@@ -554,7 +554,7 @@ test('Railway bridge tables show the real AUTOMEM_API_URL default', async () => 
   for (const row of rows) {
     assert.equal(
       row,
-      '| `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |',
+      '| `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://automem.railway.internal:8001`. The default is a local address, so set it |',
     );
   }
   assert.doesNotMatch(page, /^\| `AUTOMEM_API_URL` \| Yes \| None \|/mu);
@@ -715,7 +715,7 @@ test('16c: no page says AutoMem defaults to a port other than 8001', async () =>
   assert.match(railway, /Must be set to 8001 on Railway/u);
   const installer = await readDoc('cli/setup.md');
   assert.match(installer, /AutoMem defaults to port `8001`\./u);
-  assert.match(installer, /pin `PORT=8001` on `memory-service`/u);
+  assert.match(installer, /pin `PORT=8001` on the `automem` service/u);
 });
 
 test('16d: installer pages use the memory key and Hermes uses automem', async () => {

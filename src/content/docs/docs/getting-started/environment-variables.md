@@ -187,8 +187,8 @@ These variables configure the `mcp-automem` client package, not the server.
 |----------|----------|---------|-------------|
 | `AUTOMEM_API_URL` | No | `http://127.0.0.1:8001` | HTTP URL of the AutoMem server (canonical name). Defaults to the local URL; set it for cloud |
 | `AUTOMEM_ENDPOINT` | No | _unset_ | Deprecated alias for `AUTOMEM_API_URL`; still accepted but logs a warning |
-| `AUTOMEM_API_KEY` | No | _unset_ | API key for authenticated instances (preferred name) |
-| `AUTOMEM_API_TOKEN` | No | _unset_ | Alternative name for the API key |
+| `AUTOMEM_API_KEY` | Yes, or `AUTOMEM_API_TOKEN` | _unset_ | Preferred name for the key. Use the value of the server's `AUTOMEM_API_TOKEN`. Local servers need it too: Docker Compose uses `test-token` by default |
+| `AUTOMEM_API_TOKEN` | Only without `AUTOMEM_API_KEY` | _unset_ | Older name for the same key. Still accepted |
 | `AUTOMEM_LOG_LEVEL` | No | _unset_ | Set to `debug` for verbose MCP client logging |
 | `AUTOMEM_RECALL_TOKEN_BUDGET` | No | `18000` | Global estimated token budget for MCP `recall_memory` responses (applies to all formats, including `json`; `memory_id` fetches are never truncated) |
 | `AUTOMEM_PROCESS_TAG` | No | _unset_ | Process title tag for safe process management |
