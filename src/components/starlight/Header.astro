@@ -22,6 +22,14 @@ const currentPath = Astro.url.pathname.startsWith('/docs') ? '/docs/overview' : 
     border-bottom: none !important;
     background: transparent !important;
   }
+
+  /* Below 50rem Starlight pins its sidebar button to the header's right edge,
+     on top of our menu button. Move ours beside it wherever both fit. */
+  @media (min-width: 22.5rem) and (max-width: 49.99rem) {
+    .page > header.header #nav-menu-toggle {
+      margin-inline-end: 2.75rem;
+    }
+  }
 </style>
 <style>
   .docs-search-slot {
@@ -40,5 +48,13 @@ const currentPath = Astro.url.pathname.startsWith('/docs') ? '/docs/overview' : 
   }
   .docs-search-slot :global(button[data-open-modal]:hover) {
     color: rgb(var(--lab-text));
+  }
+  /* The full link row (from 64rem) leaves no room for the search label until
+     72rem, so show only the icon. The button keeps its aria-label. */
+  @media (min-width: 64rem) and (max-width: 71.99rem) {
+    .docs-search-slot :global(button[data-open-modal] > span),
+    .docs-search-slot :global(button[data-open-modal] > kbd) {
+      display: none !important;
+    }
   }
 </style>
