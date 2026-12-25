@@ -64,7 +64,8 @@ const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
         <h2>The local MCP server and plugins</h2>
         <p>
           These run on the same machine as your AI app. They send your tool calls (memory text, tags and searches)
-          and your API key only to the AutoMem address you configure. If you don't set one, they use an address on that machine.
+          and your API key only to the AutoMem address you configure. If you don't set one, the MCP server uses an address
+          on that machine, and the OpenClaw plugin stays off.
         </p>
         <p>
           The Hermes memory provider and the OpenClaw plugin can also search without a tool call. By default they
@@ -107,8 +108,9 @@ const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
           and your memories are stored there.
         </p>
         <p>
-          If you configure an embedding or language model provider, such as OpenAI or Voyage AI, your service sends
-          memory text to it. An embedding provider also receives the text of your searches.
+          If you give your service an API key for an embedding or language model provider, such as OpenAI or
+          Voyage AI, it sends memory text to that provider. With the default settings a key is enough: you don't
+          have to pick the provider by name. An embedding provider also receives the text of your searches.
         </p>
 
         <h2>Your AI app</h2>
