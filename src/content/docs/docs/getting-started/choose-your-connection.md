@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Every AI app reaches AutoMem in one of three ways. This page helps you pick one, and the platform pages have steps for each app.
+Every AI app reaches AutoMem in one of three ways. This page helps you pick one, and [What each host supports](#what-each-host-supports) links to the steps for each app.
 
 :::note[Versions]
 OAuth sign-in needs [AutoMem v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0) or later on the MCP bridge. The `automem-remote` plugin for Claude Code, the remote fields in the Cursor plugin and the installer's remote modes need `mcp-automem` 0.20.0 or later. Until you have that version, add the bridge's `/mcp` URL in the app itself.
@@ -36,6 +36,8 @@ AutoMem has two addresses, and they are easy to mix up. No field takes both.
 
 The secret is the same on both sides: the `AUTOMEM_API_TOKEN` of your AutoMem service. Only the address and the variable name differ. Never put the token in a URL.
 
+`AUTOMEM_MCP_URL` and `AUTOMEM_MCP_TOKEN` are for the Cursor plugin in `mcp-automem` 0.20.0 or later. Earlier versions don't read them, so enter the bridge's URL and token in the app's own MCP settings instead.
+
 ---
 
 ## Which one to use
@@ -48,7 +50,7 @@ Pick in this order:
 
 Web apps such as ChatGPT, grok.com and Claude.ai can't use Local, so turn on OAuth on your bridge first. Claude.ai can also send a header. An app that can neither sign in nor run `npx`, such as ElevenLabs, needs Remote, header.
 
-Up to `mcp-automem` 0.19, the installer sets up Local only. For a remote mode, add the bridge's `/mcp` URL in the app itself. The platform pages have the steps.
+Up to `mcp-automem` 0.19, the installer sets up Local only. For a remote mode, add the bridge's `/mcp` URL in the app itself. These pages have the steps: [Claude.ai and Claude Desktop](/docs/platforms/claude-web/), [ChatGPT](/docs/platforms/chatgpt/), [grok.com](/docs/platforms/grok/#remote-mcp-bridge), [ElevenLabs](/docs/platforms/elevenlabs/) and the [Copilot coding agent](/docs/platforms/github-copilot/). For any other app, follow its own documentation for adding a remote MCP server.
 
 From `mcp-automem` 0.20.0, the installer follows the same order. `--transport`, `--auth` and `--mcp-url` set the mode yourself, and a flag always wins. Earlier versions ignore those flags without an error. The installer never picks header mode on its own. A run with `--yes` or without a terminal stays on Local unless you pass a flag.
 
@@ -113,16 +115,16 @@ Some platform pages cover only Local until `mcp-automem` 0.20.0, which adds the 
 | Host | Local | Remote, OAuth | Remote, header | Start with |
 |---|---|---|---|---|
 | [Claude Code](/docs/platforms/claude-code/) | Yes, `automem` plugin | Yes, `automem-remote` plugin | Yes, `automem-remote` plugin | Remote, OAuth |
-| [Claude Desktop](/docs/platforms/claude-desktop/) | Yes, desktop extension | Yes, custom connector | Yes, custom connector | Remote, OAuth |
+| [Claude Desktop](/docs/platforms/claude-desktop/) | Yes, desktop extension | Yes, [custom connector](/docs/platforms/claude-web/) | Yes, [custom connector](/docs/platforms/claude-web/) | Remote, OAuth |
 | [Claude.ai and mobile](/docs/platforms/claude-web/) | No | Yes | Yes | Remote, OAuth |
 | [Cursor](/docs/platforms/cursor/) | Yes | Yes | Yes | Remote, OAuth |
 | [Codex](/docs/platforms/codex/) | Yes | Yes | Yes | Remote, OAuth |
 | [ChatGPT on the web](/docs/platforms/chatgpt/) | No | Yes | No | Remote, OAuth |
 | [Grok Build](/docs/platforms/grok/#grok-build) | Yes | Yes | Yes | Remote, OAuth |
 | [grok.com](/docs/platforms/grok/#remote-mcp-bridge) | No | Yes | No | Remote, OAuth |
-| [Grok Bot](/docs/platforms/grok/#grok-bot) | Yes, public API URL only | Unverified | Unverified | Local |
-| [Copilot CLI](/docs/platforms/github-copilot/) | Yes | Yes | Yes | Remote, OAuth |
-| [Copilot in VS Code](/docs/platforms/github-copilot/) | Yes | Yes | Yes | Remote, OAuth |
+| [Grok Bot](/docs/platforms/grok/#grok-bot) | Yes, public API URL only | Unverified | No | Local |
+| [Copilot CLI](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/INSTALLATION.md#github-copilot-cli-and-vs-code) | Yes | Yes | Yes | Remote, OAuth |
+| [Copilot in VS Code](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/INSTALLATION.md#github-copilot-cli-and-vs-code) | Yes | Yes | Yes | Remote, OAuth |
 | [Copilot coding agent](/docs/platforms/github-copilot/) | Yes, public API URL only | No | Yes | Local |
 | [Hermes](/docs/platforms/hermes/) | Yes | Yes | Yes | Remote, OAuth |
 | [Antigravity](/docs/platforms/antigravity/) | Yes | Yes | Yes | Remote, OAuth |

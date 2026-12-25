@@ -188,7 +188,7 @@ Set `AUTOMEM_API_TOKEN` before you turn the health check on. From v0.17.0 the AP
 
 ### Step 3: MCP Bridge (Optional)
 
-The MCP bridge is only needed for cloud AI platforms (ChatGPT, Claude.ai, ElevenLabs). Skip this if you only use Cursor, Claude Desktop, or direct API access. Name the service `mcp-automem`, as the template does. Its code is in the `mcp-sse-server/` folder. A bridge you already run under another name keeps working.
+Cloud AI platforms (ChatGPT, Claude.ai, grok.com, ElevenLabs) need the MCP bridge. Apps on your own machine, such as Cursor and Claude Code, can use it but don't need it: [Choose Your Connection](/docs/getting-started/choose-your-connection/) shows what each one supports. Skip this step if every app runs the local package or calls the API directly. Name the service `mcp-automem`, as the template does. Its code is in the `mcp-sse-server/` folder. A bridge you already run under another name keeps working.
 
 **Build Configuration**
 

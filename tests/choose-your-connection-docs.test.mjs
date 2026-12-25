@@ -20,7 +20,8 @@ const HOSTS = {
   'Claude.ai and mobile': ['No', 'Yes', 'Yes', 'Remote, OAuth'],
   'ChatGPT on the web': ['No', 'Yes', 'No', 'Remote, OAuth'],
   'grok.com': ['No', 'Yes', 'No', 'Remote, OAuth'],
-  'Grok Bot': ['Yes', 'Unverified', 'Unverified', 'Local'],
+  // The bridge's own guide says Grok Bot has no field for a static header.
+  'Grok Bot': ['Yes', 'Unverified', 'No', 'Local'],
   OpenClaw: ['Yes', 'Yes', 'Yes', 'Local'],
   // It can run the npx server itself, so Local comes first, as everywhere OAuth is not possible.
   'Copilot coding agent': ['Yes', 'No', 'Yes', 'Local'],
@@ -37,7 +38,9 @@ test('the host matrix covers every host with the agreed answers', async () => {
 });
 const SECTIONS = {
   'Two URLs': ['No field takes both', '| AutoMem API URL | `https://your-automem.up.railway.app` | `AUTOMEM_API_URL` | `AUTOMEM_API_KEY` |',
-    '| Remote MCP URL | `https://your-mcp-bridge.up.railway.app/mcp` | `AUTOMEM_MCP_URL` | `AUTOMEM_MCP_TOKEN` |'],
+    '| Remote MCP URL | `https://your-mcp-bridge.up.railway.app/mcp` | `AUTOMEM_MCP_URL` | `AUTOMEM_MCP_TOKEN` |',
+    // No published version reads these two, so the page has to say where they start to work.
+    'are for the Cursor plugin in `mcp-automem` 0.20.0 or later'],
   'Which one to use': ['never picks header mode on its own',
     'A run with `--yes` or without a terminal stays on Local unless you pass a flag',
     // The published installer sets up Local only, and ignores the 0.20.0 flags without an error.
@@ -63,6 +66,13 @@ test('the rules a reader follows by hand come before the ones that need 0.20.0',
   const body = section(await readDoc(PAGE), 'Which one to use');
   assert.ok(body.indexOf('Local Docker means Local') < body.indexOf('0.20.0'), 'the order comes first');
   assert.ok(body.indexOf('Up to `mcp-automem` 0.19') < body.indexOf('--transport'), 'the published installer comes before the new flags');
+});
+test('every page the guide names for remote steps has the bridge URL to enter', async () => {
+  const body = section(await readDoc(PAGE), 'Which one to use');
+  const steps = body.split('\n').find((line) => line.includes('These pages have the steps'));
+  const pages = [...steps.matchAll(/\(\/docs\/(platforms\/[a-z-]+)\//gu)].map(([, page]) => page);
+  assert.equal(pages.length, 5);
+  for (const page of pages) assert.match(await readDoc(`${page}.md`), /your-mcp-bridge[^\s`]*\/mcp/u, page);
 });
 test('the guide and the Grok page agree that Grok Bot over the bridge is unconfirmed', async () => {
   const grok = await readDoc('platforms/grok.md');
