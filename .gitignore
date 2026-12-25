@@ -43,6 +43,9 @@ img/*.jpeg
 /data/
 uploads/
 
+# EmDash migration manifest (written by every build)
+.emdash/
+
 # TypeScript
 *.tsbuildinfo
 

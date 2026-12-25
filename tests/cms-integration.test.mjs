@@ -138,6 +138,8 @@ test('CMS route additions are present and wired to EmDash APIs', async () => {
   assert.match(layout, /<title>\{pageTitle\}<\/title>/);
   assert.match(layout, /pageContext\?\.title\s*\?\?/);
   assert.match(layout, /<EmDashHead page=\{pageContext\} \/>/);
+  assert.match(migration, /if \(!isLocalTarget \|\| emdashToken\) return;/);
+  assert.match(migration, /\/_emdash\/api\/setup\/dev-bypass\?content=0/);
   assert.match(migration, /data\/emdash\.db/);
   assert.match(migration, /EMDASH_URL/);
   assert.match(migration, /markdownToPortableText/);

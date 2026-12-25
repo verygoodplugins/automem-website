@@ -45,7 +45,7 @@ Blog content is CMS-first. `src/content/blog` is migration input only; runtime b
 `npm run build` runs `scripts/build-pages.mjs`, which:
 
 1. Temporarily strips `pages_build_output_dir` from `wrangler.toml` (Astro's adapter rejects the build if it's present).
-2. Runs `astro build`.
+2. Runs `astro build` with a 6 GB Node heap, unless `NODE_OPTIONS` already sets one.
 3. Runs `scripts/bundle-worker.mjs` (esbuild) to bundle the Pages worker.
 4. Restores the original `wrangler.toml` in a `finally` block.
 

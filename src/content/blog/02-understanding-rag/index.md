@@ -49,8 +49,11 @@ It's like the difference between explaining your life story to every Uber driver
 I built AutoMem because I was sick of this pattern:
 
 **Monday:** Teach Claude my preferences
+
 **Tuesday:** Teach Cursor the same preferences
+
 **Wednesday:** Teach ChatGPT the same fucking preferences
+
 **Thursday:** Contemplate violence
 
 Now here's what happens:
