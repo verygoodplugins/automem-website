@@ -66,7 +66,7 @@ A sidecar older than v0.17.0 treats `AUTOMEM_API_TOKEN` in its own environment a
 4. Your sidecar URL will be: `https://your-mcp-bridge.up.railway.app`
 
 :::caution
-The sidecar's `AUTOMEM_API_URL` must point at the port the memory service listens on. The memory service reads `PORT` and falls back to `8001` only when it is unset ([runtime_wiring.py:82](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/runtime_wiring.py#L82)). Keep the memory service's `PORT` and the port in `AUTOMEM_API_URL` identical; a mismatch makes the sidecar's tool calls fail with connection errors.
+The sidecar's `AUTOMEM_API_URL` must point at the port the memory service listens on. The memory service reads `PORT` and falls back to `8001` only when it is unset ([runtime_wiring.py:83](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L83)). Keep the memory service's `PORT` and the port in `AUTOMEM_API_URL` identical; a mismatch makes the sidecar's tool calls fail with connection errors.
 
 On Railway, set `PORT=8001` on the memory service (see the [Railway guide](/docs/deployment/railway/)) and use internal DNS for `AUTOMEM_API_URL`: `http://memory-service.railway.internal:8001`
 :::

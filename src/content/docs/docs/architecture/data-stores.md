@@ -7,13 +7,13 @@ sidebar:
 
 :::note[Source files]
 Key GitHub sources:
-- [automem/stores/runtime_clients.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/stores/runtime_clients.py) — Connection init (init_falkordb, init_qdrant, ensure_qdrant_collection)
-- [automem/stores/graph_store.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/stores/graph_store.py) — Cypher tag-filter predicate builder (`_build_graph_tag_predicate`)
-- [automem/stores/vector_store.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/stores/vector_store.py) — Qdrant filter builder (`_build_qdrant_tag_filter`)
-- [automem/search/runtime_recall_helpers.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/search/runtime_recall_helpers.py) — Keyword and vector search (`_graph_keyword_search`, `_vector_search`)
-- [automem/embedding/provider.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/embedding/provider.py) — Embedding provider abstraction
-- [automem/utils/validation.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/validation.py) — Dimension validation
-- [.env.example](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/.env.example) — Configuration reference
+- [automem/stores/runtime_clients.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/runtime_clients.py) — Connection init (init_falkordb, init_qdrant, ensure_qdrant_collection)
+- [automem/stores/graph_store.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/graph_store.py) — Cypher tag-filter predicate builder (`_build_graph_tag_predicate`)
+- [automem/stores/vector_store.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/vector_store.py) — Qdrant filter builder (`_build_qdrant_tag_filter`)
+- [automem/search/runtime_recall_helpers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/search/runtime_recall_helpers.py) — Keyword and vector search (`_graph_keyword_search`, `_vector_search`)
+- [automem/embedding/provider.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/provider.py) — Embedding provider abstraction
+- [automem/utils/validation.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/validation.py) — Dimension validation
+- [.env.example](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/.env.example) — Configuration reference
 :::
 
 AutoMem uses two specialized databases that serve complementary purposes:
@@ -96,7 +96,7 @@ FalkorDB is a Redis-compatible graph database that stores memories as nodes with
 | `FALKORDB_PASSWORD` | _(none)_ | Authentication password |
 | `FALKORDB_GRAPH` | `memories` | Graph database name |
 
-**Connection Initialization:** The Flask app establishes the connection at startup via `init_falkordb()` ([automem/stores/runtime_clients.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/stores/runtime_clients.py)).
+**Connection Initialization:** The Flask app establishes the connection at startup via `init_falkordb()` ([automem/stores/runtime_clients.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/runtime_clients.py)).
 
 ### Persistence Configuration
 
@@ -111,15 +111,15 @@ FalkorDB uses Redis AOF (Append-Only File) and RDB snapshots for durability. Con
 
 **Memory Node Creation**
 
-A new memory is written with `MERGE (m:Memory {id: $id})` ([automem/api/memory.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/memory.py#L626)). `POST /memory` always generates a fresh server-side UUID for `id`, so the `MERGE` does not deduplicate a retried request.
+A new memory is written with `MERGE (m:Memory {id: $id})` ([automem/api/memory.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/memory.py#L758)). `POST /memory` always generates a fresh server-side UUID for `id`, so the `MERGE` does not deduplicate a retried request.
 
 **Relationship Creation**
 
-The `/associate` endpoint creates typed edges between memory nodes ([automem/api/memory.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/memory.py)).
+The `/associate` endpoint creates typed edges between memory nodes ([automem/api/memory.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/memory.py)).
 
 **Keyword Search**
 
-The `_graph_keyword_search` function performs content and tag matching using Cypher queries ([automem/search/runtime_recall_helpers.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/search/runtime_recall_helpers.py#L595)). When tag filters are supplied, it adds the predicate built by `_build_graph_tag_predicate` in `automem/stores/graph_store.py` to those queries.
+The `_graph_keyword_search` function performs content and tag matching using Cypher queries ([automem/search/runtime_recall_helpers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/search/runtime_recall_helpers.py#L597)). When tag filters are supplied, it adds the predicate built by `_build_graph_tag_predicate` in `automem/stores/graph_store.py` to those queries.
 
 ---
 
@@ -151,7 +151,7 @@ Qdrant is optional. If unavailable, AutoMem falls back to keyword-based search i
 
 **Dimension Validation**
 
-AutoMem checks vector dimensions against the configured `VECTOR_SIZE` before writing to Qdrant. By default (`VECTOR_SIZE_AUTODETECT=true`), a dimension mismatch logs a warning and adopts the existing collection's dimension rather than raising an error — the legacy `validate_vector_dimensions()` function is kept for backwards compatibility but no longer enforces strict rejection. Set `VECTOR_SIZE_AUTODETECT=false` to enable strict enforcement via `VectorDimensionMismatchError` instead ([automem/utils/validation.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/utils/validation.py)).
+AutoMem checks vector dimensions against the configured `VECTOR_SIZE` before writing to Qdrant. By default (`VECTOR_SIZE_AUTODETECT=true`), a dimension mismatch logs a warning and adopts the existing collection's dimension rather than raising an error — the legacy `validate_vector_dimensions()` function is kept for backwards compatibility but no longer enforces strict rejection. Set `VECTOR_SIZE_AUTODETECT=false` to enable strict enforcement via `VectorDimensionMismatchError` instead ([automem/utils/validation.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/validation.py)).
 
 :::caution[Migration Note]
 Existing deployments using 768-dimensional embeddings should keep `VECTOR_SIZE=768` and `EMBEDDING_MODEL=text-embedding-3-small` until re-embedding via `scripts/reembed_embeddings.py`.
@@ -200,7 +200,7 @@ Batching reduces API calls by 40-50% compared to individual requests. If `VECTOR
 
 ### Vector Search Implementation
 
-The `_vector_search` function performs similarity queries against the Qdrant collection ([automem/search/runtime_recall_helpers.py](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/search/runtime_recall_helpers.py#L940)). It builds its query filter, covering tag constraints and excluded memory types, with `_build_qdrant_tag_filter` from `automem/stores/vector_store.py`.
+The `_vector_search` function performs similarity queries against the Qdrant collection ([automem/search/runtime_recall_helpers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/search/runtime_recall_helpers.py#L1131)). It builds its query filter, covering tag constraints and excluded memory types, with `_build_qdrant_tag_filter` from `automem/stores/vector_store.py`.
 
 ---
 

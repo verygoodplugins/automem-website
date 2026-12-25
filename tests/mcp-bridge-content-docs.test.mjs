@@ -60,7 +60,7 @@ test('MCP bridge links added or repinned for this change use recorded release pi
     ['automem', 'mcp-sse-server/server.js#L713-L720'],
     ['automem', 'mcp-sse-server/server.js#L1602-L1650'],
     ['automem', 'mcp-sse-server/server.js#L1085-L1170'],
-    ['automem', 'automem/runtime_wiring.py#L81-L83'],
+    ['automem', 'automem/runtime_wiring.py#L82-L84'],
   ];
 
   for (const [repo, target] of touched) {
@@ -166,7 +166,7 @@ test('MCP bridge PORT caution describes a port mismatch, not a Flask :5000 defau
   assert.match(caution[1], /only when it is unset/);
   assert.match(caution[1], /`AUTOMEM_API_URL`/);
   assert.match(caution[1], /`ECONNREFUSED`/);
-  assert.match(caution[1], /runtime_wiring\.py#L81-L83/);
+  assert.match(caution[1], /runtime_wiring\.py#L82-L84/);
   assert.match(caution[1], /set `PORT=8001` explicitly on the memory-service/);
 
   assert.doesNotMatch(page, /defaults to `:5000`/);

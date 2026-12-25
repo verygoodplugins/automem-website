@@ -58,8 +58,8 @@ test('FakeGraph anchor covers the class through the end of fake_graph.py', async
   const page = await readTestingPage();
   const fakeGraph = section(page, '#### `FakeGraph` Class');
 
-  assert.match(fakeGraph, /\[tests\/support\/fake_graph\.py:57-899\]/);
-  assert.match(fakeGraph, /fake_graph\.py#L57-L899\)/);
+  assert.match(fakeGraph, /\[tests\/support\/fake_graph\.py:57-953\]/);
+  assert.match(fakeGraph, /fake_graph\.py#L57-L953\)/);
   assert.doesNotMatch(page, /fake_graph\.py:35-795/);
   assert.doesNotMatch(page, /fake_graph\.py#L35-L795/);
 });

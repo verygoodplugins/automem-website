@@ -171,7 +171,7 @@ test('AutoMem source links on the page use the validated release revision', asyn
     'mcp-sse-server/server.js#L1963-L1979',
     'mcp-sse-server/server.js#L2038-L2046',
     'mcp-sse-server/server.js#L291-L331',
-    'automem/runtime_wiring.py#L82',
+    'automem/runtime_wiring.py#L83',
   ]) {
     assert.ok(targets.includes(expected), `expected a source link to ${expected}`);
   }

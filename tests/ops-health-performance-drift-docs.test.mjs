@@ -30,9 +30,9 @@ test('health startup recall permalink starts at the route decorator on a pinned 
 
   assert.match(
     page,
-    new RegExp(`\\[startup recall handler\\]\\(https://github\\.com/verygoodplugins/automem/blob/${sha}/automem/api/recall\\.py#L2696-L2753\\)`),
+    new RegExp(`\\[startup recall handler\\]\\(https://github\\.com/verygoodplugins/automem/blob/${sha}/automem/api/recall\\.py#L2960-L3017\\)`),
   );
-  assert.doesNotMatch(page, /recall\.py#L2693-L2753/);
+  assert.doesNotMatch(page, /recall\.py#L2957-L3017/);
 });
 
 test('health drift formula divides by the Qdrant count floored at 1', async () => {

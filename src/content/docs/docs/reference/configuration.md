@@ -337,7 +337,7 @@ Controls LLM-based memory classification fallback:
 |----------|------|----------|---------|-------------|
 | `CLASSIFICATION_MODEL` | string | No | `gpt-4o-mini` | OpenAI model for content classification |
 
-When an explicit `type` is not provided in the request, or regex patterns fail to match, AutoMem uses the LLM classification model. This client is configured by `OPENAI_API_KEY` and also respects `OPENAI_BASE_URL` when you point classification at an OpenAI-compatible endpoint. The system prompt for classification is defined in `MemoryClassifier.SYSTEM_PROMPT` in [`automem/classification/memory_classifier.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/classification/memory_classifier.py).
+When an explicit `type` is not provided in the request, or regex patterns fail to match, AutoMem uses the LLM classification model. This client is configured by `OPENAI_API_KEY` and also respects `OPENAI_BASE_URL` when you point classification at an OpenAI-compatible endpoint. The system prompt for classification is defined in `MemoryClassifier.SYSTEM_PROMPT` in [`automem/classification/memory_classifier.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/classification/memory_classifier.py).
 
 ### Memory Content Governance
 
@@ -509,7 +509,7 @@ At runtime, if the endpoint is unreachable, queue operations are skipped rather 
 
 ### Logging and Debug
 
-AutoMem has no log-level or Flask-mode environment variable: `LOG_LEVEL` and `FLASK_ENV` are not read. The server starts logging at `INFO` ([`app.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/app.py#L104)) and runs with `debug=False` ([`runtime_wiring.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/runtime_wiring.py#L109)). Docker Compose exports `FLASK_ENV=development` and `FLASK_DEBUG=1`, but they do not enable Flask debug mode. The `AUTOMEM_LOG_LEVEL=debug` variable in the MCP client table above is read by mcp-automem, not by the AutoMem server.
+AutoMem has no log-level or Flask-mode environment variable: `LOG_LEVEL` and `FLASK_ENV` are not read. The server starts logging at `INFO` ([`app.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py#L104)) and runs with `debug=False` ([`runtime_wiring.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L110)). Docker Compose exports `FLASK_ENV=development` and `FLASK_DEBUG=1`, but they do not enable Flask debug mode. The `AUTOMEM_LOG_LEVEL=debug` variable in the MCP client table above is read by mcp-automem, not by the AutoMem server.
 
 ### Testing Configuration
 

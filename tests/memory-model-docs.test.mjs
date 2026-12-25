@@ -122,10 +122,10 @@ test('history mode lifts the current-state filter and the time parameters do not
   assert.deepEqual(
     links.map(({ path, anchor }) => `${path}${anchor}`),
     [
-      'automem/api/recall.py#L2301-L2314',
-      'automem/api/recall.py#L1853-L1866',
-      'automem/search/runtime_recall_helpers.py#L635',
-      'automem/search/runtime_recall_helpers.py#L1012-L1013',
+      'automem/api/recall.py#L2514-L2523',
+      'automem/api/recall.py#L1978-L1991',
+      'automem/search/runtime_recall_helpers.py#L637',
+      'automem/search/runtime_recall_helpers.py#L1203-L1204',
     ],
   );
   for (const { sha, path } of links) {

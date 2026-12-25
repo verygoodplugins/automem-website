@@ -10,7 +10,7 @@ Key implementation files:
 - `automem/utils/validation.py` — Vector dimension validation
 - `automem/classification/memory_classifier.py` — Classification system
 - `automem/api/memory.py` — Memory lifecycle and storage
-- [consolidation.py#L68-L79](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/consolidation.py#L68-L79) — MemoryRow dataclass (normalized memory representation used by consolidation engine)
+- [consolidation.py#L68-L79](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L68-L79) — MemoryRow dataclass (normalized memory representation used by consolidation engine)
 :::
 
 This page describes the complete data model for memories in AutoMem, including their structure, properties, classification taxonomy, and storage representation. For information about how memories relate to each other, see [Relationship Types](/docs/core-concepts/relationship-types/). For details on how memories are searched and retrieved, see [Hybrid Search](/docs/core-concepts/hybrid-search/).
@@ -282,9 +282,9 @@ By default, `/recall` excludes memories where:
 - `now < t_valid` (not yet valid)
 - `now >= t_invalid` (expired)
 
-**Override:** Pass `state_mode=history` (or the legacy `current_only=false`) to skip the [current-state filter](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py#L2301-L2314) and include not-yet-valid and expired memories. The filter also replaces a superseded memory (one with an active `INVALIDATED_BY` or `EVOLVED_INTO` replacement) with its replacement, so history mode returns the superseded memory itself. `/recall` [resolves `state_mode`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/recall.py#L1853-L1866) to `current` when neither parameter is sent.
+**Override:** Pass `state_mode=history` (or the legacy `current_only=false`) to skip the [current-state filter](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py#L2514-L2523) and include not-yet-valid and expired memories. The filter also replaces a superseded memory (one with an active `INVALIDATED_BY` or `EVOLVED_INTO` replacement) with its replacement, so history mode returns the superseded memory itself. `/recall` [resolves `state_mode`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py#L1978-L1991) to `current` when neither parameter is sent.
 
-`time_query`, `start`, and `end` only set the time window; they do not include expired memories. The candidate searches skip archived memories in either mode (for example the [graph keyword search](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/search/runtime_recall_helpers.py#L635) and the [vector search](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/search/runtime_recall_helpers.py#L1012-L1013)).
+`time_query`, `start`, and `end` only set the time window; they do not include expired memories. The candidate searches skip archived memories in either mode (for example the [graph keyword search](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/search/runtime_recall_helpers.py#L637) and the [vector search](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/search/runtime_recall_helpers.py#L1203-L1204)).
 
 **Example Scenarios:**
 

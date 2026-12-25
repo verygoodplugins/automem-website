@@ -129,8 +129,8 @@ test('CONSOLIDATION_MIN_CLUSTER_SIZE advice reflects the fixed size-5 summary th
   // Any recorded AutoMem release (not a legacy pin), so a newer release does not break this test.
   const releaseShas = pins['verygoodplugins/automem'].releases.map(({ sha }) => sha);
   assert.ok(releaseShas.includes(link[1]), 'expected the link to pin a recorded AutoMem release');
-  assert.equal(link[2], '926');
-  assert.equal(link[3], '927');
+  assert.equal(link[2], '942');
+  assert.equal(link[3], '943');
 });
 
 test('hybrid search labels utils/graph.py as node serialization, not graph traversal', async () => {

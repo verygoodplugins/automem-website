@@ -6,7 +6,7 @@ sidebar:
 ---
 
 :::note[Source files]
-This page combines content from [docs/MONITORING_AND_BACKUPS.md](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/docs/MONITORING_AND_BACKUPS.md), [.github/workflows/backup.yml](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/.github/workflows/backup.yml), and [docs/RAILWAY_DEPLOYMENT.md](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/docs/RAILWAY_DEPLOYMENT.md).
+This page combines content from [docs/MONITORING_AND_BACKUPS.md](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MONITORING_AND_BACKUPS.md), [.github/workflows/backup.yml](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/.github/workflows/backup.yml), and [docs/RAILWAY_DEPLOYMENT.md](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/RAILWAY_DEPLOYMENT.md).
 :::
 
 This page describes the backup strategies and disaster recovery procedures available for AutoMem deployments. It covers the three recovery layers, scheduled backup automation, configuration options, backup formats, and four recovery paths for different failure scenarios. For monitoring backup health and detecting data drift, see [Health Monitoring](/docs/operations/health/).
@@ -94,7 +94,7 @@ The FalkorDB service uses a persistent volume mounted at `/var/lib/falkordb/data
 
 ### backup_automem.py Script
 
-The core backup script at [`scripts/backup_automem.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/scripts/backup_automem.py) exports data from both FalkorDB and Qdrant to compressed JSON files.
+The core backup script at [`scripts/backup_automem.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/backup_automem.py) exports data from both FalkorDB and Qdrant to compressed JSON files.
 
 ### Backup Format
 
@@ -226,7 +226,7 @@ sequenceDiagram
     GHA->>GHA: Log backup summary<br/>File sizes and timestamps
 ```
 
-The workflow is defined in [`.github/workflows/backup.yml`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/.github/workflows/backup.yml) and triggers every 6 hours or manually via `workflow_dispatch`.
+The workflow is defined in [`.github/workflows/backup.yml`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/.github/workflows/backup.yml) and triggers every 6 hours or manually via `workflow_dispatch`.
 
 :::caution[TCP Proxy requirement]
 The workflow validates that `FALKORDB_HOST` is not a Railway internal hostname (`*.railway.internal`), as GitHub Actions runners cannot access internal Railway domains. The TCP proxy must be enabled to provide external connectivity.
@@ -369,9 +369,9 @@ Deleting a memory removes it from FalkorDB first. If Qdrant fails at that moment
 
 | Function | Purpose | Code Location |
 |---|---|---|
-| `get_all_memories()` | Reads every payload from Qdrant before anything is written | [recover_from_qdrant.py:40-63](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L40-L63) |
-| `memory_properties()` | Checks each payload and builds the memory's properties | [recover_from_qdrant.py:66-144](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L66-L144) |
-| `restore_memory_to_graph_only()` | Inserts the memory if its ID isn't in the graph (`MERGE ... ON CREATE SET`) | [recover_from_qdrant.py:147-167](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L147-L167) |
+| `get_all_memories()` | Reads every payload from Qdrant before anything is written | [recover_from_qdrant.py:40-62](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L40-L62) |
+| `memory_properties()` | Checks each payload and builds the memory's properties | [recover_from_qdrant.py:65-136](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L65-L136) |
+| `restore_memory_to_graph_only()` | Inserts the memory if its ID isn't in the graph (`MERGE ... ON CREATE SET`) | [recover_from_qdrant.py:139-157](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L139-L157) |
 
 The script checks all payloads first. If the collection is empty or any payload is invalid, it changes nothing and exits with an error. Most errors name the memory. A timestamp or `metadata` value that can't be parsed doesn't.
 
@@ -645,7 +645,7 @@ Monitor the system for 24 hours after recovery:
 
 **Cause:** Using old version of `recover_from_qdrant.py` without `RESERVED_FIELDS` filtering
 
-**Solution:** Update to v0.5.0+ of AutoMem. If already on old version, run [`scripts/cleanup_memory_types.py`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/scripts/cleanup_memory_types.py) to fix corrupted types.
+**Solution:** Update to v0.5.0+ of AutoMem. If already on old version, run [`scripts/cleanup_memory_types.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/cleanup_memory_types.py) to fix corrupted types.
 
 ### Drift Persists After Recovery
 

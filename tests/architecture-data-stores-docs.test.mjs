@@ -36,7 +36,7 @@ test('data stores source links added or repointed use the validated AutoMem revi
       path === 'automem/stores/graph_store.py' ||
       path === 'automem/stores/vector_store.py' ||
       path === 'automem/search/runtime_recall_helpers.py' ||
-      (path === 'automem/api/memory.py' && anchor === '#L626'),
+      (path === 'automem/api/memory.py' && anchor === '#L758'),
   );
 
   // source note (3 files) + memory creation + keyword search + vector search
@@ -55,7 +55,7 @@ test('memory creation points at the memory API MERGE, not the graph store', asyn
   const links = sourceLinks(creation);
   assert.equal(links.length, 1);
   assert.equal(links[0].path, 'automem/api/memory.py');
-  assert.equal(links[0].anchor, '#L626');
+  assert.equal(links[0].anchor, '#L758');
   assert.match(creation, /`POST \/memory` always generates a fresh server-side UUID/);
   assert.match(creation, /does not deduplicate a retried request/);
   assert.doesNotMatch(creation, /idempoten/i);
@@ -69,7 +69,7 @@ test('keyword search is linked to the recall helpers with graph_store as the tag
   const links = sourceLinks(keyword);
   assert.equal(links.length, 1);
   assert.equal(links[0].path, 'automem/search/runtime_recall_helpers.py');
-  assert.equal(links[0].anchor, '#L595');
+  assert.equal(links[0].anchor, '#L597');
   assert.match(keyword, /`_graph_keyword_search` function performs content and tag matching/);
   assert.match(
     keyword,
@@ -84,7 +84,7 @@ test('vector search is linked to the recall helpers with vector_store as the fil
   const links = sourceLinks(vector);
   assert.equal(links.length, 1);
   assert.equal(links[0].path, 'automem/search/runtime_recall_helpers.py');
-  assert.equal(links[0].anchor, '#L940');
+  assert.equal(links[0].anchor, '#L1131');
   assert.match(vector, /`_vector_search` function performs similarity queries/);
   assert.match(
     vector,

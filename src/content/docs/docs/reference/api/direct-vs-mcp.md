@@ -260,7 +260,7 @@ curl -X POST https://your-automem-instance/memory \
 ```
 
 :::note[Supersede mode is client-orchestrated]
-Every parameter above is published in the MCP `inputSchema`. Single mode forwards its fields directly to `POST /memory`, and batch mode posts `{"memories": [...]}` to `POST /memory/batch`. Supersede mode (`supersedes_memory_id`, `supersede_relation`, `supersede_reason`) is **not** a POST pass-through — the MCP client orchestrates fetch → store → invalidate → associate. The tool has no `id` parameter: the AutoMem server always [assigns the memory ID itself](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/memory.py#L543). See [Memory Operations](/docs/reference/api/memory-operations/).
+Every parameter above is published in the MCP `inputSchema`. Single mode forwards its fields directly to `POST /memory`, and batch mode posts `{"memories": [...]}` to `POST /memory/batch`. Supersede mode (`supersedes_memory_id`, `supersede_relation`, `supersede_reason`) is **not** a POST pass-through — the MCP client orchestrates fetch → store → invalidate → associate. The tool has no `id` parameter: the AutoMem server always [assigns the memory ID itself](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/memory.py#L677). See [Memory Operations](/docs/reference/api/memory-operations/).
 :::
 
 **Content Size Governance (single mode; the MCP layer adds two-tier validation):**

@@ -80,7 +80,7 @@ test('ChatGPT page source links use a validated AutoMem revision', async () => {
   const portDefault = links.find(([, , file]) => file === 'automem/runtime_wiring.py');
 
   assert.ok(portDefault, 'expected a source link for the PORT default');
-  assert.equal(portDefault[3], '#L81-L83');
+  assert.equal(portDefault[3], '#L82-L84');
   assert.ok(
     links.every(([, sha]) => isPinnedSha('automem', sha)),
     'ChatGPT page AutoMem source links must use a pinned AutoMem revision',

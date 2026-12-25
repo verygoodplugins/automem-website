@@ -160,7 +160,7 @@ FalkorDB is the only service with a health check defined:
 
 The Flask API waits for `condition: service_healthy`, ensuring FalkorDB is accepting connections before the API attempts to connect.
 
-Qdrant uses `condition: service_started`, meaning the Flask API starts as soon as the Qdrant container starts (not waiting for full initialization). The API handles Qdrant connection failures gracefully: when Qdrant is unavailable, [`/health`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/health.py#L70-L90) reports `"qdrant": "disconnected"` and the overall `"status"` is `"degraded"`; the service can continue running.
+Qdrant uses `condition: service_started`, meaning the Flask API starts as soon as the Qdrant container starts (not waiting for full initialization). The API handles Qdrant connection failures gracefully: when Qdrant is unavailable, [`/health`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/health.py#L83-L103) reports `"qdrant": "disconnected"` and the overall `"status"` is `"degraded"`; the service can continue running.
 
 ## Networking
 
@@ -242,7 +242,7 @@ make clean
 
 ### Restart After Source Changes
 
-The Flask API container mounts the project directory as a volume, but the [server starts with `debug=False`](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/runtime_wiring.py#L81-L109). It does not enable Flask debug mode or hot reload. After editing Python source, restart the `flask-api` container:
+The Flask API container mounts the project directory as a volume, but the [server starts with `debug=False`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L110). It does not enable Flask debug mode or hot reload. After editing Python source, restart the `flask-api` container:
 
 ```bash
 docker compose restart flask-api
