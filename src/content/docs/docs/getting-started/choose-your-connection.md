@@ -60,11 +60,13 @@ The Docker stack on your machine has no MCP bridge, so skip everything on this p
 - **API URL:** `http://127.0.0.1:8001`
 - **API key:** the `AUTOMEM_API_TOKEN` in your stack's `.env`. If you started Docker Compose without setting one, it is `test-token`
 
-The guided installer can start the stack and connect your apps in one go. It generates a token for you and gives it to each app:
+The guided installer can start the stack and connect your apps in one go. It generates a token, saves it as `AUTOMEM_API_TOKEN` in `~/.automem/server/.env`, and sets it up in the apps you pick:
 
 ```bash
 npx @verygoodplugins/mcp-automem@latest install --target local
 ```
+
+Before `mcp-automem` 0.20.0, the Claude Code plugin doesn't get the token. In Claude Code, run `/plugin configure automem@verygoodplugins-mcp-automem` and enter it as the API key.
 
 Claude on the web, ChatGPT and other cloud apps can't reach an address on your machine. To use those, [deploy AutoMem online](/docs/deployment/railway/) first.
 

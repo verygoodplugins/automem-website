@@ -40,7 +40,9 @@ const SECTIONS = {
     '| Remote MCP URL | `https://your-mcp-bridge.up.railway.app/mcp` | `AUTOMEM_MCP_URL` | `AUTOMEM_MCP_TOKEN` |'],
   'Which one to use': ['never picks header mode on its own',
     'A run with `--yes` or without a terminal stays on Local unless you pass a flag'],
-  'Local Docker only': ['has no MCP bridge', 'http://127.0.0.1:8001', '`test-token`', 'install --target local'],
+  'Local Docker only': ['has no MCP bridge', 'http://127.0.0.1:8001', '`test-token`', 'install --target local',
+    // The 0.19.3 installer leaves the key out of the Claude Code plugin, and calls then fail with 401.
+    'Before `mcp-automem` 0.20.0, the Claude Code plugin', '/plugin configure automem@verygoodplugins-mcp-automem', '`~/.automem/server/.env`'],
   'Turn on OAuth': ['v0.17.0', '`MCP_OAUTH_SECRET`', '`MCP_PUBLIC_URL`', '`oauth_enabled`', '`oauth_disabled`'],
   'Read only or read and write': ['`recall_memory` and `check_database_health`', 'includes `delete_memory`'],
   'Check that it works': ['health check passes with a wrong token'],
