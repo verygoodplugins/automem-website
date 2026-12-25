@@ -1,0 +1,156 @@
+---
+export const prerender = true;
+import Layout from '../layouts/Layout.astro';
+import Navigation from '../components/Navigation.astro';
+
+// Every statement here describes what the code does. tests/privacy-page.test.mjs
+// ties the website claims to the source, so change the two together.
+const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
+---
+
+<Layout
+  title="Privacy"
+  description="What automem.ai, the mcp-automem package, its plugins and its installer send, where it goes, and who holds your memories."
+>
+  <Navigation currentPath="/privacy" />
+
+  <main class="min-h-screen bg-lab-bg px-4 py-12 sm:px-6 sm:py-20">
+    <article class="mx-auto min-w-0 max-w-3xl">
+      <header class="mb-10">
+        <h1 class="mb-4 text-4xl font-bold tracking-tighter md:text-6xl">Privacy</h1>
+        <p class="text-sm text-lab-muted">Last updated: <time datetime="2026-12-25">December 25, 2026</time></p>
+      </header>
+
+      <div class="privacy-copy">
+        <h2>Who this covers</h2>
+        <p>
+          This page covers the automem.ai website, the <code>@verygoodplugins/mcp-automem</code> package,
+          its plugins and the Claude Desktop extension. They are made by Very Good Plugins.
+        </p>
+
+        <h2>This website</h2>
+        <ul>
+          <li>
+            <strong>Hosting.</strong> Cloudflare serves the site, so it handles every request your browser makes to it.
+          </li>
+          <li>
+            <strong>Analytics.</strong> Pirsch counts visits on the home, blog and other marketing pages.
+            Its script sends Pirsch the page's address and title, the page you came from, your screen size,
+            and which outside links and file downloads you click.
+            The documentation pages don't load it.
+          </li>
+          <li>
+            <strong>Fonts.</strong> Every page loads its fonts from Google, so your browser contacts Google's servers.
+          </li>
+          <li>
+            <strong>Videos.</strong> If a blog post embeds a YouTube video, your browser loads the player from YouTube.
+          </li>
+          <li>
+            <strong>Search.</strong> The site search page sends what you type to this site to find matching posts and pages.
+          </li>
+          <li>
+            <strong>Your browser.</strong> If you pick a light or dark theme, the choice is saved in your browser.
+            The documentation also remembers the state of its sidebar there.
+          </li>
+        </ul>
+
+        <h2>Email addresses</h2>
+        <p>
+          No page on this site shows a signup form today.
+          An earlier version had a waitlist form. It saved the email address, a label for where the signup came from,
+          the time, and whether the address was confirmed or unsubscribed, in a database hosted by Cloudflare.
+        </p>
+
+        <h2>The local MCP server and plugins</h2>
+        <p>
+          These run on the same machine as your AI app. They send your tool calls (memory text, tags and searches)
+          and your API key only to the AutoMem address you configure. If you don't set one, they use an address on that machine.
+        </p>
+        <p>
+          The Hermes memory provider and the OpenClaw plugin can also search without a tool call. By default they
+          use text from your prompts as the search, and send it to that same address. If you turn on automatic capture,
+          the Hermes provider also stores your conversation turns there.
+        </p>
+        <p>
+          The Claude Code and Cursor plugins start the server with <code>npx</code>, which gets the package from npm.
+          The Claude Desktop extension includes its own copy.
+        </p>
+        <p>
+          If you connect an AI app to your own MCP bridge instead, the app talks to the bridge directly, and the bridge
+          passes its requests to your AutoMem service.
+        </p>
+
+        <h2>The installer is different</h2>
+        <p>The installer contacts other services, depending on what you choose:</p>
+        <ul>
+          <li><code>npx</code> downloads the package from npm.</li>
+          <li>
+            A local install downloads the AutoMem server from GitHub and builds it with Docker, which downloads
+            what the server needs.
+          </li>
+          <li>
+            Guided Railway setup talks to Railway using your Railway account. If the Railway command line tool is
+            missing, the installer can offer to install it from npm.
+          </li>
+          <li>
+            Links to hosting providers open their own sites. The InstaPods links include our referral code.
+          </li>
+        </ul>
+        <p>
+          The installer saves your AutoMem address and API key on your computer, in configuration files or in the
+          settings of the AI app you connect.
+        </p>
+
+        <h2>Your AutoMem service</h2>
+        <p>
+          Very Good Plugins does not run a hosted memory service. You or your hosting provider run the AutoMem server,
+          and your memories are stored there.
+        </p>
+        <p>
+          If you configure an embedding or language model provider, such as OpenAI or Voyage AI, your service sends
+          memory text to it. An embedding provider also receives the text of your searches.
+        </p>
+
+        <h2>Your AI app</h2>
+        <p>
+          The AI app you connect sees the memories it stores and recalls. What it does with them is covered by its
+          own vendor's privacy policy.
+        </p>
+
+        <h2>Contact</h2>
+        <p>
+          Ask questions in <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">GitHub issues</a>.
+          Issues are public, so don't post memory content, tokens or your email address there.
+        </p>
+      </div>
+    </article>
+  </main>
+</Layout>
+
+<style>
+  @reference "../styles/global.css";
+
+  .privacy-copy {
+    @apply text-base leading-relaxed text-lab-text break-words;
+  }
+
+  .privacy-copy h2 {
+    @apply mt-12 mb-4 border-b-2 border-lab-border pb-2 text-2xl font-bold;
+  }
+
+  .privacy-copy h2:first-child {
+    @apply mt-0;
+  }
+
+  .privacy-copy p {
+    @apply mb-4;
+  }
+
+  .privacy-copy ul {
+    @apply mb-4 list-disc space-y-3 pl-6;
+  }
+
+  .privacy-copy a {
+    @apply text-lab-accent-text underline;
+  }
+</style>

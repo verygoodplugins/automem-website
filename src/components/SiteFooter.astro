@@ -34,14 +34,18 @@ const fallbackLinks: ChromeLink[] = [
   },
 ];
 
+// Added here, not in the menus, so every page gets it whatever the CMS menu holds.
+const PRIVACY_HREF = '/privacy/';
 const { menuItems = fallbackLinks } = Astro.props;
+const hasPrivacy = menuItems.some((item) => item.href.replace(/\/+$/u, '') === '/privacy');
+const links: ChromeLink[] = hasPrivacy ? menuItems : [...menuItems, { href: PRIVACY_HREF, label: 'Privacy' }];
 ---
 
 <footer class="border-t border-lab-border/80 px-4 py-8 text-xs text-lab-muted sm:px-7 lg:px-10">
   <div class="mx-auto flex max-w-[1440px] flex-col gap-5 md:flex-row md:items-center md:justify-between">
     <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
       <span>© 2026 AutoMem</span>
-      {menuItems.map((item) => (
+      {links.map((item) => (
         <a
           href={item.href}
           target={item.target}
