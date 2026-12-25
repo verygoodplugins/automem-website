@@ -18,7 +18,7 @@ Key implementation files:
 - [automem/utils/tags.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/tags.py) — Tag prefix utilities
 :::
 
-This document explains AutoMem's hybrid search system, which combines semantic, lexical, graph, temporal, and metadata signals to retrieve and rank memories. In the May 2026 run of AutoMem's own test harness, it scored **87.00% on LongMemEval full** with **97.00% recall@5**. See [Benchmarks](/benchmarks/) for the experiment log and methodology links.
+This document explains AutoMem's hybrid search system, which combines semantic, lexical, graph, temporal, and metadata signals to retrieve and rank memories. In the October 2026 run of AutoMem's own test harness, it scored **85.40% on LongMemEval full** with **97.60% recall@5**. See [Benchmarks](/benchmarks/) for the experiment log and methodology links.
 
 For information about the memory structure being searched, see [Memory Model](/docs/core-concepts/memory-model/). For details on relationship types used in graph traversal, see [Relationship Types](/docs/core-concepts/relationship-types/). For API usage, see [Recall Operations](/docs/reference/api/recall-operations/).
 
@@ -447,12 +447,12 @@ Two more variables shape the recency component:
 
 ### Benchmark Results
 
-These results come from the main repository's May 2026 verification run. A later run on 2026-10-22, the current internal result in the [experiment log](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/benchmarks/EXPERIMENT_LOG.md), scored 85.40% (427/500) on LongMemEval with 97.6% recall@5 (488/500).
+These results come from the 2026-10-22 run in the main repository's [experiment log](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/benchmarks/EXPERIMENT_LOG.md). It used `voyage-4` embeddings (1024 dimensions). They replace the May 2026 run, which scored 87.00% on LongMemEval.
 
 | Benchmark | Scope | Score | Retrieval | Notes |
 |---|---|---|---|---|
-| LongMemEval full | 500 questions | **87.00% (435/500)** | recall@5 **97.00% (485/500)** | `gpt-5-mini` answerer, pinned `gpt-5.4-mini-2026-03-17` judge |
-| LoCoMo full (diagnostic) | 10 conversations, 1,986 questions | 84.74% (1683/1986) | -- | Not an accuracy score: the harness looks up the evidence for each question itself. Use it only to compare runs of this harness |
+| LongMemEval full | 500 questions | **85.40% (427/500)** | recall@5 **97.60% (488/500)** | `gpt-5-mini` answerer, pinned `gpt-5.4-mini-2026-03-17` judge |
+| LoCoMo full (diagnostic) | 10 conversations, 1,986 questions | 85.10% (1690/1986) | -- | Not an accuracy score: the harness looks up the evidence for each question itself. Use it only to compare runs of this harness |
 
 For category breakdowns, canary runs, exploratory signals, and reproduction links, see [Benchmarks](/benchmarks/).
 

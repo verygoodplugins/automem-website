@@ -7,7 +7,7 @@ This document introduces AutoMem, a production-grade long-term memory system for
 
 ## What is AutoMem?
 
-AutoMem is a Flask-based HTTP API service that provides persistent, queryable memory storage for AI assistants. Unlike traditional RAG systems that retrieve similar documents, AutoMem builds knowledge graphs with typed relationships, enabling multi-hop reasoning, temporal awareness, and pattern learning. In a May 2026 run of its internal harness it scored **87.00% on LongMemEval full** with **97.00% recall@5**; this is an internal engineering baseline, not a cross-system comparison. For those comparisons, use the neutral Agent Memory Benchmark. See [Benchmarks](/benchmarks/) for the evidence and caveats.
+AutoMem is a Flask-based HTTP API service that provides persistent, queryable memory storage for AI assistants. Unlike traditional RAG systems that retrieve similar documents, AutoMem builds knowledge graphs with typed relationships, enabling multi-hop reasoning, temporal awareness, and pattern learning. In an October 2026 run of its internal harness it scored **85.40% on LongMemEval full** with **97.60% recall@5**; this is an internal engineering baseline, not a cross-system comparison. For those comparisons, use the neutral Agent Memory Benchmark. See [Benchmarks](/benchmarks/) for the evidence and caveats.
 
 **Key capabilities:**
 
