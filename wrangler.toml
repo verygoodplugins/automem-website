@@ -70,5 +70,8 @@ bucket_name = "automem-media-preview"
 [env.preview.vars]
 PUBLIC_API_URL = "https://staging-api.automem.ai"
 PUBLIC_GITHUB_URL = "https://github.com/verygoodplugins/automem"
+# Nothing migrates the preview CMS database before a preview goes live, so
+# previews do it on their first request. Production only checks (astro.config.mjs).
+EMDASH_MIGRATIONS_MODE = "auto"
 # EMDASH_PREVIEW_BASE_URL should be set per-preview environment in Cloudflare Pages
 # project settings rather than hard-coded here to a specific deployment URL.

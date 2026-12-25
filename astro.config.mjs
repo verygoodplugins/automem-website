@@ -336,6 +336,9 @@ export default defineConfig({
             entrypoint: figuresPlugin,
             componentsEntry: figuresComponents,
           }],
+          // The deploy workflow migrates the database. A page request must not:
+          // if the visitor disconnects, it can stop partway and lock the site out.
+          migrations: { runtime: 'check', dev: 'auto' },
         })]
       : []),
     mdx(),

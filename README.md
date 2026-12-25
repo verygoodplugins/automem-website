@@ -142,17 +142,36 @@ resources and bind those under `[env.preview]`.
 ## Deployment
 
 Deployed to Cloudflare Pages. The repo-owned production deploy path is
-`.github/workflows/deploy.yml`, which builds with `npm run build` and uploads
-`dist/client` via `wrangler pages deploy --project-name automem-website --branch
-main`. If Cloudflare's connected Git integration is enabled in the dashboard,
-keep one deploy path canonical and disable or document the other to avoid double
-deploys.
+`.github/workflows/deploy.yml`, which builds with `npm run build`, migrates the
+CMS database, and uploads `dist/client` via `wrangler pages deploy
+--project-name automem-website --branch main`.
 
-To deploy manually:
+Turn off automatic production deployments in the Pages project (Settings > Build
+> Branch control). Cloudflare's Git integration doesn't migrate the database, so
+with it on, a new version can go live before the workflow has migrated. Leave
+preview deployments on.
+
+### CMS database migrations
+
+Most EmDash upgrades change the database. The deployed site only checks for that
+(`migrations.runtime: 'check'` in `astro.config.mjs`) and answers CMS pages with
+a 503 until the workflow has applied the changes. Previews migrate their own
+database on the first request.
+
+- The workflow's `CLOUDFLARE_API_TOKEN` secret needs D1 Edit as well as
+  Cloudflare Pages Edit.
+- The old version serves traffic while the workflow migrates. Before you upgrade
+  EmDash, check its release notes for migrations that can't run that way.
+- To go back to an older EmDash, roll back the deployment in Pages. Reverting the
+  upgrade in git fails at the migration step, because the database is newer.
+- If a migration was cut off, the next run fails and prints the id of the lock it
+  left. Make sure nothing else is migrating, then follow
+  [EmDash's steps for a stuck lock](https://docs.emdashcms.com/deployment/core-migrations/#release-a-stuck-migration-lock).
+
+To deploy `main` again without a new commit:
 
 ```bash
-npm run build
-npx wrangler pages deploy dist/client --project-name=automem-website
+gh workflow run deploy.yml --ref main
 ```
 
 ## Related Repositories
