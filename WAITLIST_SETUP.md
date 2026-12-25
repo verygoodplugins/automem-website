@@ -1,3 +1,5 @@
+> **Note:** The signup endpoint (`/api/signup`) and the broadcast sender (`/admin/broadcast`) were removed in December 2026. The site no longer collects email addresses. The rest of this file describes the earlier setup.
+
 # Email Waitlist Setup Guide
 
 ## Overview

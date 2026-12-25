@@ -32,8 +32,7 @@ If you fork this repository to deploy your own instance:
 - **Set the following secrets in Cloudflare Pages** (Settings → Environment variables → Encrypted, or `wrangler pages secret put`). Use long random values (32+ bytes):
   - `ADMIN_TOKEN` — bearer token for `/admin/*` endpoints
   - `CONFIRM_SECRET` — HMAC signing key for confirm/unsubscribe links (falls back to `ADMIN_TOKEN` if unset)
-  - `RESEND_API_KEY` — required if you use email confirm/broadcast
-  - `TURNSTILE_SECRET_KEY` — required for waitlist signup spam protection
+  - `RESEND_API_KEY` — required to send the welcome email after `/confirm`, admin previews, and EmDash email
 - **Never commit `.dev.vars` or `.env*`.** They are gitignored; keep them that way.
 - **Rotate `ADMIN_TOKEN` periodically** and any time someone with access leaves the project.
 

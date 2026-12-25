@@ -29,14 +29,14 @@ npm run cms:migrate-blog  # Import old src/content/blog markdown into EmDash
 src/pages/           — Routes (.astro). Includes /blog/, /docs/, /about, /mascot-lab, etc.
 src/content/blog/    — Migration input only for old markdown posts; not an Astro content collection
 src/content/docs/    — Starlight documentation (57+ pages)
-src/components/      — Astro components (AutoJack mascot, MemoryHero, EmailSignup, SEO schemas/)
+src/components/      — Astro components (AutoJack mascot, MemoryHero, SEO schemas/)
 src/layouts/         — Layout.astro (single base layout with hex line numbers, footer mascot)
 src/styles/          — global.css (Tailwind v4 @theme + CSS vars), starlight-custom.css
 src/lib/             — Utility modules (blog helpers, emdash email plugin)
 src/middleware.ts    — Cloudflare Workers env import, API route dispatch, emdash preview redirect
 src/content.config.ts — Content collection definitions (docs only)
 src/live.config.ts   — EmDash CMS configuration
-functions/           — Cloudflare Pages Functions (api/signup.js, confirm.js, unsubscribe.js, admin/)
+functions/           — Cloudflare Pages Functions (confirm.js, unsubscribe.js, admin/)
 scripts/             — Build tooling (build-pages.mjs, bundle-worker.mjs, check-links.js, file-doc-map.json)
 schema/              — D1 database schemas
 public/              — Static assets (favicon, OG image)

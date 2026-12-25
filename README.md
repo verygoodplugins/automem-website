@@ -17,7 +17,7 @@ Marketing site, blog, and product documentation for [AutoMem](https://automem.ai
 Three runtimes share this project:
 
 - **Astro SSR pages** render the marketing site, blog, and Starlight docs.
-- **Cloudflare Pages Functions** in `functions/` (plain `.js`) handle the waitlist signup, double-opt-in confirm, unsubscribe, and admin broadcast endpoints. They are dispatched through `src/middleware.ts`.
+- **Cloudflare Pages Functions** in `functions/` (plain `.js`) handle the confirm, unsubscribe, and admin endpoints for the existing waitlist. They are dispatched through `src/middleware.ts`.
 - **EmDash CMS** is mounted at `/_emdash/*` for editorial workflows, backed by its own D1 database and KV-stored sessions.
 
 `npm run dev` swaps the Cloudflare adapter out and uses libsql + filesystem sessions locally (workerd cannot load Node DB drivers in dev). `npm run build` swaps the adapter back in and uses D1 + KV.
@@ -56,7 +56,7 @@ The `src/live.config.ts` and `src/live.config.emdash.ts` files are kept side-by-
 ```
 automem-website/
 ├── src/
-│   ├── components/         # Astro + React components (mascot, hero, EmailSignup, SEO schemas)
+│   ├── components/         # Astro + React components (mascot, hero, SEO schemas)
 │   ├── content/
 │   │   └── docs/           # Starlight documentation
 │   ├── content.config.ts   # Content collection definitions (docs only)
@@ -68,7 +68,6 @@ automem-website/
 │   ├── pages/              # Routes (.astro / .mdx)
 │   └── styles/             # global.css (Tailwind v4 @theme + CSS vars), starlight-custom.css
 ├── functions/              # Cloudflare Pages Functions (plain .js)
-│   ├── api/signup.js       # Waitlist signup (Turnstile + D1 + optional double opt-in)
 │   ├── confirm.js          # HMAC-token email confirmation
 │   ├── unsubscribe.js      # HMAC-token unsubscribe
 │   ├── admin/              # Bearer-token-protected admin endpoints
@@ -117,18 +116,17 @@ Secrets are **never** committed — set them in the Cloudflare Pages dashboard u
 | Variable | Used by | Notes |
 |---|---|---|
 | `ADMIN_TOKEN` | `functions/admin/*` | Long random string; bearer auth for admin endpoints |
-| `RESEND_API_KEY` | signup, confirm, broadcast, admin preview, EmDash email | Resend API key |
-| `TURNSTILE_SECRET_KEY` | `functions/api/signup.js` | Cloudflare Turnstile server secret |
+| `RESEND_API_KEY` | confirm, admin preview, EmDash email | Resend API key |
 | `CONFIRM_SECRET` | confirm, unsubscribe | HMAC signing secret (falls back to `ADMIN_TOKEN`) |
 | `FROM_EMAIL`, `FROM_NAME`, `BASE_URL` | email senders | Defaults exist; override per environment |
-| `DOUBLE_OPT_IN`, `SEND_WELCOME_EMAIL` | signup | Feature flags |
+| `SEND_WELCOME_EMAIL` | confirm | Feature flag |
 
 For local dev, mirror these in `.dev.vars` (gitignored).
 
 Preview isolation note: `wrangler.toml` currently uses a separate preview
 `EMDASH_DB`, but preview still shares the waitlist `D1` database and `SESSION`
 KV namespace with production. Before enabling write-capable PR previews for
-signup/admin/session flows, create preview-specific waitlist D1 and session KV
+admin/session flows, create preview-specific waitlist D1 and session KV
 resources and bind those under `[env.preview]`.
 
 ## Deployment
