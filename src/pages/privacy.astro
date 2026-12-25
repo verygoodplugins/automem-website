@@ -37,6 +37,8 @@ const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
             <strong>Analytics.</strong> Pirsch counts visits on the home, blog and other marketing pages.
             Its script sends Pirsch the page's address and title, the page you came from, your screen size,
             and which outside links and file downloads you click.
+            The address includes anything after a question mark, so a search link such as
+            <code>/search?q=words</code> sends those words to Pirsch too.
             The documentation pages don't load it.
           </li>
           <li>
@@ -101,6 +103,12 @@ const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
           The installer saves your AutoMem address and API key on your computer, in configuration files or in the
           settings of the AI app you connect.
         </p>
+        <p>
+          When it finishes, the installer offers a welcome tour, which you can skip. If you accept, it starts your
+          AI app with a first message, or copies that message for you to paste. The message asks the app to get to
+          know you (your work, projects and preferences) and to save useful answers to your AutoMem service unless
+          you object.
+        </p>
 
         <h2>Your AutoMem service</h2>
         <p>
@@ -108,9 +116,15 @@ const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
           and your memories are stored there.
         </p>
         <p>
+          The server keeps them in two databases, FalkorDB and Qdrant. If you use a hosted database, such as
+          Qdrant Cloud, that provider holds your memory text, tags and metadata, not only the search vectors.
+        </p>
+        <p>
           If you give your service an API key for an embedding or language model provider, such as OpenAI or
           Voyage AI, it sends memory text to that provider. With the default settings a key is enough: you don't
           have to pick the provider by name. An embedding provider also receives the text of your searches.
+          The service can also use a model server you point it at by address, such as Ollama. That needs no key,
+          and the text goes to the address you set.
         </p>
 
         <h2>Your AI app</h2>
