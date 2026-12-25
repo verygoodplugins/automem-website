@@ -48,11 +48,10 @@ graph TB
 
 #### Symptom: Connection Refused to Memory Service
 
-**Error in logs:**
+**Error in the MCP bridge logs** (some fields left out):
 
-```
-Error: connect ECONNREFUSED fd12:ca03:42be:0:1000:50:1079:5b6c:8001
-[AutoMem] GET http://memory-service.railway.internal:8001/health failed
+```json
+{"level":"error","msg":"upstream_fetch_failed","url":"http://memory-service.railway.internal:8001/health","method":"GET","error":"fetch failed"}
 ```
 
 #### Root Cause 1: Misconfigured PORT Environment Variable

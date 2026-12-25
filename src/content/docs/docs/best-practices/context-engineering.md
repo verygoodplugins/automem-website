@@ -80,10 +80,10 @@ The `associate_memories` tool supports 11 authorable relationship types defined 
 | `LEADS_TO` | Causal progression | 0.7–0.9 | Bug → Solution, Problem → Fix |
 | `OCCURRED_BEFORE` | Temporal sequence | 0.6–0.8 | Sequential work, chronology |
 | `PREFERS_OVER` | Explicit preference | 0.8–0.95 | "Chose A instead of B" decisions |
-| `EXEMPLIFIES` | Concrete example | 0.7–0.9 | Pattern → Implementation example |
+| `EXEMPLIFIES` | Concrete example | 0.7–0.9 | Implementation example → Pattern |
 | `CONTRADICTS` | Conflicting info | 0.7–0.9 | New approach vs old approach |
 | `REINFORCES` | Supporting evidence | 0.7–0.9 | Validation, confirmation |
-| `INVALIDATED_BY` | Superseded info | 0.8–0.95 | Correction → Old memory |
+| `INVALIDATED_BY` | Superseded info | 0.8–0.95 | Old memory → Correction |
 | `EVOLVED_INTO` | Knowledge progression | 0.8–0.95 | Decision update, iteration |
 | `DERIVED_FROM` | Source relationship | 0.7–0.9 | Implementation → Original decision |
 | `PART_OF` | Hierarchical structure | 0.6–0.8 | Component → System |
@@ -106,8 +106,8 @@ recall_memory({ query: "Python variable naming style", tags: ["preference"] })
 
 // 3. Link to superseded memory
 associate_memories({
-  memory1_id: "<new_id>",
-  memory2_id: "<old_id>",
+  memory1_id: "<old_id>",
+  memory2_id: "<new_id>",
   type: "INVALIDATED_BY",
   strength: 0.9
 })
@@ -116,10 +116,10 @@ associate_memories({
 **Pattern: Bug Fixes**
 
 ```json
-// Link fix to the bug report to build a problem-solution chain
+// Link the bug report to its fix to build a problem-solution chain
 associate_memories({
-  memory1_id: "<fix_memory_id>",
-  memory2_id: "<bug_memory_id>",
+  memory1_id: "<bug_memory_id>",
+  memory2_id: "<fix_memory_id>",
   type: "LEADS_TO",
   strength: 0.85
 })

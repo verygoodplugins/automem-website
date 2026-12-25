@@ -61,7 +61,7 @@ Standard OAuth 2.0-style authentication using the `Authorization` header:
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_TOKEN" \
-  https://your-service.railway.app/recall?q=query
+  https://your-service.railway.app/recall?query=decisions
 ```
 
 **Advantages:**
@@ -75,7 +75,7 @@ Alternative header-based authentication using `X-API-Key` (only `X-API-Key` is c
 
 ```bash
 curl -H "X-API-Key: YOUR_API_TOKEN" \
-  https://your-service.railway.app/recall?q=query
+  https://your-service.railway.app/recall?query=decisions
 ```
 
 Use this when client libraries do not support Bearer tokens easily.
@@ -85,7 +85,7 @@ Use this when client libraries do not support Bearer tokens easily.
 Fallback authentication via URL query string using only `api_key` (not `apiKey` or `api_token`):
 
 ```bash
-curl "https://your-service.railway.app/recall?q=query&api_key=YOUR_API_TOKEN"
+curl "https://your-service.railway.app/recall?query=decisions&api_key=YOUR_API_TOKEN"
 ```
 
 :::caution[Security warning]
@@ -274,7 +274,7 @@ response = requests.post(
 ### JavaScript (fetch)
 
 ```javascript
-const response = await fetch("https://your-service.railway.app/recall?q=decisions", {
+const response = await fetch("https://your-service.railway.app/recall?query=decisions", {
   headers: {
     "Authorization": `Bearer ${apiToken}`,
   }
@@ -292,7 +292,7 @@ curl -X POST https://your-service.railway.app/memory \
   -d '{"content": "Prefer PostgreSQL for relational data", "type": "Preference"}'
 
 # Recall memories
-curl "https://your-service.railway.app/recall?q=database+preferences" \
+curl "https://your-service.railway.app/recall?query=database+preferences" \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -433,7 +433,7 @@ When rotating tokens (for example, after suspected exposure or periodic maintena
 ```bash
 # Test your token directly
 curl -v -H "Authorization: Bearer YOUR_TOKEN" \
-  https://your-service.railway.app/recall?q=test
+  https://your-service.railway.app/recall?query=test
 ```
 
 ### 503 API token not configured

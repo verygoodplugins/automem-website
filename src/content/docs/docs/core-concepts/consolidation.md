@@ -409,16 +409,19 @@ The scheduler checks every `CONSOLIDATION_TICK_SECONDS` (default: 60) whether an
 
 ### Manual Consolidation Endpoint
 
-Administrators can manually trigger consolidation via the `/consolidate` endpoint:
+You can trigger consolidation manually with the `/consolidate` endpoint, using the API token:
 
 ```
 POST /consolidate
-Authorization: Bearer <admin_token>
+Authorization: Bearer <AUTOMEM_API_TOKEN>
+Content-Type: application/json
 
 {
-  "mode": "decay"   // Optional: run a specific task only
+  "mode": "decay"
 }
 ```
+
+`dry_run` defaults to `true`. The decay step saves its scores either way, but the other steps need `"dry_run": false` to save changes.
 
 If no `mode` is specified, `full` runs the core tasks sequentially. Identity synthesis is included only when `IDENTITY_SYNTHESIS_ENABLED=true`; otherwise the `identity` step is reported as skipped.
 
@@ -493,7 +496,7 @@ CONSOLIDATION_FORGET_INTERVAL_SECONDS=604800   # Weekly (longer retention)
 
 ```bash
 CONSOLIDATION_FORGET_INTERVAL_SECONDS=43200    # Every 12 hours (aggressive pruning)
-CONSOLIDATION_DECAY_IMPORTANCE_THRESHOLD=0.3   # Only decay lower-importance memories
+CONSOLIDATION_DECAY_IMPORTANCE_THRESHOLD=0.3   # Skip memories with importance below this (0.3 is the default)
 ```
 
 ---
@@ -575,15 +578,14 @@ Tests cover all four core tasks, edge cases (empty graph, single memory, max thr
 
 ### Logging
 
-Consolidation operations emit structured logs:
+Each consolidation task logs a line when it starts:
 
 ```
-[consolidation] Starting decay task (1542 memories)
-[consolidation] Decay complete: 1542 processed, 0.8s elapsed
-[consolidation] Creative task: discovered 3 new associations
-[consolidation] Cluster task: created 2 MetaMemory nodes from 8 clusters
-[consolidation] Forget task: archived 12, deleted 3 memories
+2026-01-15 10:00:00,000 | INFO | consolidation | Running scheduled decay consolidation...
+2026-01-15 10:00:00,001 | INFO | consolidation | Applying exponential decay to memories...
 ```
+
+The counts are not in the log. A manual `POST /consolidate` returns them under `consolidation.steps`. For scheduled runs, and manual runs with `"dry_run": false`, they are also in the `result` field of each `history` entry in `GET /consolidate/status`.
 
 ---
 
