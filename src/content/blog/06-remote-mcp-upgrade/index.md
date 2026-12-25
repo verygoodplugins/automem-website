@@ -15,7 +15,7 @@ The Model Context Protocol spec has evolved, and so has AutoMem. **Streamable HT
 
 ## What Was Wrong With SSE
 
-Nothing was *broken*, but SSE has some rough edges:
+Nothing was _broken_, but SSE has some rough edges:
 
 **Long-lived connections** — SSE keeps connections open indefinitely. Great for real-time, annoying for infrastructure. Proxies time out. Load balancers get confused. Kubernetes health checks fail in weird ways.
 

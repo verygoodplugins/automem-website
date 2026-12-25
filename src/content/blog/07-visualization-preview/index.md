@@ -8,7 +8,7 @@ tags:
   - visualization
 ---
 
-You've been storing memories. But have you *seen* them?
+You've been storing memories. But have you _seen_ them?
 
 AutoMem has been running quietly in the background — storing decisions, linking patterns, building a knowledge graph of everything your AI learns. But until now, that graph was invisible. A black box of nodes and edges that you just had to trust.
 

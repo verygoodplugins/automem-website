@@ -35,9 +35,9 @@ First, a caveat that shapes everything: there's **no clean "0.15 → 0.16 = +X%"
 
 The biggest behavior change. Before 0.16, if you stored a fact, then superseded it, recall could still hand back the old one. Now `/recall` defaults to `current_only` — expired, not-yet-valid, invalidated, and evolved-into memories are suppressed unless you explicitly ask for history (`current_only=false`).
 
-**Test process:** a targeted eval (`run_current_state_recall_eval.py`) seeds an isolated set of current/stale/future/superseded memories, calls `/recall` with `state_debug=true`, and scores both what came back *and* what got correctly suppressed.
+**Test process:** a targeted eval (`run_current_state_recall_eval.py`) seeds an isolated set of current/stale/future/superseded memories, calls `/recall` with `state_debug=true`, and scores both what came back _and_ what got correctly suppressed.
 
-**Result:** 6/6 scenarios pass — stale and future memories suppressed, invalidated replaced by current, and `CONTRADICTS` deliberately *preserved* (a contradiction isn't a stale fact; you want both). Plus 15 focused regression tests covering temporal validity, `INVALIDATED_BY`/`EVOLVED_INTO` suppression, and tag-filtered replacement injection. This is the same direction the forgetting-aware benchmarks (FAMA, out of ACL 2026) are pushing the whole field — don't reward a system for confidently recalling something that's no longer true.
+**Result:** 6/6 scenarios pass — stale and future memories suppressed, invalidated replaced by current, and `CONTRADICTS` deliberately _preserved_ (a contradiction isn't a stale fact; you want both). Plus 15 focused regression tests covering temporal validity, `INVALIDATED_BY`/`EVOLVED_INTO` suppression, and tag-filtered replacement injection. This is the same direction the forgetting-aware benchmarks (FAMA, out of ACL 2026) are pushing the whole field — don't reward a system for confidently recalling something that's no longer true.
 
 ### A new retrieval channel
 
@@ -69,11 +69,11 @@ Here's where the testing earned its keep. Four levers got built, measured on a 1
 | `SEARCH_TAG_SCORE_TOKEN_CAP` | Cap the tag-score denominator to fix query-length bias | Cap 2/3/4 → **−14 / −7 / −4pp Recall@5** (200 queries) |
 | `SEARCH_WEIGHT_RELEVANCE` | Fold consolidation-decay relevance into scoring | 0.0 by default = literal no-op; never beat baseline |
 
-The recency one is the trap worth naming. "Prefer the newest version of a fact" *sounds* like an obvious win. On a query set with real temporal intent, it probably is. On the broad BEAM mix, it cost half a point — most questions don't have temporal intent, so the re-rank is noise more often than signal.
+The recency one is the trap worth naming. "Prefer the newest version of a fact" _sounds_ like an obvious win. On a query set with real temporal intent, it probably is. On the broad BEAM mix, it cost half a point — most questions don't have temporal intent, so the re-rank is noise more often than signal.
 
 So `recency_bias=auto` stays in the box as a per-request option and a benchmark setting, **not** a default. Flipping any of these to on now would be shipping vibes. The bar is a judged A/B that beats the all-off baseline, and none of them cleared it yet.
 
-> Knowing *not* to flip a knob is a result. It's just not the one that feels like progress.
+> Knowing _not_ to flip a knob is a result. It's just not the one that feels like progress.
 
 ## The methodology problem behind the numbers
 
