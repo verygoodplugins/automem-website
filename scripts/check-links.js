@@ -117,8 +117,8 @@ async function stopServer(server) {
   console.error(`⚠️  Could not stop the server (process group ${server.pid})`);
 }
 
-// Wait for the server to answer. This asks for a static file because the home
-// page also needs the CMS database, which is checked separately.
+// Wait for the server to answer, with any status: a page or file that fails is
+// a result to report, not a server that is still starting.
 async function waitForServer(server, port, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -131,7 +131,7 @@ async function waitForServer(server, port, timeoutMs = 60000) {
         signal: AbortSignal.timeout(5000),
       });
       await response.body?.cancel();
-      if (response.status < 500) return;
+      return;
     } catch {
       // Not listening yet.
     }
@@ -175,7 +175,7 @@ async function main() {
     });
   }
 
-  const port = await findPort();
+  const port = await findPort(Number(process.env.CHECK_LINKS_PORT) || undefined);
   const serveCommand = getServeCommand(serveDir, port);
   console.log(`🚀 Starting server on port ${port}...`);
   console.log(`📁 Serving ${serveDir} via ${serveCommand.label}`);

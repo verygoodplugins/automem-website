@@ -41,7 +41,7 @@ const args = process.argv.slice(2);
 const port = Number(args[args.findIndex((arg) => arg === '--port' || arg === '-l') + 1]);
 const mode = process.env.FAKE_SERVER_MODE;
 const pages = {
-  '/': '<a href="/ok">ok</a>' + (mode === 'broken' ? '<a href="/missing">missing</a>' : '') + (mode === 'slow' ? '<a href="/slow">slow</a>' : ''),
+  '/': '<a href="/ok">ok</a>' + (mode === 'broken' ? '<a href="/missing">missing</a>' : '') + (mode === 'slow' ? '<a href="/slow">slow</a>' : '') + (mode === 'favicon-500' ? '<link rel="icon" href="/favicon.svg">' : ''),
   '/ok': '<p>ok</p>',
 };
 http.createServer((request, response) => {
@@ -49,6 +49,10 @@ http.createServer((request, response) => {
   if (request.url === '/' && mode === 'home-503') {
     response.writeHead(503, { 'content-type': 'text/plain' });
     response.end('Database migrations are required.');
+    return;
+  }
+  if (request.url === '/favicon.svg' && mode === 'favicon-500') {
+    response.writeHead(500).end();
     return;
   }
   const body = pages[request.url];
@@ -83,10 +87,20 @@ function canConnect(port, host) {
   });
 }
 
+// Lets the system pick, so test runs at the same time don't share a port.
+async function freePort() {
+  const server = net.createServer();
+  await new Promise((resolve) => server.listen(0, resolve));
+  const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
 // Runs the real script in a throwaway project whose `npx` is the fake above.
 async function runChecker(t, mode, { onOutput } = {}) {
   const root = makeProject(t);
   const pidsFile = join(root, 'pids.json');
+  const startPort = await freePort();
   mkdirSync(join(root, 'scripts'));
   mkdirSync(join(root, 'bin'));
   mkdirSync(join(root, 'dist', 'client'), { recursive: true });
@@ -104,6 +118,7 @@ async function runChecker(t, mode, { onOutput } = {}) {
       ...process.env,
       PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH}`,
       CHECK_LINKS_DEBUG: '1',
+      CHECK_LINKS_PORT: String(startPort),
       FAKE_SERVER: join(root, 'fake-server.mjs'),
       FAKE_SERVER_MODE: mode,
       FAKE_PIDS: pidsFile,
@@ -125,6 +140,7 @@ async function runChecker(t, mode, { onOutput } = {}) {
   const seconds = (Date.now() - started) / 1000;
 
   const port = Number(output.match(/Starting server on port (\d+)/)?.[1]);
+  assert.ok(port >= startPort, `started on port ${port}, not from ${startPort}`);
   const pids = mode === 'crash' ? [] : JSON.parse(readFileSync(pidsFile, 'utf8'));
   const leftRunning = pids.filter(isRunning);
   const portInUse = await canConnect(port, '127.0.0.1') || await canConnect(port, '::1');
@@ -237,6 +253,15 @@ test('a home page that fails is reported with its status and message', async (t)
 
   assert.equal(result.code, 1);
   assert.match(result.output, /home page returned HTTP 503: Database migrations are required\./i);
+  assert.ok(result.seconds < 10, `took ${result.seconds}s`);
+  assertServerStopped(result);
+});
+
+test('a failing static file is reported as a broken link, not as a server problem', async (t) => {
+  const result = await runChecker(t, 'favicon-500');
+
+  assert.equal(result.code, 1);
+  assert.match(result.output, /\[500\] http:\/\/localhost:\d+\/favicon\.svg/);
   assert.ok(result.seconds < 10, `took ${result.seconds}s`);
   assertServerStopped(result);
 });
