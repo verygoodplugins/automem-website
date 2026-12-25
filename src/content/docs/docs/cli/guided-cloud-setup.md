@@ -75,7 +75,7 @@ Railway (guided) does not discover or reuse an existing Railway deployment in th
 Once it has an endpoint, the installer:
 
 1. **Uses the endpoint + token** it read from guided Railway setup or that you pasted for InstaPods/Other.
-2. **Writes them to a `.env`** in the current directory (`AUTOMEM_API_URL`, plus `AUTOMEM_API_KEY` if the endpoint needs one).
+2. **Writes them to a `.env`** in the current directory (`AUTOMEM_API_URL` and `AUTOMEM_API_KEY`).
 3. **Wires your agents** — review the plan, approve, and it registers the MCP server for each selected agent, backing up every file it changes with a `.bak`.
 
 Nothing is written until you approve the plan, so a cloud run is as safe to preview as a local one.
@@ -113,7 +113,7 @@ The same flags work on the npm package, e.g. `npx @verygoodplugins/mcp-automem i
 | `--target` | `AUTOMEM_INSTALL_TARGET` | `cloud`, `local`, or `existing` |
 | `--cloud-provider` | `AUTOMEM_CLOUD_PROVIDER` | `instapods`, `railway`, or `other` |
 | `--endpoint` | `AUTOMEM_API_URL` | AutoMem HTTP API endpoint (for `existing`/`other`) |
-| `--api-key` | `AUTOMEM_API_KEY` | Bearer token for authenticated endpoints |
+| `--api-key` | `AUTOMEM_API_KEY` | The server's `AUTOMEM_API_TOKEN` |
 | `--clients` | `AUTOMEM_CLIENTS` | Agents to wire after deploy: `codex,claude-code,cursor,openclaw,hermes` |
 | `--no-agent-install` | `AUTOMEM_NO_AGENT_INSTALL=1` | Provision the endpoint only; skip agents |
 | `--yes` / `-y` | `AUTOMEM_YES=1` | Apply the reviewed plan without prompting |

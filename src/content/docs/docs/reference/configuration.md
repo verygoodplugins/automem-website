@@ -73,7 +73,7 @@ graph TB
             MCPServer["Node.js Server<br/>Binds to ::<br/>PORT from env"]
         end
 
-        subgraph api["memory-service"]
+        subgraph api["automem"]
             FlaskApp["Flask App<br/>app.py<br/>Binds to ::<br/>PORT from env"]
         end
 
@@ -85,7 +85,7 @@ graph TB
     Client -->|"HTTPS<br/>Public Domain"| MCPServer
     Client -->|"HTTPS<br/>Public Domain"| FlaskApp
 
-    MCPServer -->|"HTTP<br/>memory-service.railway.internal:8001"| FlaskApp
+    MCPServer -->|"HTTP<br/>automem.railway.internal:8001"| FlaskApp
     FlaskApp -->|"Redis Protocol<br/>falkordb.railway.internal:6379"| FalkorDB
 ```
 
@@ -360,7 +360,7 @@ The `mcp-automem` client uses two primary environment variables to locate and au
 |----------|----------|---------|-------------|
 | `AUTOMEM_API_URL` | No | `http://127.0.0.1:8001` | HTTP URL of the AutoMem service (written by the guided installer). Defaults to the local URL; set it for cloud |
 | `AUTOMEM_ENDPOINT` | No | — | Legacy alias for `AUTOMEM_API_URL` (still accepted) |
-| `AUTOMEM_API_KEY` | No | (none) | API key for authenticated instances (preferred name) |
+| `AUTOMEM_API_KEY` | Yes | (none) | The server's `AUTOMEM_API_TOKEN`. Local servers need it too: Docker Compose uses `test-token` by default |
 | `AUTOMEM_API_TOKEN` | No | (none) | Alternative name for the API key |
 | `AUTOMEM_PROCESS_TAG` | No | (none) | Process title tag for safe cleanup in multi-process environments |
 | `MCP_PROCESS_TAG` | No | (none) | Alternative process tag variable |

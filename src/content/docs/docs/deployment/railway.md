@@ -11,7 +11,7 @@ For the fastest hosted setup with generated MCP config, see [InstaPods Deploymen
 
 ## Overview
 
-Railway deployment provisions three services: the AutoMem Flask API (`memory-service`), FalkorDB graph database (`falkordb`), and optionally the MCP bridge for cloud AI platforms (`mcp-automem`). Railway handles container orchestration, internal networking via IPv6, persistent volumes, and health checks.
+Railway deployment provisions three services: the AutoMem Flask API (`automem`), FalkorDB graph database (`falkordb`), and optionally the MCP bridge for cloud AI platforms (`mcp-automem`). Railway handles container orchestration, internal networking via IPv6, persistent volumes, and health checks.
 
 ### Production Deployment Architecture
 
@@ -31,7 +31,7 @@ graph TB
         end
 
         subgraph services["Service Layer"]
-            subgraph api["memory-service"]
+            subgraph api["automem"]
                 FlaskApp["python app.py<br/>Flask<br/>PORT=8001"]
                 Workers["Background Workers<br/>enrichment_worker<br/>embedding_worker<br/>consolidation_worker<br/>sync_worker"]
             end
@@ -67,7 +67,7 @@ graph TB
     Domain1 --> FlaskApp
     Domain2 --> MCPBridge
 
-    MCPBridge -->|"http://memory-service.railway.internal:8001<br/>AUTOMEM_API_URL"| FlaskApp
+    MCPBridge -->|"http://automem.railway.internal:8001<br/>AUTOMEM_API_URL"| FlaskApp
 
     FlaskApp -->|"redis://falkordb.railway.internal:6379<br/>FALKORDB_HOST"| FalkorDB
     FlaskApp -->|HTTPS| Qdrant
@@ -90,7 +90,11 @@ The Railway template automates service provisioning with pre-configured environm
 
 ### What Gets Deployed
 
-The template deploys prebuilt images. It names the API `automem` and the bridge `mcp-automem`. The rest of this page calls the API `memory-service`, as in the manual setup.
+The template deploys prebuilt images. It names the API `automem` and the bridge `mcp-automem`, and the rest of this page uses the same names.
+
+:::note[If your API service is called memory-service]
+Earlier versions of this page used that name for the manual setup. You don't need to rename the service. Railway builds the internal hostname from the service name, so use `memory-service` wherever this page says `automem`, for example `http://memory-service.railway.internal:8001`.
+:::
 
 | Service | Image | Purpose | Public Domain |
 |---|---|---|---|
@@ -147,7 +151,7 @@ Do NOT add `--requirepass` to `REDIS_ARGS`. FalkorDB handles authentication via 
 
 ### Step 2: Memory Service
 
-The `memory-service` runs the Flask API, background workers, and handles all memory operations.
+This service runs the Flask API and background workers, and handles all memory operations. Name it `automem`, as the template does. The bridge finds it by that name.
 
 **Build Configuration**
 
@@ -160,7 +164,7 @@ Root Directory: (empty - use repo root)
 Railway detects the repo's `Dockerfile` and builds from it. The repo has no `railway.json` or `railway.toml`: Railway [deprecated Config as Code](https://docs.railway.com/config-as-code) and stops reading those files on 2027-01-01. Releases up to v0.16.3 contain them, and until that date the file overrides the service settings on a service that already uses it. The health check, restart policy and replicas are settings on the Railway service. The default restart policy, On Failure with 10 retries, is fine.
 
 :::caution[PORT is required]
-`PORT=8001` is **required**. AutoMem's own default already falls back to `8001` when `PORT` is unset (`automem/runtime_wiring.py`), but Railway does not guarantee that fallback is reachable from other services unless the variable is set explicitly — so set `PORT=8001` on the `memory-service` regardless.
+`PORT=8001` is **required**. AutoMem's own default already falls back to `8001` when `PORT` is unset (`automem/runtime_wiring.py`), but Railway does not guarantee that fallback is reachable from other services unless the variable is set explicitly. Set `PORT=8001` on the `automem` service either way.
 :::
 
 **Variable Reference Patterns**
@@ -205,7 +209,7 @@ Set the root directory on the service. Railway then detects the `Dockerfile` in 
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
-| `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
+| `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://automem.railway.internal:8001`. The default is a local address, so set it |
 | `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
 | `MCP_OAUTH_SECRET` | For OAuth sign-in | None | Turns on OAuth sign-in, which ChatGPT and grok.com need. At least 32 random characters. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
 | `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
@@ -277,7 +281,7 @@ Services communicate using internal hostnames:
 
 | Service Name | Internal Hostname | Port | Usage |
 |---|---|---|---|
-| `memory-service` | `memory-service.railway.internal` | 8001 | MCP bridge connects here |
+| `automem` | `automem.railway.internal` | 8001 | MCP bridge connects here |
 | `falkordb` | `falkordb.railway.internal` | 6379 | Memory service connects here |
 
 The internal hostname is automatically set by Railway as `<service-name>.railway.internal`.
@@ -405,7 +409,9 @@ graph TB
 
 ## Environment Variables Reference
 
-### memory-service Variables
+<span id="memory-service-variables"></span>
+
+### automem Variables
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -443,7 +449,7 @@ graph TB
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
-| `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
+| `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://automem.railway.internal:8001`. The default is a local address, so set it |
 | `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
 | `MCP_OAUTH_SECRET` | For OAuth sign-in | None | Turns on OAuth sign-in, which ChatGPT and grok.com need. At least 32 random characters. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
 | `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
@@ -458,11 +464,11 @@ graph TB
 Error: connect ECONNREFUSED fd12:ca03:42be:0:1000:50:1079:5b6c:8001
 ```
 
-MCP bridge or other services cannot connect to `memory-service`.
+MCP bridge or other services cannot connect to the `automem` service.
 
 **Solution 1: Add PORT Variable**
 
-Most common cause. AutoMem defaults to port `8001` when `PORT` is unset, but other services need a known, explicitly-set port to connect to reliably. Add `PORT=8001` to `memory-service` variables in Railway Dashboard, then redeploy.
+Most common cause. AutoMem defaults to port `8001` when `PORT` is unset, but other services need a known, explicitly-set port to connect to reliably. Add `PORT=8001` to the `automem` service's variables in Railway Dashboard, then redeploy.
 
 **Solution 2: Update IPv6 Binding**
 
@@ -470,7 +476,7 @@ If using older AutoMem versions (before v0.7.1), the service bound only to IPv4.
 
 **Solution 3: Verify Internal Hostname**
 
-Ensure the MCP bridge uses `AUTOMEM_API_URL=http://memory-service.railway.internal:8001` (internal hostname, not the public domain).
+Ensure the MCP bridge uses `AUTOMEM_API_URL=http://automem.railway.internal:8001` (internal hostname, not the public domain). The first part must be the API service's name on Railway, so change it if yours isn't `automem`.
 
 ### 403 Invalid Host From the MCP Bridge
 
@@ -563,7 +569,7 @@ Railway uses usage-based pricing with resource limits.
 
 | Service | RAM | vCPU | Storage | Est. Cost/Month |
 |---|---|---|---|---|
-| `memory-service` | 512MB | 0.5 | - | ~$5 |
+| `automem` | 512MB | 0.5 | - | ~$5 |
 | `falkordb` | 1GB | 1.0 | 2GB volume | ~$10 |
 | `mcp-automem` | 256MB | 0.25 | - | ~$2-3 |
 
@@ -594,7 +600,7 @@ Railway uses usage-based pricing with resource limits.
    - Update `AUTOMEM_API_TOKEN` and `ADMIN_API_TOKEN` via Railway Dashboard
    - Redeploy affected services
 4. **Disable Public Domains on FalkorDB**
-   - Only `memory-service` and `mcp-automem` need public access
+   - Only `automem` and `mcp-automem` need public access
    - FalkorDB should only be accessible via internal network or TCP Proxy
 5. **Service Naming Stability**
    - Internal DNS is based on service name (`<name>.railway.internal`)
