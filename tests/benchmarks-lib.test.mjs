@@ -34,6 +34,10 @@ test("sourceLabel and artifactUrl produce human-facing source references", () =>
     artifactUrl("verygoodplugins/automem", "benchmarks/EXPERIMENT_LOG.md"),
     "https://github.com/verygoodplugins/automem/blob/main/benchmarks/EXPERIMENT_LOG.md",
   );
+  assert.equal(
+    artifactUrl("verygoodplugins/automem", "benchmarks/EXPERIMENT_LOG.md", "abc123"),
+    "https://github.com/verygoodplugins/automem/blob/abc123/benchmarks/EXPERIMENT_LOG.md",
+  );
 });
 
 test("benchmark context keeps interpretation and comparison guardrails explicit", () => {

@@ -17,7 +17,7 @@ export const benchmarkMeaningCards = [
     summary:
       "Separates retrieval from answer synthesis: did the top five results include at least one session that supports the answer?",
     detail:
-      "LongMemEval full reached recall@5 97.60%. For 51 of its 73 wrong answers, recall had returned every labelled supporting session, so most misses come after retrieval.",
+      "LongMemEval full reached recall@5 97.60%. For 51 of its 73 wrong answers, recall had returned every labelled supporting session.",
   },
 ];
 
@@ -229,6 +229,6 @@ export function sourceLabel(source) {
   return source.split(";")[0];
 }
 
-export function artifactUrl(sourceRepo, path) {
-  return `https://github.com/${sourceRepo}/blob/main/${path}`;
+export function artifactUrl(sourceRepo, path, ref = "main") {
+  return `https://github.com/${sourceRepo}/blob/${ref}/${path}`;
 }

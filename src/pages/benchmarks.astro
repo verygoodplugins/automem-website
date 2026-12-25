@@ -513,7 +513,7 @@ function toneClasses(status) {
                   {claim.artifact.gitignored ? (
                     <span> Generated result file (gitignored); see the experiment log for path and run context.</span>
                   ) : (
-                    <a href={artifactUrl(benchmarkData.sourceRepo, claim.artifact.path)} target="_blank" rel="noopener noreferrer" class="text-lab-accent-text hover:underline">
+                    <a href={artifactUrl(benchmarkData.sourceRepo, claim.artifact.path, benchmarkData.sourceSha)} target="_blank" rel="noopener noreferrer" class="text-lab-accent-text hover:underline">
                       Run manifest
                     </a>
                   )}
