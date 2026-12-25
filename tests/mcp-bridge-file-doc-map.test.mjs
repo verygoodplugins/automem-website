@@ -100,3 +100,37 @@ test('every page the bridge entries point at exists', async () => {
     await assert.doesNotReject(access(path.join(docsRoot, `${slug}.md`)), `${slug} has no page`);
   }
 });
+
+const GUIDE = 'getting-started/choose-your-connection';
+const EXPECTED = {
+  'mcp-automem': {
+    'src/cli/connection.ts': [GUIDE, 'cli/setup'],
+    'src/cli/clients.ts': [GUIDE, 'cli/setup'],
+    'src/endpoint-classifier.ts': [GUIDE, 'cli/setup', 'operations/troubleshooting'],
+    'src/cli/copilot.ts': ['platforms/github-copilot', 'cli/platform-installers'],
+    'src/cli/codex-config.ts': ['platforms/codex'],
+    'plugins/automem-remote/.claude-plugin/plugin.json': [GUIDE, 'platforms/claude-code'],
+    'plugins/automem/.cursor-plugin/plugin.json': [GUIDE, 'platforms/cursor', 'platforms/grok'],
+    '.cursor-plugin/marketplace.json': ['platforms/cursor', 'platforms/grok', 'development/releases'],
+    'plugins/automem/.codex-plugin/plugin.json': ['platforms/codex', 'platforms/chatgpt'],
+    '.agents/plugins/marketplace.json': ['platforms/codex', 'platforms/chatgpt', 'development/releases'],
+    'plugins/automem/.grok-plugin/plugin.json': ['platforms/grok'],
+    '.grok-plugin/marketplace.json': ['platforms/grok', 'development/releases'],
+    'src/plugin-packages/metadata.ts': ['platforms/claude-code', 'platforms/cursor', 'platforms/codex', 'platforms/grok'],
+    'INSTALLATION.md': [GUIDE],
+  },
+  automem: {
+    'mcp-sse-server/server.js': [GUIDE], 'mcp-sse-server/oauth.js': [GUIDE], 'docs/MCP_SSE.md': [GUIDE],
+    // The bridge takes its tools from the npm version pinned here.
+    'mcp-sse-server/package.json': [GUIDE, 'architecture/mcp-bridge', 'reference/api/direct-vs-mcp'],
+    'docs/MCP_TRANSPORT_PARITY.md': ['architecture/mcp-bridge', 'reference/api/direct-vs-mcp'],
+  },
+};
+test('files that decide how a host connects flag the pages that explain it', async () => {
+  const map = await readMap();
+  for (const [repo, files] of Object.entries(EXPECTED)) {
+    for (const [file, pages] of Object.entries(files)) {
+      for (const page of pages) assert.ok(affectedDocs(map[repo], [file]).includes(page), `${file} should flag ${page}`);
+    }
+  }
+});
