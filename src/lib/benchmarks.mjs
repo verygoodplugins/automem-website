@@ -40,7 +40,7 @@ export const benchmarkComparisonRows = [
   {
     label: "BEAM (neutral harness)",
     status: "apples-to-apples",
-    note: "The one axis where AutoMem and published competitors ran the same benchmark under the same neutral harness. AutoMem is #2 — above Honcho at every tier, below Hindsight. LongMemEval-V2 is still tracked as a future surface.",
+    note: "The one axis where AutoMem and published competitors ran the same benchmark under the same neutral harness. AutoMem is #2, behind Hindsight. It scores 16.8 points above Honcho at 10M tokens; at 500K and 1M the two are too close to separate. LongMemEval-V2 is still tracked as a future surface.",
   },
 ];
 
@@ -90,7 +90,7 @@ export const publishedBenchmarkRows = [
     longMemEval: "74.4%",
     other: "AMB single-query",
     status: "neutral AMB run",
-    note: "Scores from the neutral Agent Memory Benchmark, the comparable ones. AutoMem's own-harness runs are listed separately below.",
+    note: "Scores from the neutral Agent Memory Benchmark run shown at the top of this page. AutoMem's own-harness runs are listed separately below.",
     sourceLabel: "AutoMem experiment log",
     sourceUrl: "https://github.com/verygoodplugins/automem/blob/main/benchmarks/EXPERIMENT_LOG.md",
   },

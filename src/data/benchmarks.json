@@ -57,7 +57,7 @@
     "core3Caveat": "On conversational Core-3, AutoMem trails the AMB leader Hindsight on all three (locomo 85.1 vs 92, longmemeval 74.4 vs 94.6, personamem 76.1 vs 86.6). The strength is large-context BEAM scaling and context-token efficiency, not verbatim conversational recall.",
     "beam": {
       "scale": "rubric-mean (0 / 0.5 / 1 per item, averaged) - a different scale than pass/fail benchmarks",
-      "note": "BEAM is the only same-benchmark, same-harness, apples-to-apples axis vs published competitors. AutoMem beats Honcho at every tier; the margin grows with scale. AutoMem is a clear #2 behind Hindsight (vectorize's own reference system).",
+      "note": "BEAM is the only same-benchmark, same-harness, apples-to-apples axis vs published competitors. AutoMem is #2, behind Hindsight (vectorize's own reference system). It is well ahead of Honcho at 10M tokens (+16.8pp). At 500K and 1M the +0.7pp gaps are inside AutoMem's 95% confidence interval, so those tiers show no measurable difference. The 100K score comes from three runs with no confidence interval, so we don't call that gap either way.",
       "rows": [
         {
           "tier": "100K",
@@ -66,6 +66,7 @@
           "honcho": "63.0%",
           "hindsight": "~73%",
           "deltaVsHoncho": "+4.5",
+          "deltaNote": "no confidence interval",
           "contextTokens": "3,842"
         },
         {
@@ -75,6 +76,7 @@
           "honcho": "64.9%",
           "hindsight": "band",
           "deltaVsHoncho": "+0.7",
+          "deltaNote": "inside 95% CI",
           "contextTokens": "3,929"
         },
         {
@@ -84,6 +86,7 @@
           "honcho": "63.1%",
           "hindsight": "band",
           "deltaVsHoncho": "+0.7",
+          "deltaNote": "inside 95% CI",
           "contextTokens": "3,900"
         },
         {
@@ -93,6 +96,7 @@
           "honcho": "40.6%",
           "hindsight": "~64%",
           "deltaVsHoncho": "+16.8",
+          "deltaNote": "outside 95% CI",
           "contextTokens": "3,932"
         }
       ],

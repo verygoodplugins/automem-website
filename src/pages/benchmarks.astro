@@ -63,9 +63,9 @@ function toneClasses(status) {
           <p class="text-lg md:text-xl text-lab-muted leading-relaxed max-w-2xl">
             AutoMem's primary numbers now come from the <span class="text-lab-text">neutral Agent Memory Benchmark</span> —
             the standardized answerer, judge, and grader the harness ran for AutoMem. <span class="text-lab-text">BEAM</span> is
-            the one same-harness, apples-to-apples axis against published competitors, and there AutoMem is a clear
-            <span class="text-lab-text">#2</span>: ahead of Honcho at every scale, with the lead widening to +16.8pp at
-            10M. Competitor figures elsewhere are their own published / self-reported numbers, and the conversational-recall
+            the one same-harness, apples-to-apples axis against published competitors, and there AutoMem is
+            <span class="text-lab-text">#2</span> behind Hindsight. At 10M tokens it scores 16.8 points above Honcho; at 500K and 1M
+            the two are too close to separate. Competitor figures elsewhere are their own published / self-reported numbers, and the conversational-recall
             gap behind Hindsight is named here too, not hidden.
           </p>
           <div class="mt-8 flex flex-wrap gap-4">
@@ -205,7 +205,10 @@ function toneClasses(status) {
                       </td>
                       <td class="p-4 whitespace-nowrap">{row.honcho}</td>
                       <td class="p-4 text-lab-muted whitespace-nowrap">{row.hindsight}</td>
-                      <td class="p-4 text-lab-success font-bold whitespace-nowrap">{row.deltaVsHoncho}</td>
+                      <td class={`p-4 font-bold whitespace-nowrap ${row.deltaNote === 'outside 95% CI' ? 'text-lab-success' : 'text-lab-muted'}`}>
+                        {row.deltaVsHoncho}
+                        <div class="text-xs text-lab-muted font-normal">{row.deltaNote}</div>
+                      </td>
                       <td class="p-4 text-lab-muted whitespace-nowrap">{row.contextTokens}</td>
                     </tr>
                   ))}

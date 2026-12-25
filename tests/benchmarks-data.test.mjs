@@ -53,3 +53,25 @@ test("the comparison table uses AutoMem's neutral scores, not its own-harness on
   assert.equal(row.locomo, neutral("LoCoMo"));
   assert.equal(row.longMemEval, neutral("LongMemEval"));
 });
+
+// automem benchmarks/EXPERIMENT_LOG.md: "Do not describe AutoMem as ahead of Honcho on every BEAM tier."
+test("no page claims AutoMem beats Honcho on every BEAM tier", async () => {
+  const files = ["src/data/benchmarks.json", "src/lib/benchmarks.mjs", "src/pages/benchmarks.astro", "src/pages/index.astro"];
+
+  for (const file of files) {
+    const text = (await readFile(file, "utf8")).replace(/\s+/g, " ");
+    assert.doesNotMatch(text, /(above|ahead of|beats) Honcho (at every|everywhere|on every)/i, file);
+  }
+});
+
+test("only BEAM gaps larger than AutoMem's confidence interval are marked as real", () => {
+  for (const row of data.ambSubmission.beam.rows) {
+    const interval = row.automemDetail.match(/^\+\/-([\d.]+)/)?.[1];
+    const expected = !interval
+      ? "no confidence interval"
+      : Number(row.deltaVsHoncho) > Number(interval)
+        ? "outside 95% CI"
+        : "inside 95% CI";
+    assert.equal(row.deltaNote, expected, row.tier);
+  }
+});
