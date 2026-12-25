@@ -80,6 +80,11 @@ function patchGeneratedWranglerJson(path) {
       changed = true;
     }
 
+    if (previewConfig.r2_buckets) {
+      json.r2_buckets = previewConfig.r2_buckets;
+      changed = true;
+    }
+
     if (previewConfig.vars) {
       json.vars = previewConfig.vars;
       changed = true;
@@ -246,6 +251,8 @@ const routesJson = JSON.stringify({
     '/',
     '/.well-known/api-catalog',
     '/_emdash/*',
+    // EmDash 1.x points uploaded images on public pages at this endpoint.
+    '/_image',
     '/api/*',
     '/admin/*',
     '/blog',
