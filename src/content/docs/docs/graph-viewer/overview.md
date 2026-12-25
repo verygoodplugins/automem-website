@@ -27,7 +27,7 @@ The `automem` API keeps a [`/viewer` compatibility route](https://github.com/ver
 
 ### 3D Graph Canvas
 
-The core visualization uses [React Three Fiber](https://docs.pmnd.rs/react-three-fiber) with [d3-force-3d](https://github.com/vasturiano/d3-force-3d) to render memory nodes and relationship edges in a physics-based 3D layout. Nodes are colored and sized by memory type, importance, or custom attributes. Edges reflect relationship types (`RELATES_TO`, `LEADS_TO`, `EVOLVED_INTO`, etc.) with distinct visual styles from the canonical palette.
+The core visualization uses [React Three Fiber](https://docs.pmnd.rs/react-three-fiber) with [d3-force-3d](https://github.com/vasturiano/d3-force-3d) to render memory nodes and relationship edges in a physics-based 3D layout. Nodes are colored and sized by memory type, importance, or custom attributes. Edges reflect relationship types (`RELATES_TO`, `LEADS_TO`, `EVOLVED_INTO`, etc.) with distinct visual styles from the canonical palette. Machine-made (inferred) link types — `SIMILAR_TO`, `PRECEDED_BY`, `DISCOVERED` — use muted earth tones and have their own toggle in Settings → Relationships, so they can be hidden without affecting authored links.
 
 The **StatsBar** uses honest scope language throughout the app:
 
@@ -56,10 +56,34 @@ The `useExpandableGraph` hook maintains a live, growing graph on top of the immu
 
 Click any node to open the Inspector, which shows full memory details: content, type, confidence, tags, importance, timestamps, metadata, and connected relationships. You can edit importance, delete memories, expand neighborhoods, and start pathfinding from here. The panel is resizable via drag handles.
 
+When a node was returned by a search, the Inspector shows a **Why it was recalled** section (`RecallBreakdown`). It answers two questions: how the memory got into the results list (which retrieval channel found it), and what its score is made of (the signals and their weights). The score bar is split into three tones — match signals, memory signals, and boosts. When the server's weights cannot be reproduced from the response, the section shows the raw signals instead of a weighted breakdown.
+
 ### Search & Triage
 
 - **SearchBar** — Debounced search box with recent-search history. Tag-only queries filter the loaded graph client-side; text queries call whole-store semantic search via `/recall`.
 - **SearchResultsList** — A triage surface over `/recall` results: sort by relevance, recency, or importance; filter by memory type; load off-graph matches into the scene with a **+ load** affordance. Clicking a result flies to an in-graph node or injects an off-graph one.
+
+### Live Activity
+
+The **LiveActivityPanel** subscribes to the AutoMem activity stream (`GET /stream`, Server-Sent Events) and shows what the store is doing in real time. The ticker appears in the top-left and lists stores, recalls, associations, updates, deletes, and consolidations as they happen, newest first.
+
+- **Masked by default** — memory text and search queries show as grey bars to protect privacy on shared screens. Toggle the eye icon to reveal them for the current session only (never persisted).
+- **Pause** — freezes the ticker and the scene's activity glows. Events that arrive while paused are held and replayed on resume.
+- **Collapsible** — the list height collapses but the status indicator stays visible.
+- **Clickable rows** — a row that names a memory currently in the graph is a button that selects that node.
+
+The stream uses a `fetch` body reader with the `X-API-Key` header (not `EventSource`), so the token is never exposed in the URL. On a quiet store it may take up to 30 seconds for the connection to fully open.
+
+**Glow grammar.** The **Legend** in the top-right corner is the written form of the scene's visual rules:
+
+| Channel | Meaning |
+|---------|---------|
+| Size and glow | Importance in view |
+| Flash | Active or found just now (stored, linked, updated, a hop ripple, or the best results of your search arriving) |
+| Bright pulse | Direction of travel along a link |
+| Dimmed | Outside the current search, filter, or selection |
+
+Brightness is spent only on importance and activity. Nothing else may change a node's brightness without also updating the Legend.
 
 ### Timeline & Time Travel
 
@@ -92,8 +116,8 @@ The `useClusterDetection` hook drives **ClusterBoundaries** and **ClusterLabels*
 |-----|--------|
 | `↑` `↓` `←` `→` | Navigate between nodes |
 | `Shift` + `↑` `↓` | Navigate in the Z axis |
-| `Tab` | Next node |
-| `Shift` + `Tab` | Previous node |
+| `]` | Next node |
+| `[` | Previous node |
 | `Esc` | Deselect, or cancel pathfinding |
 | `P` | Find a path from the selected node |
 | `R` | Reheat the simulation |
@@ -123,12 +147,18 @@ This feature is experimental and requires camera permission.
 src/
 ├── App.tsx                    # Main app shell, state orchestration
 ├── api/
-│   └── client.ts              # AutoMem API client (auth, fetch)
+│   ├── client.ts              # AutoMem API client (auth, fetch)
+│   └── stream.ts              # SSE stream reader (fetch-based, not EventSource)
 ├── components/                # UI components
 │   ├── GraphCanvas.tsx        # React Three Fiber 3D renderer
 │   ├── Inspector.tsx          # Node detail panel + expand/delete
+│   ├── RecallBreakdown.tsx    # "Why it was recalled" score breakdown
 │   ├── SearchBar.tsx          # Search box (in-graph filter + /recall)
 │   ├── SearchResultsList.tsx  # /recall triage surface
+│   ├── LiveActivityPanel.tsx  # Live stream panel (owns useLiveActivity)
+│   ├── ActivityTicker.tsx     # Scrolling ticker rows, pause/reveal/collapse
+│   ├── ActivityPulses.tsx     # Travelling dots along edges from activity bus
+│   ├── Legend.tsx             # Glow-grammar key (top-right)
 │   ├── TimelineBar.tsx        # Temporal scrubber
 │   ├── PathfindingOverlay.tsx # Shortest-path visualization
 │   ├── ClusterBoundaries.tsx  # Cluster boundary rendering
@@ -143,6 +173,7 @@ src/
 │   ├── useExpandableGraph.ts  # Merge-on-expand graph model
 │   ├── useAuth.ts             # Token management
 │   ├── useForceLayout.ts      # Physics simulation config
+│   ├── useLiveActivity.ts     # Stream subscription, ticker items, graph append
 │   ├── useTimeTravel.ts       # Temporal navigation
 │   ├── usePathfinding.ts      # Shortest-path algorithm
 │   ├── useClusterDetection.ts # Spatial clustering
@@ -150,7 +181,10 @@ src/
 │   └── ...
 └── lib/
     ├── types.ts               # TypeScript type definitions
-    ├── edgeStyles.ts          # Relationship visual styles
+    ├── activity.ts            # Module-singleton activity bus (fires/pulses)
+    ├── edgeStyles.ts          # Relationship visual styles + isRelationVisible
+    ├── recallExplain.ts       # Score/signal breakdown from /recall response
+    ├── streamEvents.ts        # ActivityItem and ActivityKind types
     ├── palette.ts             # Canonical type/edge colors
     └── sounds.ts              # UI sound effects
 ```
