@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 
@@ -10,7 +11,7 @@ async function sources(dir = 'src/') {
   for (const entry of await readdir(new URL(dir, root), { withFileTypes: true })) {
     const path = `${dir}${entry.name}`;
     if (entry.isDirectory()) out.push(...(await sources(`${path}/`)));
-    else if (/\.(?:astro|tsx?|mjs)$/u.test(entry.name)) out.push({ path, text: await read(path) });
+    else if (/\.(?:astro|tsx?|m?js)$/u.test(entry.name)) out.push({ path, text: await read(path) });
   }
   return out;
 }
@@ -31,7 +32,24 @@ test('analytics and signup claims match what the site loads', async () => {
   // A new third-party script has to be added to the privacy page first.
   const hosts = files.flatMap(({ text }) =>
     [...text.matchAll(/(?:<script[^>]*\ssrc=|\.src = )["']https:\/\/([^/"']+)/gu)].map(([, host]) => host));
-  assert.deepEqual([...new Set(hosts)].sort(), ['api.pirsch.io', 'challenges.cloudflare.com']);
+  assert.deepEqual([...new Set(hosts)].sort(), ['api.pirsch.io']);
+});
+
+test('the middleware has no signup route', async () => {
+  assert.doesNotMatch(await read('src/middleware.ts'), /\/api\/signup/u);
+});
+
+test('the signup handler and the broadcast sender are gone', () => {
+  for (const path of ['functions/api/signup.js', 'functions/admin/broadcast.js']) {
+    assert.ok(!existsSync(new URL(path, root)), path);
+  }
+});
+
+test('nothing posts to the signup route or adds to the waitlist', async () => {
+  const files = [...(await sources()), ...(await sources('functions/'))];
+  assert.ok(files.some(({ path }) => path === 'functions/confirm.js'), 'functions/ was scanned');
+  const collects = /\/api\/signup|INSERT\s+(?:OR\s+\w+\s+)?INTO\s+["'`]?waitlist/iu;
+  assert.deepEqual(files.filter(({ text }) => collects.test(text)).map(({ path }) => path), []);
 });
 
 test('the privacy page covers the product and claims nothing the code cannot back', async () => {
