@@ -34,6 +34,10 @@ test("sourceLabel and artifactUrl produce human-facing source references", () =>
     artifactUrl("verygoodplugins/automem", "benchmarks/EXPERIMENT_LOG.md"),
     "https://github.com/verygoodplugins/automem/blob/main/benchmarks/EXPERIMENT_LOG.md",
   );
+  assert.equal(
+    artifactUrl("verygoodplugins/automem", "benchmarks/EXPERIMENT_LOG.md", "abc123"),
+    "https://github.com/verygoodplugins/automem/blob/abc123/benchmarks/EXPERIMENT_LOG.md",
+  );
 });
 
 test("benchmark context keeps interpretation and comparison guardrails explicit", () => {
@@ -58,7 +62,7 @@ test("benchmark context keeps interpretation and comparison guardrails explicit"
 
 test("benchmark timeline summarizes the release path without overemphasizing old bundle framing", () => {
   assert.equal(benchmarkTimeline.at(0)?.date, "Feb 2026");
-  assert.equal(benchmarkTimeline.at(-1)?.date, "Jun 2026");
+  assert.equal(benchmarkTimeline.at(-1)?.date, "Nov 2026");
   assert.doesNotMatch(benchmarkTimeline.at(-1)?.summary ?? "", new RegExp("publication" + " bundle", "i"));
 });
 

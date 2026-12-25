@@ -3,19 +3,21 @@ export const benchmarkMeaningCards = [
     title: "LongMemEval",
     summary:
       "Tests long-range episodic memory: can the system recover facts and updates from a large personal-memory history and answer with the right evidence?",
-    detail: "Current full run: 500 questions with a separate answer model and judge.",
+    detail: "Latest full run, 22 October 2026: 500 questions with a separate answer model and judge.",
   },
   {
     title: "LoCoMo",
     summary:
       "Tests conversational memory: multi-session QA over long dialogues, including temporal, single-hop, and multi-hop questions.",
-    detail: "Current full run: 10 conversations and 1,986 judged questions.",
+    detail:
+      "AutoMem's own LoCoMo run (10 conversations, 1,986 questions) is a diagnostic, because its harness looks up the evidence for each question. For accuracy, use the neutral benchmark score above.",
   },
   {
     title: "Recall@5",
     summary:
-      "Separates retrieval from answer synthesis: did the five returned memories include the evidence needed to answer correctly?",
-    detail: "LongMemEval full reached recall@5 97.00%, so many remaining misses are synthesis or representation work.",
+      "Separates retrieval from answer synthesis: did the top five results include at least one session that supports the answer?",
+    detail:
+      "LongMemEval full reached recall@5 97.60%. For 51 of its 73 wrong answers, every labelled supporting session was among the ten results recall returned.",
   },
 ];
 
@@ -23,7 +25,7 @@ export const benchmarkComparisonRows = [
   {
     label: "AutoMem canonical runs",
     status: "official rerun",
-    note: "Generated from the main repository benchmark artifacts with publishable flags, pinned judges, and reproduction links.",
+    note: "Taken from the main repository's experiment log, with a pinned judge and a committed run manifest.",
   },
   {
     label: "Mem0, Zep/Graphiti, Letta, A-MEM",
@@ -38,7 +40,7 @@ export const benchmarkComparisonRows = [
   {
     label: "BEAM (neutral harness)",
     status: "apples-to-apples",
-    note: "The one axis where AutoMem and published competitors ran the same benchmark under the same neutral harness. AutoMem is #2 — above Honcho at every tier, below Hindsight. LongMemEval-V2 is still tracked as a future surface.",
+    note: "The one axis where AutoMem and published competitors ran the same benchmark under the same neutral harness. AutoMem is #2, behind Hindsight. It scores 16.8 points above Honcho at 10M tokens; at 500K and 1M the two are too close to separate. LongMemEval-V2 is still tracked as a future surface.",
   },
 ];
 
@@ -69,16 +71,26 @@ export const benchmarkTimeline = [
     summary:
       "Submitted to the neutral Agent Memory Benchmark — same answerer and judge as everyone else. A clear #2 on BEAM scaling, with the conversational-recall gap named openly.",
   },
+  {
+    date: "Oct 2026",
+    title: "Fresh full rerun",
+    summary: "Reran both internal benchmarks in full from newly ingested data. LongMemEval scored 85.40% (427/500).",
+  },
+  {
+    date: "Nov 2026",
+    title: "LoCoMo relabelled",
+    summary: "Relabelled every internal LoCoMo score as a diagnostic, because the harness supplies the evidence itself.",
+  },
 ];
 
 export const publishedBenchmarkRows = [
   {
     system: "AutoMem",
-    locomo: "84.74%",
-    longMemEval: "87.00%",
-    other: "recall@5 97.00%",
-    status: "official AutoMem rerun",
-    note: "Same canonical results shown above; included here so readers can scan against external reported rows.",
+    locomo: "85.1%",
+    longMemEval: "74.4%",
+    other: "AMB single-query",
+    status: "neutral AMB run",
+    note: "Scores from the neutral Agent Memory Benchmark run shown at the top of this page. AutoMem's own-harness runs are listed separately below.",
     sourceLabel: "AutoMem experiment log",
     sourceUrl: "https://github.com/verygoodplugins/automem/blob/main/benchmarks/EXPERIMENT_LOG.md",
   },
@@ -217,6 +229,6 @@ export function sourceLabel(source) {
   return source.split(";")[0];
 }
 
-export function artifactUrl(sourceRepo, path) {
-  return `https://github.com/${sourceRepo}/blob/main/${path}`;
+export function artifactUrl(sourceRepo, path, ref = "main") {
+  return `https://github.com/${sourceRepo}/blob/${ref}/${path}`;
 }

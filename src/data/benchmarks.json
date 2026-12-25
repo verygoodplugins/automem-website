@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-05-18T06:20:58Z",
+  "generatedAt": "2026-10-23T02:15:59Z",
   "sourceRepo": "verygoodplugins/automem",
-  "sourceSha": "a742602f5d6ad2dea5a4d3c387d5b49d610afe2c",
+  "sourceSha": "060b28054e47e3a667b3563a4fed99484739a370",
   "officialClaimSource": "benchmarks/EXPERIMENT_LOG.md",
   "judgePolicy": "docs/BENCHMARK_JUDGE_POLICY.md",
   "ambSubmission": {
@@ -57,7 +57,7 @@
     "core3Caveat": "On conversational Core-3, AutoMem trails the AMB leader Hindsight on all three (locomo 85.1 vs 92, longmemeval 74.4 vs 94.6, personamem 76.1 vs 86.6). The strength is large-context BEAM scaling and context-token efficiency, not verbatim conversational recall.",
     "beam": {
       "scale": "rubric-mean (0 / 0.5 / 1 per item, averaged) - a different scale than pass/fail benchmarks",
-      "note": "BEAM is the only same-benchmark, same-harness, apples-to-apples axis vs published competitors. AutoMem beats Honcho at every tier; the margin grows with scale. AutoMem is a clear #2 behind Hindsight (vectorize's own reference system).",
+      "note": "BEAM is the only same-benchmark, same-harness, apples-to-apples axis vs published competitors. AutoMem is #2, behind Hindsight (vectorize's own reference system). It is well ahead of Honcho at 10M tokens (+16.8pp). At 500K and 1M the +0.7pp gaps are inside AutoMem's 95% confidence interval, so those tiers show no measurable difference. The 100K score comes from three runs with no confidence interval, so we don't call that gap either way.",
       "rows": [
         {
           "tier": "100K",
@@ -66,6 +66,7 @@
           "honcho": "63.0%",
           "hindsight": "~73%",
           "deltaVsHoncho": "+4.5",
+          "deltaNote": "no confidence interval",
           "contextTokens": "3,842"
         },
         {
@@ -75,6 +76,7 @@
           "honcho": "64.9%",
           "hindsight": "band",
           "deltaVsHoncho": "+0.7",
+          "deltaNote": "inside 95% CI",
           "contextTokens": "3,929"
         },
         {
@@ -84,6 +86,7 @@
           "honcho": "63.1%",
           "hindsight": "band",
           "deltaVsHoncho": "+0.7",
+          "deltaNote": "inside 95% CI",
           "contextTokens": "3,900"
         },
         {
@@ -93,6 +96,7 @@
           "honcho": "40.6%",
           "hindsight": "~64%",
           "deltaVsHoncho": "+16.8",
+          "deltaNote": "outside 95% CI",
           "contextTokens": "3,932"
         }
       ],
@@ -112,39 +116,38 @@
       "statusLabel": "Canonical",
       "benchmark": "LongMemEval",
       "scope": "full",
+      "runDate": "2026-10-22",
       "questions": 500,
-      "score": "87.00% (435/500)",
-      "retrieval": "recall@5 97.00% (485/500)",
+      "score": "85.40% (427/500)",
+      "scoreNote": null,
+      "retrieval": "recall@5 97.60% (488/500): at least one supporting session in the top five",
+      "embedder": "voyage-4 (1024d)",
       "answerModel": "gpt-5-mini",
       "judgeModel": "gpt-5.4-mini-2026-03-17",
-      "source": "benchmarks/EXPERIMENT_LOG.md; fresh benchmark verification run 2026-05-18 UTC",
+      "source": "benchmarks/EXPERIMENT_LOG.md; 2026-10-22 combined post-merge baseline",
       "artifact": {
-        "path": "benchmarks/results/longmemeval-full-publication-20260518.json",
-        "gitignored": true,
-        "sha256": "ed6f7cf69b7be6fa0050536ec2b0f947f5510afd8c2a374b3fafb9cde009da75"
+        "path": "benchmarks/baselines/postmerge-20261022.json",
+        "gitignored": false,
+        "sha256": null
       },
-      "hypothesesArtifact": {
-        "path": "benchmarks/results/longmemeval-full-publication-20260518.jsonl",
-        "gitignored": true,
-        "sha256": "69cd9c8171d5caec8661b1d8c2b27579decc40e2f134ffde74fcc93e70e2e7ce"
-      },
-      "publishable": true,
-      "memoryIngestFailures": 0,
-      "judgeErrors": 0,
+      "hypothesesArtifact": null,
+      "publishable": null,
+      "memoryIngestFailures": null,
+      "judgeErrors": null,
       "judgeSkips": null,
       "judgeCalls": null,
       "estimatedCostUsd": null,
-      "elapsedSeconds": 10021.779591798782,
+      "elapsedSeconds": null,
       "categoryBreakdown": [
         {
           "key": "knowledge_update",
           "label": "knowledge update",
-          "value": "88.46% (69/78)"
+          "value": "83.33% (65/78)"
         },
         {
           "key": "multi_session",
           "label": "multi session",
-          "value": "84.21% (112/133)"
+          "value": "81.20% (108/133)"
         },
         {
           "key": "single_session_assistant",
@@ -159,31 +162,34 @@
         {
           "key": "single_session_user",
           "label": "single session user",
-          "value": "92.86% (65/70)"
+          "value": "95.71% (67/70)"
         },
         {
           "key": "temporal_reasoning",
           "label": "temporal reasoning",
-          "value": "87.97% (117/133)"
+          "value": "86.47% (115/133)"
         }
       ],
-      "failureSplit": "65 wrong total; 54 wrong had answer session retrieved at recall@5; 11 wrong were retrieval misses; 4 correct answers were retrieval misses."
+      "failureSplit": "Averaged over the six question types: 83.60%. Of the 73 wrong answers, the ten results recall returned held every labelled supporting session in 51, some of them in 17, and none in 5."
     },
     {
-      "status": "canonical",
-      "statusLabel": "Canonical",
+      "status": "diagnostic",
+      "statusLabel": "Diagnostic, not accuracy",
       "benchmark": "LoCoMo",
       "scope": "full",
+      "runDate": "2026-10-22",
       "questions": 1986,
-      "score": "84.74% (1683/1986)",
+      "score": "85.10% (1690/1986)",
+      "scoreNote": "Evidence-assisted diagnostic, not QA accuracy. The harness adds each question's known evidence to what recall returns, so this score only shows change between runs of the same harness.",
       "retrieval": null,
-      "answerModel": null,
-      "judgeModel": "gpt-5.4-mini-2026-03-17",
-      "source": "benchmarks/EXPERIMENT_LOG.md; fresh benchmark verification run 2026-05-17",
+      "embedder": "voyage-4 (1024d)",
+      "answerModel": "None (answers matched by rules)",
+      "judgeModel": "gpt-5.4-mini-2026-03-17 (category 5 only)",
+      "source": "benchmarks/EXPERIMENT_LOG.md; 2026-10-22 combined post-merge baseline",
       "artifact": {
-        "path": "benchmarks/results/locomo_baseline_20260517_193934.json",
-        "gitignored": true,
-        "sha256": "a75816e9a6d3302c22b34852b75ac19a9d9f5cb27d1a109e0af7e49359330716"
+        "path": "benchmarks/baselines/postmerge-20261022.json",
+        "gitignored": false,
+        "sha256": null
       },
       "hypothesesArtifact": null,
       "publishable": null,
@@ -191,33 +197,33 @@
       "judgeErrors": 0,
       "judgeSkips": 0,
       "judgeCalls": 444,
-      "estimatedCostUsd": 0.790877,
+      "estimatedCostUsd": null,
       "elapsedSeconds": null,
       "categoryBreakdown": [
         {
           "key": "single_hop",
           "label": "single hop",
-          "value": "52.13% (147/282)"
+          "value": "53.19% (150/282)"
         },
         {
           "key": "temporal",
           "label": "temporal",
-          "value": "86.60% (278/321)"
+          "value": "86.92% (279/321)"
         },
         {
           "key": "multi_hop",
           "label": "multi hop",
-          "value": "46.88% (45/96)"
+          "value": "44.79% (43/96)"
         },
         {
           "key": "open_domain",
           "label": "open domain",
-          "value": "93.58% (787/841)"
+          "value": "93.82% (789/841)"
         },
         {
           "key": "complex",
           "label": "complex",
-          "value": "95.52% (426/446)"
+          "value": "96.19% (429/446)"
         }
       ],
       "failureSplit": null
@@ -229,16 +235,19 @@
       "statusLabel": "Representative canary",
       "benchmark": "LongMemEval",
       "scope": "mini stratified",
+      "runDate": "2026-10-22",
       "questions": 30,
       "score": "70.00% (21/30)",
-      "retrieval": "recall@5 96.67% (29/30)",
+      "scoreNote": null,
+      "retrieval": null,
+      "embedder": "voyage-4 (1024d)",
       "answerModel": "gpt-5-mini",
-      "judgeModel": "script LLM eval",
-      "source": "local run 2026-05-17; see fresh-verification.md",
+      "judgeModel": "gpt-5.4-mini-2026-03-17",
+      "source": "benchmarks/EXPERIMENT_LOG.md; 2026-10-22 combined post-merge baseline",
       "artifact": {
-        "path": "benchmarks/results/longmemeval-mini-publication-20260517.json",
-        "gitignored": true,
-        "sha256": "7ea922b77e312a17c313bbf8c0e81f0268b48d1082080cae1db3c38e906577b8"
+        "path": "benchmarks/baselines/postmerge-20261022.json",
+        "gitignored": false,
+        "sha256": null
       },
       "hypothesesArtifact": null,
       "publishable": null,
@@ -252,13 +261,16 @@
       "failureSplit": null
     },
     {
-      "status": "fresh_verification",
-      "statusLabel": "Fresh verification",
+      "status": "diagnostic",
+      "statusLabel": "Diagnostic, not accuracy",
       "benchmark": "LoCoMo",
       "scope": "mini",
+      "runDate": "2026-05-17",
       "questions": 304,
       "score": "85.20% (259/304)",
+      "scoreNote": "Evidence-assisted diagnostic, not QA accuracy. The harness adds each question's known evidence to what recall returns, so this score only shows change between runs of the same harness.",
       "retrieval": null,
+      "embedder": "voyage-4 (1024d)",
       "answerModel": null,
       "judgeModel": "gpt-5.4-mini-2026-03-17",
       "source": "local run 2026-05-17; see fresh-verification.md",

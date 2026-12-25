@@ -236,12 +236,12 @@ Pure vector databases cannot represent these relationships:
 
 ## Performance Validation
 
-AutoMem includes benchmark testing against LoCoMo (ACL 2024) and LongMemEval (ICLR 2025). The table shows the May 2026 run, which the [Benchmarks](/benchmarks/) page also shows. A later run on 2026-10-22, the current internal result in the [experiment log](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/benchmarks/EXPERIMENT_LOG.md), scored 85.40% (427/500) on LongMemEval with 97.6% recall@5 (488/500).
+AutoMem includes benchmark testing against LoCoMo (ACL 2024) and LongMemEval (ICLR 2025). The table shows the 2026-10-22 run from the [experiment log](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/benchmarks/EXPERIMENT_LOG.md), which the [Benchmarks](/benchmarks/) page also shows. It replaces the May 2026 run, which scored 87.00% on LongMemEval.
 
 | Benchmark | Scope | Score | Retrieval | Claim status |
 |---|---|---|---|---|
-| LongMemEval full | 500 questions | **87.00% (435/500)** | recall@5 **97.00% (485/500)** | Internal baseline, May 2026 |
-| LoCoMo full | 10 conversations, 1,986 questions | 84.74% (1683/1986) | -- | Diagnostic only, not accuracy |
+| LongMemEval full | 500 questions | **85.40% (427/500)** | recall@5 **97.60% (488/500)** | Internal baseline, October 2026 |
+| LoCoMo full | 10 conversations, 1,986 questions | 85.10% (1690/1986) | -- | Diagnostic only, not accuracy |
 
 The internal LoCoMo harness looks up the evidence for each question itself, so its score only shows change between runs of that harness. Don't compare it with published LoCoMo results.
 

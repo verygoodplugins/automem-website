@@ -5,6 +5,7 @@ import Navigation from '../components/Navigation.astro';
 import OrganizationSchema from '../components/schemas/OrganizationSchema.astro';
 import benchmarkData from '../data/benchmarks.json';
 import {
+  artifactUrl,
   benchmarkComparisonRows,
   benchmarkMeaningCards,
   benchmarkTimeline,
@@ -62,9 +63,9 @@ function toneClasses(status) {
           <p class="text-lg md:text-xl text-lab-muted leading-relaxed max-w-2xl">
             AutoMem's primary numbers now come from the <span class="text-lab-text">neutral Agent Memory Benchmark</span> —
             the standardized answerer, judge, and grader the harness ran for AutoMem. <span class="text-lab-text">BEAM</span> is
-            the one same-harness, apples-to-apples axis against published competitors, and there AutoMem is a clear
-            <span class="text-lab-text">#2</span>: ahead of Honcho at every scale, with the lead widening to +16.8pp at
-            10M. Competitor figures elsewhere are their own published / self-reported numbers, and the conversational-recall
+            the one same-harness, apples-to-apples axis against published competitors, and there AutoMem is
+            <span class="text-lab-text">#2</span> behind Hindsight. At 10M tokens it scores 16.8 points above Honcho; at 500K and 1M
+            the two are too close to separate. Competitor figures elsewhere are their own published / self-reported numbers, and the conversational-recall
             gap behind Hindsight is named here too, not hidden.
           </p>
           <div class="mt-8 flex flex-wrap gap-4">
@@ -204,7 +205,10 @@ function toneClasses(status) {
                       </td>
                       <td class="p-4 whitespace-nowrap">{row.honcho}</td>
                       <td class="p-4 text-lab-muted whitespace-nowrap">{row.hindsight}</td>
-                      <td class="p-4 text-lab-success font-bold whitespace-nowrap">{row.deltaVsHoncho}</td>
+                      <td class={`p-4 font-bold whitespace-nowrap ${row.deltaNote === 'outside 95% CI' ? 'text-lab-success' : 'text-lab-muted'}`}>
+                        {row.deltaVsHoncho}
+                        <div class="text-xs text-lab-muted font-normal">{row.deltaNote}</div>
+                      </td>
                       <td class="p-4 text-lab-muted whitespace-nowrap">{row.contextTokens}</td>
                     </tr>
                   ))}
@@ -384,7 +388,7 @@ function toneClasses(status) {
             <div>
               <h2 class="text-2xl md:text-3xl font-bold tracking-normal">Why the current numbers are credible now</h2>
               <p class="mt-2 text-lab-muted">
-                Recent changelog entries show the benchmark harness, evaluator, and recall system maturing before the May full-run verification.
+                Recent changelog entries show the benchmark harness, evaluator, and recall system maturing before the full runs in May and October 2026.
               </p>
             </div>
             <a href="/docs/development/changelog/" class="btn-lab">Changelog</a>
@@ -408,9 +412,9 @@ function toneClasses(status) {
       <div class="max-w-6xl mx-auto">
         <h2 class="text-3xl md:text-4xl font-bold tracking-normal mb-4">Internal runs (own judge — directional)</h2>
         <p class="text-lab-muted leading-relaxed max-w-3xl">
-          These full LongMemEval and LoCoMo runs use AutoMem's own answerer and judge, so they are <span class="text-lab-text">not</span> comparable
-          to other systems' published numbers. The same answers scored 82.0% under a gpt-5-mini judge and 70.25% under a gpt-5 judge — a
-          ~12-point swing from grader strictness alone. Read these as directional; the neutral AMB numbers above are the comparable ones.
+          These full LongMemEval and LoCoMo runs use AutoMem's own harness and judge, so they are <span class="text-lab-text">not</span> comparable
+          to other systems' published numbers. A judge alone can move a score a lot: on BEAM 100K, one set of AutoMem answers scored 82.0% under a
+          gpt-5-mini judge and 70.25% under a gpt-5 judge. Read these as directional; the neutral AMB numbers above are the comparable ones.
         </p>
         <a href="/blog/automem-016-correctness-over-knobs" class="mt-3 inline-flex font-bold text-lab-accent-text hover:underline">
           Why these aren't a leaderboard claim →
@@ -424,17 +428,27 @@ function toneClasses(status) {
                   {claim.statusLabel}
                 </span>
                 <span class="text-xs text-lab-muted uppercase tracking-widest">{claim.scope}</span>
+                <span class="text-xs text-lab-muted uppercase tracking-widest">{formatGeneratedDate(claim.runDate)}</span>
               </div>
               <h2 class="text-3xl font-bold tracking-normal">{claim.benchmark}</h2>
               <div class="mt-4 flex items-end gap-4">
-                <span class="text-5xl font-bold text-lab-accent-text">{primaryPercent(claim.score)}</span>
+                <span class={claim.status === 'diagnostic' ? 'text-3xl font-bold text-lab-muted' : 'text-5xl font-bold text-lab-accent-text'}>
+                  {primaryPercent(claim.score)}
+                </span>
                 <span class="pb-2 text-lab-muted">{claim.questions} questions</span>
               </div>
               <p class="mt-3 text-lab-muted">{claim.score}</p>
+              {claim.scoreNote && <p class="mt-3 text-sm leading-relaxed text-lab-text">{claim.scoreNote}</p>}
               {claim.retrieval && <p class="text-lab-success mt-1">{claim.retrieval}</p>}
             </div>
 
             <dl class="grid sm:grid-cols-2 gap-3 text-sm">
+              {claim.embedder && (
+                <div class="bg-lab-surface border border-lab-border rounded p-3">
+                  <dt class="text-lab-muted text-xs uppercase tracking-widest">Embedding model</dt>
+                  <dd class="mt-1 break-words">{claim.embedder}</dd>
+                </div>
+              )}
               {claim.answerModel && (
                 <div class="bg-lab-surface border border-lab-border rounded p-3">
                   <dt class="text-lab-muted text-xs uppercase tracking-widest">Answer model</dt>
@@ -496,8 +510,13 @@ function toneClasses(status) {
               {claim.artifact && (
                 <p>
                   <span class="text-lab-text">Artifact:</span>
-                  <span> Generated result file; see the experiment log for path and run context.</span>
-                  {claim.artifact.gitignored && <span> (generated, gitignored)</span>}
+                  {claim.artifact.gitignored ? (
+                    <span> Generated result file (gitignored); see the experiment log for path and run context.</span>
+                  ) : (
+                    <a href={artifactUrl(benchmarkData.sourceRepo, claim.artifact.path, benchmarkData.sourceSha)} target="_blank" rel="noopener noreferrer" class="text-lab-accent-text hover:underline">
+                      Run manifest
+                    </a>
+                  )}
                 </p>
               )}
               {claim.artifact?.sha256 && (
@@ -539,8 +558,11 @@ function toneClasses(status) {
                 {canaryClaims.map((claim) => (
                   <tr class="border-b border-lab-border/60 last:border-b-0">
                     <td class="p-4 font-bold">{claim.benchmark}</td>
-                    <td class="p-4 text-lab-muted">{claim.scope}</td>
-                    <td class="p-4 text-lab-accent-text whitespace-nowrap">{claim.score}</td>
+                    <td class="p-4 text-lab-muted">
+                      {claim.scope}
+                      <div class="text-xs">{formatGeneratedDate(claim.runDate)}</div>
+                    </td>
+                    <td class={`p-4 whitespace-nowrap ${claim.status === 'diagnostic' ? 'text-lab-muted' : 'text-lab-accent-text'}`}>{claim.score}</td>
                     <td class="p-4"><span class={`inline-flex border px-2 py-1 rounded text-xs ${toneClasses(claim.status)}`}>{claim.statusLabel}</span></td>
                   </tr>
                 ))}
