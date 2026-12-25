@@ -10,6 +10,7 @@ import emdash, { local } from 'emdash/astro';
 import { libsql } from 'emdash/db';
 import { d1, r2 } from '@emdash-cms/cloudflare';
 import { fileURLToPath } from 'node:url';
+import { prerenderMigrations } from './src/lib/prerender-migrations.mjs';
 
 // Cloudflare adapter only for production builds — workerd can't load Node.js DB drivers in dev
 const isBuilding = process.argv.includes('build');
@@ -352,7 +353,7 @@ export default defineConfig({
     allowedHosts: true,
   },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), prerenderMigrations()],
     build: {
       minify: 'esbuild',
     },

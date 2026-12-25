@@ -23,6 +23,9 @@ async function astroHeap(nodeOptions) {
       `#!/usr/bin/env node
 const limit = require('node:v8').getHeapStatistics().heap_size_limit / 2 ** 20;
 console.log('astro: ' + JSON.stringify({ limit, nodeOptions: process.env.NODE_OPTIONS }));
+// The build fails when Astro writes no pages.
+require('node:fs').mkdirSync('dist/client', { recursive: true });
+require('node:fs').writeFileSync('dist/client/index.html', '<!DOCTYPE html>');
 `,
       { mode: 0o755 },
     );

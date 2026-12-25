@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { getHeapStatistics } from 'node:v8';
+import { checkPrerendered } from './check-prerendered.mjs';
 
 const wranglerPath = 'wrangler.toml';
 const pagesBuildOutputPattern = /^pages_build_output_dir\s*=\s*".*"\n/m;
@@ -30,6 +31,8 @@ try {
     stdio: 'inherit',
     env: { ...process.env, NODE_OPTIONS: nodeOptions },
   });
+
+  checkPrerendered('dist/client');
 
   execFileSync('node', ['scripts/bundle-worker.mjs'], {
     stdio: 'inherit',
