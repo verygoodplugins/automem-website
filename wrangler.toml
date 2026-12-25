@@ -20,6 +20,11 @@ database_id = "46f2fc48-79fe-4fbf-a131-0c392bb59b4e"
 binding = "SESSION"
 id = "f02355fe3bbb4a4b8a8429ea1eb53192"
 
+# R2 bucket for emdash CMS media uploads
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "automem-media"
+
 # Environment variables (example)
 [env.production]
 compatibility_date = "2026-04-04"
@@ -57,6 +62,10 @@ database_id = "72cecb2d-d3e3-4322-b377-93dc4f032257"
 binding = "SESSION"
 # TODO: replace with a preview-only session KV before enabling write-capable PR previews.
 id = "f02355fe3bbb4a4b8a8429ea1eb53192"
+
+[[env.preview.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "automem-media-preview"
 
 [env.preview.vars]
 PUBLIC_API_URL = "https://staging-api.automem.ai"

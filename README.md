@@ -85,12 +85,12 @@ automem-website/
 ├── public/                 # Static assets
 ├── patches/                # patch-package patches
 ├── astro.config.mjs
-└── wrangler.toml           # Cloudflare bindings (D1, KV) for prod and preview
+└── wrangler.toml           # Cloudflare bindings (D1, KV, R2) for prod and preview
 ```
 
 ## Cloudflare Setup
 
-The waitlist needs a D1 database; EmDash needs a second D1 database and a KV namespace.
+The waitlist needs a D1 database; EmDash needs a second D1 database, a KV namespace, and an R2 bucket for media uploads.
 
 ```bash
 # Create the waitlist D1
@@ -102,9 +102,17 @@ npx wrangler d1 create automem-emdash
 
 # Create the sessions KV
 npx wrangler kv namespace create SESSION
+
+# Create the EmDash media buckets (production and preview)
+npx wrangler r2 bucket create automem-media
+npx wrangler r2 bucket create automem-media-preview
 ```
 
-Update `wrangler.toml` with your own database and namespace IDs. The IDs in this repo point at the `verygoodplugins/automem-website` deployment and are not credentials — they're resource pointers and won't grant access without the matching Cloudflare account.
+Create both buckets before the first deploy: without the `MEDIA` binding, the EmDash admin and API return errors on every request. Local dev doesn't need them; `npm run dev` keeps uploads in `./uploads`.
+
+A new binding also has to be in the Pages project settings before you merge it. The GitHub Actions deploy (`.github/workflows/deploy.yml`) runs outside the repo folder, so it uses the project settings and ignores `wrangler.toml`.
+
+Update `wrangler.toml` with your own database and namespace IDs and bucket names. The IDs in this repo point at the `verygoodplugins/automem-website` deployment and are not credentials — they're resource pointers and won't grant access without the matching Cloudflare account.
 
 See [WAITLIST_SETUP.md](./WAITLIST_SETUP.md) for the full waitlist setup, including double-opt-in and Resend wiring.
 
@@ -126,7 +134,7 @@ Secrets are **never** committed — set them in the Cloudflare Pages dashboard u
 For local dev, mirror these in `.dev.vars` (gitignored).
 
 Preview isolation note: `wrangler.toml` currently uses a separate preview
-`EMDASH_DB`, but preview still shares the waitlist `D1` database and `SESSION`
+`EMDASH_DB` and `MEDIA` bucket, but preview still shares the waitlist `D1` database and `SESSION`
 KV namespace with production. Before enabling write-capable PR previews for
 signup/admin/session flows, create preview-specific waitlist D1 and session KV
 resources and bind those under `[env.preview]`.
