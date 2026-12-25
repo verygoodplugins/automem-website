@@ -369,9 +369,9 @@ Deleting a memory removes it from FalkorDB first. If Qdrant fails at that moment
 
 | Function | Purpose | Code Location |
 |---|---|---|
-| `get_all_memories()` | Reads every payload from Qdrant before anything is written | [recover_from_qdrant.py:40-63](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L40-L63) |
-| `memory_properties()` | Checks each payload and builds the memory's properties | [recover_from_qdrant.py:66-144](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L66-L144) |
-| `restore_memory_to_graph_only()` | Inserts the memory if its ID isn't in the graph (`MERGE ... ON CREATE SET`) | [recover_from_qdrant.py:147-167](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L147-L167) |
+| `get_all_memories()` | Reads every payload from Qdrant before anything is written | [recover_from_qdrant.py:40-62](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L40-L62) |
+| `memory_properties()` | Checks each payload and builds the memory's properties | [recover_from_qdrant.py:65-136](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L65-L136) |
+| `restore_memory_to_graph_only()` | Inserts the memory if its ID isn't in the graph (`MERGE ... ON CREATE SET`) | [recover_from_qdrant.py:139-157](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/recover_from_qdrant.py#L139-L157) |
 
 The script checks all payloads first. If the collection is empty or any payload is invalid, it changes nothing and exits with an error. Most errors name the memory. A timestamp or `metadata` value that can't be parsed doesn't.
 

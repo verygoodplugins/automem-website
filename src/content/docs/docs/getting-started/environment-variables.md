@@ -216,7 +216,7 @@ Used only for the AutoMem test suite — do not set in production.
 
 ---
 
-Source-verified against AutoMem [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L81-L83), [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py#L121-L125), [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/scoring.py#L236-L239), and [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_integration.py#L53-L92).
+Source-verified against AutoMem [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L84), [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py#L121-L125), [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/scoring.py#L236-L239), and [`060b28054e47e3a667b3563a4fed99484739a370`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_integration.py#L53-L92).
 
 MCP watchdog defaults verified against `mcp-automem` [`9a0bbf754dd31db524da25638b0e97907e32ff37`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/index.ts#L478-L485).
 
