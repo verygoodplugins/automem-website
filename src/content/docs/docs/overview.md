@@ -17,7 +17,7 @@ AutoMem is a Flask-based HTTP API service that provides persistent, queryable me
 - **Learn** through automatic entity extraction, pattern detection, and neuroscience-inspired consolidation cycles
 - **Degrade gracefully** when vector search is unavailable, continuing operations in graph-only mode
 
-AI platforms connect to AutoMem through the **mcp-automem** MCP bridge package (`@verygoodplugins/mcp-automem`). This Node.js package translates MCP protocol calls from AI platforms into HTTP API requests to the AutoMem service — the AI doesn't store memories itself, it delegates to AutoMem. This separation allows multiple AI platforms to share one memory store, keeps the memory service platform-independent, and enables flexible deployment across machines.
+AI platforms connect to AutoMem through the **mcp-automem** package (`@verygoodplugins/mcp-automem`), which runs as a local MCP server, or through the remote MCP bridge. Either one translates MCP protocol calls from AI platforms into HTTP API requests to the AutoMem service — the AI doesn't store memories itself, it delegates to AutoMem. This separation allows multiple AI platforms to share one memory store, keeps the memory service platform-independent, and enables flexible deployment across machines.
 
 ---
 
@@ -86,7 +86,7 @@ graph TB
 
 ### MCP Bridge Position
 
-The mcp-automem package implements a **bridge pattern** between AI platforms and the AutoMem service. Standard MCP platforms (Claude Desktop, Cursor, Claude Code, Codex, GitHub Copilot, Antigravity, Grok) connect via stdio transport. Cloud platforms (ChatGPT, Claude.ai, ElevenLabs) connect through the MCP bridge over HTTP. Direct API clients such as OpenClaw plugin mode can bypass the bridge entirely.
+The mcp-automem package runs as a **local MCP server** between AI platforms and the AutoMem service. Standard MCP platforms (Claude Desktop, Cursor, Claude Code, Codex, GitHub Copilot, Antigravity, Grok) connect to it via stdio transport. Cloud platforms (ChatGPT, Claude.ai, ElevenLabs) connect through the MCP bridge over HTTP. Direct API clients such as OpenClaw plugin mode can bypass the bridge entirely.
 
 ```mermaid
 graph TB
@@ -487,7 +487,7 @@ Cloud platforms connect through the MCP bridge over HTTP:
 
 - **[ChatGPT](/docs/platforms/chatgpt/)** (Developer Mode)
 - **[Claude.ai & Mobile](/docs/platforms/claude-web/)** (web + iOS/Android)
-- **[Grok](/docs/platforms/grok/#remote-mcp-sidecar)** (grok.com and Grok Bot)
+- **[Grok](/docs/platforms/grok/#remote-mcp-bridge)** (grok.com and Grok Bot)
 - **[ElevenLabs Agents](/docs/platforms/elevenlabs/)**
 
 ### Direct API Integration
@@ -532,7 +532,7 @@ AutoMem's behavior is controlled through environment variables loaded from proce
 | `EMBEDDING_PROVIDER` | Provider selection mode | `auto` | `auto`, `voyage`, `openai`, `local`, `ollama`, `placeholder` |
 | `PORT` | Flask API port | `8001` | **Must be set explicitly on Railway** |
 
-The MCP bridge requires two additional environment variables:
+The local MCP server reads two environment variables:
 
 | Variable | Purpose | Default |
 |----------|---------|---------|

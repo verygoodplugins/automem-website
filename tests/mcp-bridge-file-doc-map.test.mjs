@@ -4,27 +4,27 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// The remote MCP sidecar (automem's mcp-sse-server/) decides how cloud clients connect and
+// The remote MCP bridge (automem's mcp-sse-server/) decides how cloud clients connect and
 // authenticate. The pages that walk a reader through that have to be flagged when it changes,
-// or they keep giving advice the sidecar no longer honours.
+// or they keep giving advice the bridge no longer honours.
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const docsRoot = path.join(repoRoot, 'src/content/docs/docs');
 
 const CONNECT_PAGES = [
   'platforms/claude-web',
   'platforms/chatgpt',
-  // grok.com and Grok Bot sign in to the sidecar with OAuth.
+  // grok.com and Grok Bot sign in to the bridge with OAuth.
   'platforms/grok',
   'platforms/elevenlabs',
   'platforms/github-copilot',
   'reference/authentication',
-  // Its "Remote MCP (Cloud Platforms)" section gives the sidecar URL and transports.
+  // Its "Remote MCP (Cloud Platforms)" section gives the bridge URL and transports.
   'cli/platform-installers',
 ];
 
 // Railway repeats the bridge's environment settings and troubleshooting says which credentials
-// to rotate, so both follow the sidecar as well.
-const SIDECAR_PAGES = [...CONNECT_PAGES, 'architecture/mcp-bridge', 'deployment/railway', 'operations/troubleshooting'];
+// to rotate, so both follow the bridge as well.
+const BRIDGE_PAGES = [...CONNECT_PAGES, 'architecture/mcp-bridge', 'deployment/railway', 'operations/troubleshooting'];
 
 async function readMap() {
   return JSON.parse(await readFile(path.join(repoRoot, 'scripts/file-doc-map.json'), 'utf8'));
@@ -41,20 +41,20 @@ function affectedDocs(entries, changedFiles) {
   return [...new Set(pages)].sort();
 }
 
-test('a change to the sidecar server flags every page that tells a reader how to connect to it', async () => {
+test('a change to the bridge server flags every page that tells a reader how to connect to it', async () => {
   const { automem } = await readMap();
   const affected = affectedDocs(automem, ['mcp-sse-server/server.js']);
 
-  for (const slug of SIDECAR_PAGES) {
+  for (const slug of BRIDGE_PAGES) {
     assert.ok(affected.includes(slug), `mcp-sse-server/server.js should flag ${slug}`);
   }
 });
 
-test('the sidecar OAuth module flags the pages whose advice depends on OAuth', async () => {
+test('the bridge OAuth module flags the pages whose advice depends on OAuth', async () => {
   const { automem } = await readMap();
   const affected = affectedDocs(automem, ['mcp-sse-server/oauth.js']);
 
-  // ElevenLabs links ChatGPT's status, and Railway is where the sidecar's OAuth settings get deployed.
+  // ElevenLabs links ChatGPT's status, and Railway is where the bridge's OAuth settings get deployed.
   const oauthPages = [
     'platforms/chatgpt',
     'platforms/grok',
@@ -69,17 +69,17 @@ test('the sidecar OAuth module flags the pages whose advice depends on OAuth', a
   }
 });
 
-test('the remote MCP guide flags the same pages as the sidecar server', async () => {
+test('the remote MCP guide flags the same pages as the bridge server', async () => {
   const { automem } = await readMap();
   const affected = affectedDocs(automem, ['docs/MCP_SSE.md']);
 
   // The guide and the server describe the same behaviour, so they flag the same pages.
-  for (const slug of SIDECAR_PAGES) {
+  for (const slug of BRIDGE_PAGES) {
     assert.ok(affected.includes(slug), `docs/MCP_SSE.md should flag ${slug}`);
   }
 });
 
-test('a sidecar change that is only tests or packaging stays on the bridge page', async () => {
+test('a bridge change that is only tests or packaging stays on the bridge page', async () => {
   const { automem } = await readMap();
 
   for (const file of ['mcp-sse-server/test/server.test.js', 'mcp-sse-server/package-lock.json']) {
@@ -87,7 +87,7 @@ test('a sidecar change that is only tests or packaging stays on the bridge page'
   }
 });
 
-test('every page the sidecar entries point at exists', async () => {
+test('every page the bridge entries point at exists', async () => {
   const { automem } = await readMap();
   const slugs = new Set(
     Object.entries(automem)
@@ -95,7 +95,7 @@ test('every page the sidecar entries point at exists', async () => {
       .flatMap(([, pages]) => pages),
   );
 
-  assert.ok(slugs.size >= 9, `expected the sidecar entries to cover at least 9 pages, found ${slugs.size}`);
+  assert.ok(slugs.size >= 9, `expected the bridge entries to cover at least 9 pages, found ${slugs.size}`);
   for (const slug of slugs) {
     await assert.doesNotReject(access(path.join(docsRoot, `${slug}.md`)), `${slug} has no page`);
   }

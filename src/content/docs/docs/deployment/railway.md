@@ -100,7 +100,7 @@ The template deploys prebuilt images. It names the API `automem` and the bridge 
 | `mcp-automem` | `ghcr.io/verygoodplugins/mcp-automem:stable` | MCP bridge for cloud AI platforms | Yes (if using ChatGPT/Claude.ai) |
 
 :::danger[Remove AUTOMEM_API_TOKEN from the bridge after a template deploy]
-The template sets `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem` in the current template). From v0.17.0 the bridge doesn't read it. A bridge older than that uses it to serve requests that carry no token, so with a public domain it is open to anyone who has its URL. Delete the variable from the bridge and keep it on the memory service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar).
+The template sets `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem` in the current template). From v0.17.0 the bridge doesn't read it. A bridge older than that uses it to serve requests that carry no token, so with a public domain it is open to anyone who has its URL. Delete the variable from the bridge and keep it on the memory service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
 :::
 
 :::caution[Keep a 4.x FalkorDB volume on a 4.x image]
@@ -206,7 +206,7 @@ Set the root directory on the service. Railway then detects the `Dockerfile` in 
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
-| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
+| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
 | `MCP_OAUTH_SECRET` | For ChatGPT | None | Turns on OAuth sign-in. At least 32 random characters. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
 | `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
 
@@ -444,7 +444,7 @@ graph TB
 |---|---|---|---|
 | `PORT` | Yes | `8080` | HTTP server port |
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://memory-service.railway.internal:8001`. The default is a local address, so set it |
-| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open sidecar](/docs/reference/authentication/#close-an-open-sidecar) |
+| `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
 | `MCP_OAUTH_SECRET` | For ChatGPT | None | Turns on OAuth sign-in. At least 32 random characters. See [Turn on OAuth](/docs/platforms/chatgpt/#turn-on-oauth) |
 | `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
 
