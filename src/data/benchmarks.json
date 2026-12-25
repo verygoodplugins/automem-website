@@ -170,7 +170,7 @@
           "value": "86.47% (115/133)"
         }
       ],
-      "failureSplit": "Averaged over the six question types: 83.60%. Of the 73 wrong answers, recall had returned every labelled supporting session in 51, some of them in 17, and none in 5."
+      "failureSplit": "Averaged over the six question types: 83.60%. Of the 73 wrong answers, the ten results recall returned held every labelled supporting session in 51, some of them in 17, and none in 5."
     },
     {
       "status": "diagnostic",
