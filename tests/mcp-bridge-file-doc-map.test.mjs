@@ -118,6 +118,8 @@ const EXPECTED = {
     '.grok-plugin/marketplace.json': ['platforms/grok', 'development/releases'],
     'src/plugin-packages/metadata.ts': ['platforms/claude-code', 'platforms/cursor', 'platforms/codex', 'platforms/grok'],
     'INSTALLATION.md': [GUIDE],
+    // The installer's flags and what a run without a terminal does are described in the guide.
+    'src/cli/install.ts': [GUIDE],
   },
   automem: {
     'mcp-sse-server/server.js': [GUIDE], 'mcp-sse-server/oauth.js': [GUIDE], 'docs/MCP_SSE.md': [GUIDE],

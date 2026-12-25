@@ -40,16 +40,17 @@ The secret is the same on both sides: the `AUTOMEM_API_TOKEN` of your AutoMem se
 
 ## Which one to use
 
-From `mcp-automem` 0.20.0, the installer follows these rules in order. Follow them too when you set up an app by hand.
+Pick in this order:
 
-1. **A flag wins.** `--transport`, `--auth` and `--mcp-url` set the mode yourself. Versions before 0.20.0 ignore them without an error.
-2. **Local Docker means Local.**
-3. **A bridge with OAuth on, and an app that can sign in, means Remote, OAuth.**
-4. **Anything else is Local.** To move to OAuth later, follow [Turn on OAuth](#turn-on-oauth).
+1. **Local Docker means Local.**
+2. **A bridge with OAuth on, and an app that can sign in, means Remote, OAuth.**
+3. **Anything else is Local.** To move to OAuth later, follow [Turn on OAuth](#turn-on-oauth).
 
-Web apps such as ChatGPT, grok.com and Claude.ai can't use Local, so turn on OAuth on your bridge first. Claude.ai can also send a header.
+Web apps such as ChatGPT, grok.com and Claude.ai can't use Local, so turn on OAuth on your bridge first. Claude.ai can also send a header. An app that can neither sign in nor run `npx`, such as ElevenLabs, needs Remote, header.
 
-The installer never picks header mode on its own. A run with `--yes` or without a terminal stays on Local unless you pass a flag. An app that can neither sign in nor run `npx`, such as ElevenLabs, needs Remote, header.
+Up to `mcp-automem` 0.19, the installer sets up Local only. For a remote mode, add the bridge's `/mcp` URL in the app itself. The platform pages have the steps.
+
+From `mcp-automem` 0.20.0, the installer follows the same order. `--transport`, `--auth` and `--mcp-url` set the mode yourself, and a flag always wins. Earlier versions ignore those flags without an error. The installer never picks header mode on its own. A run with `--yes` or without a terminal stays on Local unless you pass a flag.
 
 ---
 
@@ -57,8 +58,8 @@ The installer never picks header mode on its own. A run with `--yes` or without 
 
 The Docker stack on your machine has no MCP bridge, so skip everything on this page about remote modes. Connect each app with:
 
-- **API URL:** `http://127.0.0.1:8001`
-- **API key:** the `AUTOMEM_API_TOKEN` in your stack's `.env`. If you started Docker Compose without setting one, it is `test-token`
+- **API URL:** `http://127.0.0.1:8001`, unless you changed the port
+- **API key:** the `AUTOMEM_API_TOKEN` your stack runs with, normally set in its `.env`. If you started Docker Compose without setting one, it is `test-token`
 
 The guided installer can start the stack and connect your apps in one go. It generates a token, saves it as `AUTOMEM_API_TOKEN` in `~/.automem/server/.env`, and sets it up in the apps you pick:
 
@@ -128,7 +129,7 @@ Some platform pages cover only Local until `mcp-automem` 0.20.0, which adds the 
 | [OpenClaw](/docs/platforms/openclaw/) | Yes | Yes | Yes | Local |
 | [ElevenLabs Agents](/docs/platforms/elevenlabs/) | No | No | Yes | Remote, header |
 
-"Unverified" means nobody has confirmed it with AutoMem yet. For OpenClaw and Antigravity, the remote "Yes" comes from the vendor's documentation and has not been run against AutoMem.
+"Unverified" means nobody has confirmed it with AutoMem yet. The [Grok page](/docs/platforms/grok/#remote-mcp-bridge) has the sign-in steps for Grok Bot as the bridge's own guide gives them. For OpenClaw and Antigravity, the remote "Yes" comes from the vendor's documentation and has not been run against AutoMem.
 
 "Public API URL only" means the package runs on a cloud machine, so `localhost` there isn't your computer. Give it the public `https://` address of your AutoMem API.
 
@@ -150,7 +151,7 @@ If you need these, use Local for that app.
 
 ## Check that it works
 
-Ask the app something only your memories can answer, such as "What do you remember about me?", and check that it called `recall_memory`.
+Ask the app something only your memories can answer, such as "What do you remember about me?", and check that `recall_memory` ran without an authentication error. Finding nothing is fine on a new install.
 
 Don't rely on `check_database_health` for this. A health check passes with a wrong token, because it never tests the token.
 

@@ -134,7 +134,7 @@
     "src/cli/hermes-config.ts": ["platforms/hermes"],
     "src/cli/grok.ts": ["platforms/grok", "cli/setup"],
     "src/cli/grok-config.ts": ["platforms/grok"],
-    "src/cli/install.ts": ["getting-started/quick-start", "cli/setup", "platforms/grok"],
+    "src/cli/install.ts": ["getting-started/quick-start", "getting-started/choose-your-connection", "cli/setup", "platforms/grok"],
     "src/cli/install-ui.ts": ["getting-started/quick-start", "cli/setup"],
     "src/cli/host-toolkit.ts": ["cli/setup", "platforms/grok"],
     "src/cli/cloud/**": ["cli/guided-cloud-setup", "getting-started/quick-start", "deployment/railway", "deployment/instapods"],

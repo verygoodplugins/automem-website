@@ -136,6 +136,8 @@ That's an older copy of the plugin's metadata, which Grok Bot can keep after the
 
 grok.com and Grok Bot can both connect to the [remote MCP bridge](/docs/architecture/mcp-bridge/) instead. Neither has a field for a request header, so they sign in with OAuth. That takes a bridge on [AutoMem v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0) or later, with OAuth turned on.
 
+The Grok Bot steps come from the bridge's own guide and have not been confirmed with AutoMem yet. The [connection guide](/docs/getting-started/choose-your-connection/#what-each-host-supports) lists Grok Bot as unverified for that reason.
+
 1. Turn on OAuth. It stays off until the bridge has `MCP_OAUTH_SECRET` and a public address. The steps are in [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth).
 2. Add the server.
    - **grok.com:** open **Connectors**, select **New Connector**, then **Custom**, and enter `https://your-mcp-bridge.up.railway.app/mcp`.
