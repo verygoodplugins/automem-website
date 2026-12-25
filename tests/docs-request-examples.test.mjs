@@ -43,12 +43,23 @@ const curlCommands = (text) =>
     .flatMap((block) => block.split(/(?<!\\)\n/))
     .filter((command) => /\bcurl\b/.test(command));
 
+// Drop quoted arguments, so a flag name inside a request body isn't read as a flag.
+const withoutQuotes = (command) => command.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, "''");
+const setsJsonType = (command) =>
+  /(?:-H|--header)[\s=]*['"]content-type:\s*application\/json/i.test(command) ||
+  /\s--json\s/.test(withoutQuotes(command));
 const sendsBodyWithoutJsonType = (command) =>
-  /\s(?:-d|--data\S*)[\s'"]/.test(command) && !/content-type|--json/i.test(command);
+  /\s(?:-d|--data\S*)[\s'"]/.test(command) && !setsJsonType(command);
 
 test('the curl check catches a body sent without a JSON content type', () => {
-  const page = '```json\n{}\n```\n\n```bash\ncurl -X POST /memory \\\n  -d "{}"\n```\n';
-  assert.equal(curlCommands(page).filter(sendsBodyWithoutJsonType).length, 1);
+  const page = (args) => `\`\`\`json\n{}\n\`\`\`\n\n\`\`\`bash\ncurl /memory ${args}\n\`\`\`\n`;
+  const caught = (args) => curlCommands(page(args)).filter(sendsBodyWithoutJsonType).length === 1;
+
+  assert.ok(caught(`\\\n  -d "{}"`));
+  assert.ok(caught(`-H 'Content-Type: text/plain' -d '{}'`));
+  assert.ok(caught(`-d '{"content": "use --json here"}'`));
+  assert.ok(!caught(`-H 'Content-Type: application/json' -d '{}'`));
+  assert.ok(!caught(`-H "content-type: application/json; charset=utf-8" --data '{}'`));
 });
 
 test('curl examples that send a body set the JSON content type', async () => {

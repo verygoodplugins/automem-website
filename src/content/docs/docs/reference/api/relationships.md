@@ -442,7 +442,7 @@ final_score = vector_score × 0.35
             + ... (7 other weighted components)
 ```
 
-When several seed results reach the same memory, the highest `relation_score` is kept.
+When several seed results reach the same memory, only the first match counts, starting from the highest-ranked seed.
 
 ---
 

@@ -585,7 +585,7 @@ Each consolidation task logs a line when it starts:
 2026-01-15 10:00:00,001 | INFO | consolidation | Applying exponential decay to memories...
 ```
 
-The counts are not in the log. Read them from the `result` field of each `history` entry in `GET /consolidate/status`.
+The counts are not in the log. A manual `POST /consolidate` returns them under `consolidation.steps`. For scheduled runs, and manual runs with `"dry_run": false`, they are also in the `result` field of each `history` entry in `GET /consolidate/status`.
 
 ---
 
