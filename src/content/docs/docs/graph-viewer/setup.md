@@ -62,29 +62,47 @@ For iPhone LiDAR hand-tracking during local dev, optionally set `VITE_HAND_BRIDG
 
 ## Connecting to AutoMem
 
-The graph viewer needs an API token to authenticate with your AutoMem instance. Tokens can be provided in several ways (checked in priority order):
+The graph viewer needs two things: the URL of your AutoMem API and its API token. Without a token it shows a connect form that asks for both and remembers them in this browser (`automem_server` and `automem_token` in `localStorage`). **Settings → Connection** shows the server in use, and **Disconnect** forgets both.
+
+A token can come from several places (checked in priority order):
 
 1. **URL query parameter** — `?token=your-token` (also accepts `?api_token=your-token` as an alias)
 2. **URL hash** — `#token=your-token` (also accepts `#api_token=your-token`; stays client-side, never sent to server)
-3. **localStorage** — The viewer stores the token in `automem_token` after first entry via the **TokenPrompt** UI
+3. **localStorage** — The viewer stores the token in `automem_token` after first entry via the connect form (**TokenPrompt**)
+
+Prefer the hash in links. A query parameter reaches the server that hosts the viewer and can end up in its logs.
+
+### Links That Name a Server
+
+A link can carry the server as well, with `?server=`:
+
+```
+https://<viewer-domain>/?server=https://your-automem.example.com#token=your-token
+```
+
+- The viewer uses `server` only together with a token from the same link. It has to be a full `http://` or `https://` URL. If it is not, the link's token is ignored too.
+- A link with a `server` but no token does not change the connection. The viewer keeps using the server and token saved in this browser. If there are none, it shows the connect form, which names the link's server so you can enter it yourself.
+- A link with a token and no `server` uses that token on the server already in use.
+- What a link brings is not saved in the browser. It counts while it is in the address.
 
 ### Opening the Viewer from AutoMem
 
 AutoMem's `/viewer` path is a compatibility redirect, not a copy of the viewer ([`viewer.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/viewer.py#L94-L106)). When `GRAPH_VIEWER_URL` is set to your deployed viewer, `GET /viewer/` returns a small page that sends the browser there. It keeps the query string and the `#token=` hash, and adds `?server=<automem-origin>` when the URL has no `server` parameter. Asset-style paths such as `/viewer/assets/app.js` get a `302` redirect to the same path on the viewer. If `GRAPH_VIEWER_URL` is not set, `/viewer` answers `503`. The route exists while `ENABLE_GRAPH_VIEWER` is enabled, which is the default, and it skips the API-token guard.
 
-A link like `https://your-automem.example.com/viewer/#token=xxx` therefore lands on the standalone viewer, which reads the token from the hash and sends its API calls to the `server` origin.
+A link like `https://your-automem.example.com/viewer/#token=xxx` therefore lands on the standalone viewer with both the server and the token, and works right away. Without the `#token=` part, the viewer opens with the connection saved in this browser, or with the connect form.
 
 ### Embedded Mode
 
-The viewer treats itself as embedded when its own page path starts with `/viewer` ([`client.ts`](https://github.com/verygoodplugins/automem-graph-viewer/blob/c6338d13b8a80e8c7b5f24e96a60ce983ed1482b/src/api/client.ts#L9-L11)). The check looks at the path only, so it applies wherever the built assets are served under `/viewer/` (built with `VITE_BASE_PATH=/viewer/`), for example from the AutoMem API origin. In embedded mode it uses relative API URLs, unless a `?server=` parameter overrides them, and reads the token from the URL hash: `/viewer/#token=xxx`. AutoMem does not serve those assets itself, so this is not the default hosted setup.
+The viewer treats itself as embedded when its own page path starts with `/viewer` ([`client.ts`](https://github.com/verygoodplugins/automem-graph-viewer/blob/cff4f74d310d66090ff355738ccef020502246ee/src/api/client.ts#L15-L17)). The check looks at the path only, so it applies wherever the built assets are served under `/viewer/` (built with `VITE_BASE_PATH=/viewer/`), for example from the AutoMem API origin. In embedded mode it uses relative API URLs, unless a link brings both a `?server=` and a token. A saved server is not used. The token comes from the same places as above, for example `/viewer/#token=xxx`. The connect form shows the page's own origin as the server, and you only enter the token. AutoMem does not serve those assets itself, so this is not the default hosted setup.
 
 ### Standalone Mode
 
-When running the viewer separately from AutoMem, configure the API server:
+When running the viewer separately from AutoMem, tell it where the API is:
 
-- **Dev**: Set `VITE_API_TARGET` in `.env` to your AutoMem URL. Vite proxies API requests.
-- **Production**: The viewer checks `localStorage` for `automem_server`. Set it via the settings panel connection section or manually: `localStorage.setItem('automem_server', 'https://your-automem.example.com')`.
-- **URL override**: Append `?server=https://your-automem.example.com` to any page URL. AutoMem's `/viewer` bootstrap passes `server=<automem-origin>` automatically.
+- **Dev**: Set `VITE_API_TARGET` in `.env` to your AutoMem URL. Vite proxies API requests. On `localhost` the connect form already points at the dev server, unless this browser has another server saved, so you only enter the token.
+- **Production**: Enter the server URL and the token in the connect form, or open a [link that carries both](#links-that-name-a-server). AutoMem's `/viewer` bootstrap adds `server=<automem-origin>` to its links automatically.
+
+To switch to another server, choose **Settings → Connection → Disconnect** and connect again. If `VIEWER_ALLOWED_ORIGINS` is set on the API, it has to include the viewer's origin (see [Deployment](/docs/graph-viewer/deployment/#railway)), or the browser blocks the connection.
 
 ---
 
@@ -95,7 +113,7 @@ The viewer consumes these AutoMem API endpoints:
 | Endpoint | Purpose |
 |----------|---------|
 | `GET /graph/snapshot` | Bounded graph overview (nodes + edges) |
-| `GET /graph/neighbors/:id` | Neighbors of a specific node (expansion) |
+| `GET /graph/neighbors/:id` | Neighbors of a specific node (expansion, off-graph search results, and the missing memories of an opened recall) |
 | `GET /graph/stats` | Graph statistics (counts, types, relationship breakdown) |
 | `GET /recall` | Whole-store semantic search for the search triage surface |
 | `GET /stream` | Server-Sent Events activity stream (stores, recalls, links, updates) |

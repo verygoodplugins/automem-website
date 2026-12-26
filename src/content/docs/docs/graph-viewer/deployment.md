@@ -50,7 +50,7 @@ docker run -p 3000:3000 automem-graph-viewer
 ```
 
 :::caution[Runtime API configuration]
-The viewer stores browser-side API config (`automem_server`, `automem_token`) — not build-time env vars. After deployment, users configure the AutoMem API URL via `?server=` (supplied by AutoMem `/viewer` redirects), the settings panel, or `localStorage`. Do not bake `VITE_API_TARGET` into production images expecting runtime changes; it is a dev-proxy setting only.
+The viewer stores browser-side API config (`automem_server`, `automem_token`) — not build-time env vars. After deployment, users enter the AutoMem API URL and token in the viewer's connect form, or open a link that [carries both](/docs/graph-viewer/setup/#links-that-name-a-server). AutoMem's `/viewer` redirect adds the server to its links. Do not bake `VITE_API_TARGET` into production images expecting runtime changes; it is a dev-proxy setting only.
 :::
 
 If you run the viewer locally alongside the AutoMem Docker stack, note that FalkorDB's built-in browser also defaults to port `3000`. Set `PORT=3001` (or similar) on one service to avoid a collision.
@@ -104,7 +104,7 @@ To deploy from source:
 2. Connect it to a Railway project
 3. Railway builds the Dockerfile and deploys automatically on push
 
-The `PORT` environment variable is set automatically by Railway. Configure the API server URL via the viewer's settings UI or `localStorage` after deployment.
+The `PORT` environment variable is set automatically by Railway. After deployment, open the viewer and enter the API server URL and token in its connect form.
 
 ---
 
@@ -121,4 +121,4 @@ Requirements for the hosting provider:
 - Serve `index.html` for all unknown routes (SPA fallback)
 - Set appropriate cache headers on `/assets/*`
 
-The viewer will use relative URLs by default. Users configure the AutoMem API URL through the settings panel on first visit.
+Users enter the AutoMem API URL and token in the connect form, or open a link that [carries both](/docs/graph-viewer/setup/#links-that-name-a-server). If `VIEWER_ALLOWED_ORIGINS` is set on the `automem` API service, add the viewer's origin to it.

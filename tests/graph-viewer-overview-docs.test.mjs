@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -89,7 +89,9 @@ test('overview size documents the client-side cap and its hidden override', asyn
   assert.match(canvas, /`\?cap=5000`/);
   assert.match(canvas, /`localStorage\.automem_snapshot_cap = '5000'`/);
   assert.match(canvas, /URL parameter wins over `localStorage`/);
-  assert.match(canvas, /non-numeric or below 1 falls back to 2,000/);
+  // A bad ?cap= falls through to the saved size, and only then to the default (initialOverviewSize).
+  assert.match(canvas, /non-numeric or below 1 is ignored, and without a usable one the viewer loads 2,000/);
+  assert.match(canvas, /counts for that visit only/);
   assert.match(canvas, /not one of the presets shows up as an extra \*\*Memories to show\*\* button/);
   assert.doesNotMatch(canvas, /\(default 2,000 nodes\)/);
 });
@@ -162,4 +164,51 @@ test('keyboard navigation lists the real shortcut map and credits search focus t
   assert.match(navigation, /`T` toggles the tag cloud/);
   assert.match(navigation, /`Cmd`\/`Ctrl` \+ `\[` and `Cmd`\/`Ctrl` \+ `\]`/);
   assert.match(navigation, /While time travel is active, `Space`/);
+});
+
+// Checked against automem-graph-viewer v0.7.0: useAuth.ts (SHOW_TEXT_KEY),
+// useLiveActivity.ts (MAX_HELD, MAX_ITEMS), useLiveSpotlight.ts (WATCHED_AFTER_MS)
+// and activity.ts (reducedMotion). The 25 is RECALL_EVENT_ID_CAP in AutoMem v0.18.0.
+test('live activity describes the show on the graph and how long text stays revealed', async () => {
+  const page = await readPage();
+  const live = section(page, '### Live Activity', '### Timeline & Time Travel');
+
+  assert.match(live, /remembers this for the server you are on until you hide the text again or disconnect/);
+  assert.doesNotMatch(live, /never persisted|current session only/);
+  assert.match(live, /needs AutoMem v0\.18\.0 or later/);
+  assert.match(live, /never loads any by itself/);
+  assert.match(live, /don't dim the scene over a search or a path/);
+  assert.match(live, /alone for ten seconds/);
+  assert.match(live, /newest 200 events that arrive while paused are held/);
+  assert.match(live, /On resume what they changed reaches the graph, but they don't dim the scene/);
+  assert.match(live, /ticker lists the 30 newest events/);
+  assert.match(live, /names the first 25 results of a recall/);
+  assert.match(live, /A new memory still grows in/);
+  assert.match(live, /\| Dimmed \| Outside the current search, live event, filter, or selection \|/);
+});
+
+test('cluster modes use the labels from the Settings panel', async () => {
+  const page = await readPage();
+  const clusters = section(page, '### Cluster Detection', '### Navigation');
+
+  assert.deepEqual(
+    tableRows(clusters)
+      .slice(1)
+      .map(([mode]) => mode),
+    ['**None**', '**By Type** (default)', '**By Tags**', '**Semantic**', '**By Entity**'],
+  );
+});
+
+test('graph viewer pictures exist, are all used, and the animation has a still for reduced motion', async () => {
+  const page = await readPage();
+  const used = new Set([...page.matchAll(/\/img\/docs\/(graph-viewer-[\w-]+\.\w+)/g)].map(([, name]) => name));
+  const files = (await readdir(new URL('../public/img/docs/', import.meta.url))).filter((name) =>
+    name.startsWith('graph-viewer-'),
+  );
+
+  assert.deepEqual([...used].sort(), files.sort());
+  assert.match(
+    page,
+    /<source media="\(prefers-reduced-motion: reduce\)" srcset="\/img\/docs\/graph-viewer-live-still\.png" \/>\s*<img src="\/img\/docs\/graph-viewer-live\.webp"[^>]* alt="[^"]+"/,
+  );
 });
