@@ -7,13 +7,13 @@ sidebar:
 
 :::note[Source files]
 Key GitHub sources:
-- [mcp-sse-server/server.js](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js): Express app, transport handlers, tool definitions, session management
-- [mcp-sse-server/oauth.js](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/oauth.js): OAuth sign-in
-- [docs/MCP_SSE.md](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md): client setup and transport documentation
-- [mcp-sse-server/README.md](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/README.md): endpoints and environment variables
-- [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/index.ts) — mcp-automem package entry point (mode detection, CLI routing, stdio transport wiring)
-- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/mcp-surface.ts) — tool definitions, server instructions, and `createAutoMemMcpServer()` (server construction and the `CallToolRequestSchema` handler)
-- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts) — HTTP client implementation
+- [mcp-sse-server/server.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js): Express app, transport handlers, session management; delegates all six tool definitions and server construction to the `mcp-automem` package
+- [mcp-sse-server/oauth.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/oauth.js): OAuth sign-in
+- [docs/MCP_SSE.md](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/docs/MCP_SSE.md): client setup and transport documentation
+- [mcp-sse-server/README.md](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/README.md): endpoints and environment variables
+- [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/index.ts) — mcp-automem package entry point (mode detection, CLI routing, stdio transport wiring)
+- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/mcp-surface.ts) — tool definitions, server instructions, and `createAutoMemMcpServer()` (server construction and the `CallToolRequestSchema` handler)
+- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/automem-client.ts) — HTTP client implementation
 :::
 
 AI platforms reach AutoMem's memory service through one of two MCP servers, which serve different integration scenarios:
@@ -68,12 +68,12 @@ graph TB
 
 | Component | File Location | Purpose |
 |---|---|---|
-| Express app | [server.js](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js) | HTTP server with endpoint routing |
-| `AutoMemClient` | [server.js:456-744](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L456-L744) | HTTP client for AutoMem API |
-| `buildMcpServer()` | [server.js:1564-1747](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1564-L1747) | MCP server factory with tool handlers |
-| `InMemoryEventStore` | [server.js:292-331](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L292-L331) | Dormant event-buffer helper; not wired into the current `/mcp` handler |
-| Session management | [server.js:1808-1837](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1808-L1837) | Legacy SSE session tracking with TTL sweep |
-| OAuth sign-in | [oauth.js](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/oauth.js) | Optional sign-in for clients with no header field |
+| Express app | [server.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js) | HTTP server with endpoint routing |
+| `BridgeAutoMemClient` | [upstream.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/upstream.js) | HTTP client for AutoMem API |
+| `buildMcpServer()` | [server.js:154-167](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L154-L167) | MCP server factory; wraps `createAutoMemMcpServer()` from the `mcp-automem` package — all six tool definitions come from that package |
+| `InMemoryEventStore` | [server.js:111-150](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L111-L150) | Dormant event-buffer helper; not wired into the current `/mcp` handler |
+| Session management | [server.js:236-265](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L236-L265) | Legacy SSE session tracking with TTL sweep |
+| OAuth sign-in | [oauth.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/oauth.js) | Optional sign-in for clients with no header field |
 
 ---
 
@@ -188,19 +188,19 @@ The remote bridge supports two MCP transport protocols with different characteri
 
 **Implementation Details:**
 
-- **Request handling**: [server.js:1982-2033](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1982-L2033). Handles all `/mcp` methods through a fresh server/transport per request
-- **Session header**: [server.js:1988-1996](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1988-L1996). Logs and ignores any incoming `Mcp-Session-Id`
-- **Transport setup**: [server.js:2006-2014](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2006-L2014). Creates `StreamableHTTPServerTransport` with `sessionIdGenerator: undefined` and `enableJsonResponse: true`, so a call is answered with a plain JSON body
+- **Request handling**: [server.js:410-467](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L410-L467). Handles all `/mcp` methods through a fresh server/transport per request
+- **Session header**: [server.js:416-424](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L416-L424). Logs and ignores any incoming `Mcp-Session-Id`
+- **Transport setup**: [server.js:439-443](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L439-L443). Creates `StreamableHTTPServerTransport` with `sessionIdGenerator: undefined` and `enableJsonResponse: true`, so a call is answered with a plain JSON body
 - **Session persistence**: Not implemented in the current handler; no streamable session map, event store, or TTL cleanup is used
 
 ### SSE Transport (2024-11-05, Deprecated)
 
 **Implementation Details:**
 
-- **Stream setup**: [server.js:2036-2083](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2036-L2083). Creates `SSEServerTransport` with `/mcp/messages` endpoint
-- **Heartbeat**: [server.js:2060-2062](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2060-L2062). Sends `: ping\n\n` every 20 seconds
-- **Message handling**: [server.js:2086-2104](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2086-L2104). Routes POST to `handlePostMessage()`. The message must carry the same token that opened the stream, or it gets a `401`
-- **Cleanup**: [server.js:2063-2066](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2063-L2066). `res.on('close')` clears heartbeat and session
+- **Stream setup**: [server.js:469-516](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L469-L516). Creates `SSEServerTransport` with `/mcp/messages` endpoint
+- **Heartbeat**: [server.js:494-496](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L494-L496). Sends `: ping\n\n` every 20 seconds
+- **Message handling**: [server.js:520-538](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L520-L538). Routes POST to `handlePostMessage()`. The message must carry the same token that opened the stream, or it gets a `401`
+- **Cleanup**: [server.js:497-500](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L497-L500). `res.on('close')` clears heartbeat and session
 
 ### Transport Comparison
 

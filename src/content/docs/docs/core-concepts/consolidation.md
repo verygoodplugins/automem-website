@@ -421,7 +421,7 @@ Content-Type: application/json
 }
 ```
 
-`dry_run` defaults to `true`. The decay step saves its scores either way, but the other steps need `"dry_run": false` to save changes.
+`dry_run` defaults to `true`. No step writes any changes in dry-run mode: pass `"dry_run": false` to apply consolidation results, including decayed scores.
 
 If no `mode` is specified, `full` runs the core tasks sequentially. Identity synthesis is included only when `IDENTITY_SYNTHESIS_ENABLED=true`; otherwise the `identity` step is reported as skipped.
 
