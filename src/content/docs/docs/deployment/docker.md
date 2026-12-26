@@ -123,7 +123,7 @@ The Flask API service accepts environment variables for configuration. Most have
 |---|---|---|---|
 | `FLASK_ENV` | `development` | Passed through by Docker Compose | The server runs with `debug=False`; this does not enable Flask debug mode or hot reload |
 | `FLASK_DEBUG` | `"1"` | Passed through by Docker Compose | The server runs with `debug=False`; this does not enable detailed Flask error pages |
-| `FALKORDB_PASSWORD` | `${FALKORDB_PASSWORD:-}` | FalkorDB authentication | Empty by default (no auth) |
+| `FALKORDB_PASSWORD` | `${FALKORDB_PASSWORD:-}` | FalkorDB authentication | Empty by default (no auth). When set, the bundled FalkorDB container is also started with `--requirepass`, so both the API and direct connections must supply the password. The value cannot contain spaces |
 | `QDRANT_URL` | `http://qdrant:6333` | Qdrant endpoint | Docker internal URL |
 | `QDRANT_API_KEY` | `${QDRANT_API_KEY:-}` | Qdrant authentication | Not required for local Qdrant |
 | `OPENAI_API_KEY` | `${OPENAI_API_KEY:-}` | OpenAI API access | Optional. `auto` tries it after Voyage; without it, `auto` tries configured Ollama, then FastEmbed, then placeholder embeddings |

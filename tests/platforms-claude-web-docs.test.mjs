@@ -69,9 +69,9 @@ test('port caution says the memory service defaults to 8001 and does not blame F
   assert.match(caution[1], /Keep the memory service's `PORT` and the port in `AUTOMEM_API_URL` identical/u);
   assert.match(
     caution[1],
-    /On Railway, set `PORT=8001` on the memory service \(see the \[Railway guide\]\(\/docs\/deployment\/railway\/\)\) and use internal DNS for `AUTOMEM_API_URL`: `http:\/\/memory-service\.railway\.internal:8001`/u,
+    /On Railway, set `PORT=8001` on the memory service \(see the \[Railway guide\]\(\/docs\/deployment\/railway\/\)\) and use internal DNS for `AUTOMEM_API_URL`: `http:\/\/automem\.railway\.internal:8001`/u,
   );
-  assert.match(caution[1], /`http:\/\/memory-service\.railway\.internal:8001`/u);
+  assert.match(caution[1], /`http:\/\/automem\.railway\.internal:8001`/u);
 
   assert.doesNotMatch(caution[1], /\*\*must\*\* have `PORT=8001`/u);
   assert.doesNotMatch(caution[1], /Flask defaults/u);

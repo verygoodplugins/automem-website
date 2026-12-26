@@ -18,7 +18,7 @@ test('docs mention Railway config files only to say they are gone or going', asy
   const allowed = {
     'deployment/railway.md': /The repo has no `railway\.json` or `railway\.toml`/u,
     'graph-viewer/deployment.md':
-      /still points to `\/railway\.toml`, clear it|Release v0\.5\.0 still contains a `railway\.toml`/u,
+      /still points to `\/railway\.toml`, clear it|v0\.6\.0 removed the `railway\.toml`/u,
   };
   // Release notes may record the removal, so they are not scanned.
   const releaseNotes = new Set(['development/changelog.md', 'whats-new.md']);

@@ -7,13 +7,13 @@ sidebar:
 
 :::note[Source files]
 Key GitHub sources:
-- [mcp-sse-server/server.js](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js): Express app, transport handlers, tool definitions, session management
-- [mcp-sse-server/oauth.js](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/oauth.js): OAuth sign-in
-- [docs/MCP_SSE.md](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md): client setup and transport documentation
-- [mcp-sse-server/README.md](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/README.md): endpoints and environment variables
-- [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/index.ts) — mcp-automem package entry point (mode detection, CLI routing, stdio transport wiring)
-- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/mcp-surface.ts) — tool definitions, server instructions, and `createAutoMemMcpServer()` (server construction and the `CallToolRequestSchema` handler)
-- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts) — HTTP client implementation
+- [mcp-sse-server/server.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js): Express app, transport handlers, session management; delegates all six tool definitions and server construction to the `mcp-automem` package
+- [mcp-sse-server/oauth.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/oauth.js): OAuth sign-in
+- [docs/MCP_SSE.md](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/docs/MCP_SSE.md): client setup and transport documentation
+- [mcp-sse-server/README.md](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/README.md): endpoints and environment variables
+- [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/index.ts) — mcp-automem package entry point (mode detection, CLI routing, stdio transport wiring)
+- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/mcp-surface.ts) — tool definitions, server instructions, and `createAutoMemMcpServer()` (server construction and the `CallToolRequestSchema` handler)
+- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/automem-client.ts) — HTTP client implementation
 :::
 
 AI platforms reach AutoMem's memory service through one of two MCP servers, which serve different integration scenarios:
@@ -68,12 +68,12 @@ graph TB
 
 | Component | File Location | Purpose |
 |---|---|---|
-| Express app | [server.js](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js) | HTTP server with endpoint routing |
-| `AutoMemClient` | [server.js:456-744](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L456-L744) | HTTP client for AutoMem API |
-| `buildMcpServer()` | [server.js:1564-1747](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1564-L1747) | MCP server factory with tool handlers |
-| `InMemoryEventStore` | [server.js:292-331](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L292-L331) | Dormant event-buffer helper; not wired into the current `/mcp` handler |
-| Session management | [server.js:1808-1837](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1808-L1837) | Legacy SSE session tracking with TTL sweep |
-| OAuth sign-in | [oauth.js](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/oauth.js) | Optional sign-in for clients with no header field |
+| Express app | [server.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js) | HTTP server with endpoint routing |
+| `BridgeAutoMemClient` | [upstream.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/upstream.js) | HTTP client for AutoMem API |
+| `buildMcpServer()` | [server.js:154-167](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L154-L167) | MCP server factory; wraps `createAutoMemMcpServer()` from the `mcp-automem` package — all six tool definitions come from that package |
+| `InMemoryEventStore` | [server.js:111-150](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L111-L150) | Dormant event-buffer helper; not wired into the current `/mcp` handler |
+| Session management | [server.js:236-265](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L236-L265) | Legacy SSE session tracking with TTL sweep |
+| OAuth sign-in | [oauth.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/oauth.js) | Optional sign-in for clients with no header field |
 
 ---
 
@@ -188,19 +188,19 @@ The remote bridge supports two MCP transport protocols with different characteri
 
 **Implementation Details:**
 
-- **Request handling**: [server.js:1982-2033](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1982-L2033). Handles all `/mcp` methods through a fresh server/transport per request
-- **Session header**: [server.js:1988-1996](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1988-L1996). Logs and ignores any incoming `Mcp-Session-Id`
-- **Transport setup**: [server.js:2006-2014](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2006-L2014). Creates `StreamableHTTPServerTransport` with `sessionIdGenerator: undefined` and `enableJsonResponse: true`, so a call is answered with a plain JSON body
+- **Request handling**: [server.js:410-467](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L410-L467). Handles all `/mcp` methods through a fresh server/transport per request
+- **Session header**: [server.js:416-424](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L416-L424). Logs and ignores any incoming `Mcp-Session-Id`
+- **Transport setup**: [server.js:439-443](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L439-L443). Creates `StreamableHTTPServerTransport` with `sessionIdGenerator: undefined` and `enableJsonResponse: true`, so a call is answered with a plain JSON body
 - **Session persistence**: Not implemented in the current handler; no streamable session map, event store, or TTL cleanup is used
 
 ### SSE Transport (2024-11-05, Deprecated)
 
 **Implementation Details:**
 
-- **Stream setup**: [server.js:2036-2083](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2036-L2083). Creates `SSEServerTransport` with `/mcp/messages` endpoint
-- **Heartbeat**: [server.js:2060-2062](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2060-L2062). Sends `: ping\n\n` every 20 seconds
-- **Message handling**: [server.js:2086-2104](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2086-L2104). Routes POST to `handlePostMessage()`. The message must carry the same token that opened the stream, or it gets a `401`
-- **Cleanup**: [server.js:2063-2066](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2063-L2066). `res.on('close')` clears heartbeat and session
+- **Stream setup**: [server.js:469-516](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L469-L516). Creates `SSEServerTransport` with `/mcp/messages` endpoint
+- **Heartbeat**: [server.js:494-496](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L494-L496). Sends `: ping\n\n` every 20 seconds
+- **Message handling**: [server.js:520-538](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L520-L538). Routes POST to `handlePostMessage()`. The message must carry the same token that opened the stream, or it gets a `401`
+- **Cleanup**: [server.js:497-500](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L497-L500). `res.on('close')` clears heartbeat and session
 
 ### Transport Comparison
 
@@ -360,7 +360,7 @@ graph TB
 From v0.17.0 the bridge ignores a token in the URL. A request with no token in a header gets `401`, and if its URL has a token parameter such as `?api_token=`, the message says to send the token in a header instead. The bridge does not read `AUTOMEM_API_TOKEN` from its own environment. It doesn't check a plain API token either. It passes the token on, and AutoMem accepts or rejects it. (Source: [getAuthToken()](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1936-L1943), [resolveCaller()](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1963-L1979))
 
 :::danger[Leave AUTOMEM_API_TOKEN off the MCP bridge]
-A bridge older than v0.17.0 falls back to `AUTOMEM_API_TOKEN` from its own environment, so a request with no token at all is served with the bridge's own token. The bridge has a public domain, so the URL alone is then enough to read and write memories. Those versions also accept a token in the URL, where it lands in logs. Update the bridge, keep the variable on memory-service only, and send the client's token in a header. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
+A bridge older than v0.17.0 falls back to `AUTOMEM_API_TOKEN` from its own environment, so a request with no token at all is served with the bridge's own token. The bridge has a public domain, so the URL alone is then enough to read and write memories. Those versions also accept a token in the URL, where it lands in logs. Update the bridge, keep the variable on the memory service only, and send the client's token in a header. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
 :::
 
 **mcp-automem environment variable priority:**
@@ -550,7 +550,7 @@ The MCP Bridge deploys as a separate service alongside the AutoMem API service.
 | Variable | Example | Purpose |
 |---|---|---|
 | `PORT` | `8080` | Express listener port (Railway requires) |
-| `AUTOMEM_API_URL` | `http://memory-service.railway.internal:8001` | Internal AutoMem API endpoint |
+| `AUTOMEM_API_URL` | `http://automem.railway.internal:8001` | Internal AutoMem API endpoint. `automem` is the API service's name on Railway, so use yours if it differs |
 
 **Optional Environment Variables** (all new in v0.17.0):
 
@@ -591,7 +591,7 @@ Don't set `AUTOMEM_API_TOKEN` on the bridge. See the warning under [Authenticati
 - FalkorDB: Internal `:6379` (Redis protocol, no public access)
 
 :::caution[Common Issue: PORT Mismatch]
-The AutoMem API listens on `PORT` and falls back to `8001` only when it is unset ([`run_default_server()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L84)). `ECONNREFUSED` errors from the MCP bridge usually mean the port in the bridge's `AUTOMEM_API_URL` does not match the port the memory-service is actually listening on. Keep the memory-service `PORT` and the port in `AUTOMEM_API_URL` identical (the examples above use `8001`), and set `PORT=8001` explicitly on the memory-service rather than relying on the fallback.
+The AutoMem API listens on `PORT` and falls back to `8001` only when it is unset ([`run_default_server()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L84)). `ECONNREFUSED` errors from the MCP bridge usually mean the port in the bridge's `AUTOMEM_API_URL` does not match the port the memory service is actually listening on. Keep the memory service's `PORT` and the port in `AUTOMEM_API_URL` identical (the examples above use `8001`), and set `PORT=8001` explicitly on the memory service rather than relying on the fallback.
 :::
 
 ### Cost Optimization
@@ -601,7 +601,7 @@ The AutoMem API listens on `PORT` and falls back to `8001` only when it is unset
 | Component | CPU | Memory | Monthly Cost |
 |---|---|---|---|
 | Remote MCP bridge | 0.25 vCPU | 256 MB | ~$2-3 |
-| memory-service | 0.5 vCPU | 512 MB | ~$5 |
+| AutoMem API | 0.5 vCPU | 512 MB | ~$5 |
 | FalkorDB | 1 vCPU | 1 GB | ~$10 |
 
 :::tip
@@ -623,7 +623,7 @@ You can delete the bridge service to save $2-3/month only if every app you use c
 - FalkorDB never exposed publicly
 
 **Token Rotation:**
-- Update `AUTOMEM_API_TOKEN` on memory-service, then update the header value in every cloud client. OAuth clients have to sign in again within the hour
+- Update `AUTOMEM_API_TOKEN` on the memory service, then update the header value in every cloud client. OAuth clients have to sign in again within the hour
 - The bridge service shouldn't hold a copy of the token (see the warning under Authentication), so there is nothing to rotate on it
 
 ---

@@ -137,8 +137,8 @@ test('keyboard navigation lists the real shortcut map and credits search focus t
   assert.deepEqual(rows, [
     ['`↑` `↓` `←` `→`', 'Navigate between nodes'],
     ['`Shift` + `↑` `↓`', 'Navigate in the Z axis'],
-    ['`Tab`', 'Next node'],
-    ['`Shift` + `Tab`', 'Previous node'],
+    ['`]`', 'Next node'],
+    ['`[`', 'Previous node'],
     ['`Esc`', 'Deselect, or cancel pathfinding'],
     ['`P`', 'Find a path from the selected node'],
     ['`R`', 'Reheat the simulation'],

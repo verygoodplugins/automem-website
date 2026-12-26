@@ -149,7 +149,7 @@ Before installation, determine where these files will be located:
 - Service is running and accessible
 - Health endpoint responds: `curl http://your-endpoint/health`
 - Note your `AUTOMEM_API_URL` (the base URL of your AutoMem service)
-- Note your `AUTOMEM_API_KEY` (if using authentication)
+- Note your `AUTOMEM_API_KEY` (the server's `AUTOMEM_API_TOKEN`; local servers have one too)
 
 **Network Connectivity**
 - MCP client can reach AutoMem service (test with curl)
@@ -505,7 +505,7 @@ For **Existing Endpoint** (or **Other**), you'll be prompted for the URL and a m
 
 ```text
 ?  AutoMem API URL  ›  https://your-automem.example
-?  AutoMem API key (leave blank if this endpoint does not require one)  ›  ••••••••
+?  AutoMem API key (leave blank if you don't have one)  ›  ••••••••
 ```
 
 ### "Install AutoMem into which agents?"
@@ -550,7 +550,9 @@ The plan lists the **mode** and **endpoint**, whether an **API key** is set (alw
 Approve, and a live checklist ticks through each step — verify endpoint, write `.env`, configure each agent — finishing with a success card and your endpoint. If an individual agent needs a manual step (for example the OpenClaw CLI isn't installed), that one is flagged with a copy-paste fix and the rest still complete.
 
 :::note[What gets written]
-The installer writes `AUTOMEM_API_URL` (and `AUTOMEM_API_KEY`, if your endpoint needs one) to a `.env` in the **current directory**, then delegates to each agent's installer to register the MCP server. Agent config files are backed up first.
+The installer writes `AUTOMEM_API_URL` and the API key you gave it (as `AUTOMEM_API_KEY`) to a `.env` in the **current directory**, then delegates to each agent's installer to register the MCP server. Agent config files are backed up first.
+
+If you left the key blank, it isn't written. The install can still finish, because the `/health` check passes without a key, but memory calls then fail with `401`. Add the server's `AUTOMEM_API_TOKEN` as the key and run the installer again.
 :::
 
 ---
@@ -586,7 +588,7 @@ The equivalent flags work on the npm package: `npx @verygoodplugins/mcp-automem 
 | `--cloud-provider` | `AUTOMEM_CLOUD_PROVIDER` | `instapods`, `railway`, or `other` |
 | `--clients` | `AUTOMEM_CLIENTS` | Comma-separated agents: `codex,claude-code,cursor,openclaw,hermes,grok` |
 | `--endpoint` | `AUTOMEM_API_URL` | AutoMem HTTP API endpoint |
-| `--api-key` | `AUTOMEM_API_KEY` | Bearer token for authenticated deployments |
+| `--api-key` | `AUTOMEM_API_KEY` | The server's `AUTOMEM_API_TOKEN` |
 | `--local-dir` | `AUTOMEM_LOCAL_DIR` | Local backend checkout path (default `~/.automem/server`) |
 | `--claude-code-mode` | `AUTOMEM_CLAUDE_CODE_MODE` | `plugin` (default) or `settings` |
 | `--cursor-mode` | `AUTOMEM_CURSOR_MODE` | `plugin` (default) or `files` |
@@ -613,7 +615,7 @@ Prefer to run the backend yourself, or wire an agent by hand? Everything the ins
 - [Docker Compose](/docs/getting-started/docker/#starting-the-stack) starts the API, FalkorDB, and Qdrant on your machine. The same guide covers bare Python for API development.
 
 :::caution[Railway: pin `PORT=8001`]
-AutoMem defaults to port `8001`. A platform-set non-`8001` `PORT` can conflict with callers still using `:8001`, so pin `PORT=8001` on `memory-service`. The [Railway template](/docs/deployment/railway/) sets this for you.
+AutoMem defaults to port `8001`. A platform-set non-`8001` `PORT` can conflict with callers still using `:8001`, so pin `PORT=8001` on the `automem` service. The [Railway template](/docs/deployment/railway/) sets this for you.
 :::
 
 ### Connect an agent by hand
@@ -687,7 +689,7 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 | `503 Service Unavailable` | FalkorDB unreachable | Check `FALKORDB_HOST` / `FALKORDB_PORT` |
 | `"qdrant": "disconnected"` | Qdrant not configured | Expected — set `QDRANT_URL` to enable vector search |
 | `401 Unauthorized` | Wrong/missing token | Verify `AUTOMEM_API_KEY`; provide it without a `Bearer` prefix |
-| `ECONNREFUSED` on Railway | A platform set a non-`8001` `PORT` while callers use `:8001` | Pin `PORT=8001` on `memory-service` |
+| `ECONNREFUSED` on Railway | A platform set a non-`8001` `PORT` while callers use `:8001` | Pin `PORT=8001` on the `automem` service |
 | Tools don't appear in your agent | Client not reloaded | Fully quit and reopen the agent (don't just close the window) |
 | One agent flagged "needs a manual step" | That agent's CLI was missing | Run the printed fix command; the rest of the install still succeeded |
 

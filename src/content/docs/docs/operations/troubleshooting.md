@@ -30,7 +30,7 @@ graph TB
             MCPServer["Node.js Server<br/>Binds to ::<br/>PORT from env"]
         end
 
-        subgraph api["memory-service"]
+        subgraph api["automem"]
             FlaskApp["Flask App<br/>app.py<br/>Binds to ::<br/>PORT from env"]
         end
 
@@ -42,7 +42,7 @@ graph TB
     Client -->|"HTTPS<br/>Public Domain"| MCPServer
     Client -->|"HTTPS<br/>Public Domain"| FlaskApp
 
-    MCPServer -->|"HTTP<br/>memory-service.railway.internal:8001"| FlaskApp
+    MCPServer -->|"HTTP<br/>automem.railway.internal:8001"| FlaskApp
     FlaskApp -->|"Redis Protocol<br/>falkordb.railway.internal:6379"| FalkorDB
 ```
 
@@ -51,7 +51,7 @@ graph TB
 **Error in the MCP bridge logs** (some fields left out):
 
 ```json
-{"level":"error","msg":"upstream_fetch_failed","url":"http://memory-service.railway.internal:8001/health","method":"GET","error":"fetch failed"}
+{"level":"error","msg":"upstream_fetch_failed","url":"http://automem.railway.internal:8001/health","method":"GET","error":"fetch failed"}
 ```
 
 #### Root Cause 1: Misconfigured PORT Environment Variable
@@ -60,7 +60,7 @@ graph TB
 
 **Solution:**
 
-1. Go to Railway Dashboard → `memory-service` → Variables
+1. Go to Railway Dashboard → `automem` → Variables
 2. Add: `PORT=8001`
 3. Redeploy the service
 
@@ -90,13 +90,13 @@ graph TB
 
 ```bash
 # Correct (internal):
-AUTOMEM_API_URL=http://memory-service.railway.internal:8001
+AUTOMEM_API_URL=http://automem.railway.internal:8001
 
 # Incorrect (public domain):
 AUTOMEM_API_URL=https://your-service.up.railway.app
 ```
 
-Internal hostnames follow the pattern `{service-name}.railway.internal`.
+Internal hostnames follow the pattern `{service-name}.railway.internal`. The template names the API service `automem`. If yours has another name, such as `memory-service`, use that name in the hostname.
 
 ---
 
@@ -136,7 +136,7 @@ flowchart TD
 **Solution:** Use hardcoded values for manual deployments:
 
 ```bash
-# Set these directly in Railway Dashboard → memory-service → Variables
+# Set these directly in Railway Dashboard → automem → Variables
 FALKORDB_HOST=falkordb.railway.internal
 FALKORDB_PORT=6379
 FALKORDB_PASSWORD=(copy exact value from falkordb service variables)
@@ -194,7 +194,7 @@ flowchart TD
 **Step 1: Get current tokens**
 
 ```bash
-# Check token in Railway Dashboard → memory-service → Variables
+# Check token in Railway Dashboard → automem → Variables
 # Look for AUTOMEM_API_TOKEN or ADMIN_API_TOKEN
 ```
 
@@ -241,7 +241,7 @@ graph TB
 
     subgraph railway["Railway Project"]
         subgraph services["Internal Network"]
-            API["memory-service<br/>memory-service.railway.internal:8001"]
+            API["automem<br/>automem.railway.internal:8001"]
             FalkorInternal["falkordb<br/>falkordb.railway.internal:6379"]
         end
 
@@ -510,7 +510,7 @@ Setting `VECTOR_SIZE_AUTODETECT=false` enforces strict matching instead. A misma
 # Delete and recreate the collection
 curl -X DELETE https://your-qdrant-url/collections/memories \
   -H "api-key: your-qdrant-key"
-# Then restart memory-service to recreate with correct dimensions
+# Then restart the automem service to recreate with correct dimensions
 ```
 
 :::caution[Data loss]
@@ -643,7 +643,7 @@ curl https://your-qdrant-url/collections/memories
 
 ```bash
 # Railway CLI log streaming
-railway logs --follow --service memory-service
+railway logs --follow --service automem
 
 # Filter for errors
 railway logs | grep -E "ERROR|CRITICAL|Exception"
@@ -662,10 +662,10 @@ railway logs | grep -iE "drift detected|inconsistency detected"
 railway status
 
 # Check specific service variables
-railway variables --service memory-service
+railway variables --service automem
 
 # Trigger manual redeploy
-railway redeploy --service memory-service
+railway redeploy --service automem
 ```
 
 ---
@@ -677,14 +677,14 @@ If issues persist after following this guide:
 1. **Check logs first:**
 
    ```bash
-   railway logs --service memory-service | tail -100
+   railway logs --service automem | tail -100
    ```
 
 2. **Verify configuration:**
    - All required environment variables set (see [Railway Deployment](/docs/deployment/railway/))
    - Tokens match between services
    - Hostnames use internal `.railway.internal` domains
-   - `PORT=8001` is set on memory-service
+   - `PORT=8001` is set on the automem service
 
 3. **Test minimal configuration:**
    - Deploy with only FalkorDB (no Qdrant)

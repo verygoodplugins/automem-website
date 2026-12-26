@@ -98,6 +98,7 @@ The viewer consumes these AutoMem API endpoints:
 | `GET /graph/neighbors/:id` | Neighbors of a specific node (expansion) |
 | `GET /graph/stats` | Graph statistics (counts, types, relationship breakdown) |
 | `GET /recall` | Whole-store semantic search for the search triage surface |
+| `GET /stream` | Server-Sent Events activity stream (stores, recalls, links, updates) |
 | `GET /health` | Service health check |
 
 All requests (except `/health`) require the `X-API-Key: <token>` header.

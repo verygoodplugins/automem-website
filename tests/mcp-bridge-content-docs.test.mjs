@@ -167,7 +167,7 @@ test('MCP bridge PORT caution describes a port mismatch, not a Flask :5000 defau
   assert.match(caution[1], /`AUTOMEM_API_URL`/);
   assert.match(caution[1], /`ECONNREFUSED`/);
   assert.match(caution[1], /runtime_wiring\.py#L82-L84/);
-  assert.match(caution[1], /set `PORT=8001` explicitly on the memory-service/);
+  assert.match(caution[1], /set `PORT=8001` explicitly on the memory service/);
 
   assert.doesNotMatch(page, /defaults to `:5000`/);
   assert.doesNotMatch(caution[1], /:5000|port 5000/);

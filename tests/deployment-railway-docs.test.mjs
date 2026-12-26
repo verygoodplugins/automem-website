@@ -19,7 +19,7 @@ async function readHealthCheckSequence() {
   return section[1];
 }
 
-test('Railway architecture diagram labels the memory-service runtime as plain Flask', async () => {
+test('Railway architecture diagram labels the API runtime as plain Flask', async () => {
   const page = await readRailwayPage();
 
   assert.match(page, /FlaskApp\["python app\.py<br\/>Flask<br\/>PORT=8001"\]/);

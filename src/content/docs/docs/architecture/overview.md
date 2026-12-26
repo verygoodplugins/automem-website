@@ -136,7 +136,7 @@ graph TB
     end
 
     subgraph Railway["Railway Project<br/>(your-project.railway.app)"]
-        subgraph MemSvc["memory-service<br/>(Flask Container)"]
+        subgraph MemSvc["automem<br/>(Flask Container)"]
             Flask["Flask App<br/>Port: 8001<br/>Bind: :: (IPv6)"]
             Workers["Background Workers<br/>- EnrichmentWorker<br/>- EmbeddingWorker<br/>- ConsolidationScheduler"]
         end
@@ -150,7 +150,7 @@ graph TB
             MCPBridge["mcp-sse-server/server.js<br/>Port: 8080"]
         end
 
-        DNS["RAILWAY_PRIVATE_DOMAIN<br/>memory-service.railway.internal"]
+        DNS["RAILWAY_PRIVATE_DOMAIN<br/>automem.railway.internal"]
         PubDomain["Generated Public Domain<br/>automem-prod-xyz.up.railway.app"]
     end
 

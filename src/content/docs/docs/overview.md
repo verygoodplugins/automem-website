@@ -39,6 +39,8 @@ graph TB
         DirectAPI["Direct API Clients<br/>HTTP/REST"]
     end
 
+    LocalMCP["Local MCP server<br/>mcp-automem package"]
+
     subgraph core["AutoMem Core Services"]
         direction TB
 
@@ -47,7 +49,7 @@ graph TB
         end
 
         subgraph app_layer["Application Layer"]
-            FlaskAPI["Flask API<br/>automem/api/<br/>Gunicorn :8001"]
+            FlaskAPI["Flask API<br/>automem/api/<br/>:8001"]
 
             subgraph workers["Background Workers"]
                 EnrichWorker["EnrichmentWorker<br/>Entity extraction<br/>Pattern detection"]
@@ -63,7 +65,8 @@ graph TB
         end
     end
 
-    AITools -->|"MCP Protocol"| FlaskAPI
+    AITools -->|"MCP (stdio)"| LocalMCP
+    LocalMCP -->|"HTTP REST"| FlaskAPI
     CloudAI -->|"SSE/HTTP"| MCPBridge
     DirectAPI -->|"HTTP REST"| FlaskAPI
 
@@ -100,6 +103,8 @@ graph TB
         CGP["ChatGPT<br/>(Developer Mode)"]
     end
 
+    BRIDGE["MCP bridge<br/>(separate service)<br/>:8080"]
+
     subgraph MCP_Package["mcp-automem Package"]
         direction TB
         INDEX["src/index.ts<br/>Entry point"]
@@ -129,7 +134,8 @@ graph TB
     COD -->|"MCP Protocol<br/>(stdio)"| SERVER
     AG -->|"MCP Protocol<br/>(stdio)"| SERVER
     CGIT -->|"MCP Protocol<br/>(stdio)"| SERVER
-    CGP -->|"Remote MCP<br/>(HTTP/SSE)"| API
+    CGP -->|"Remote MCP<br/>(HTTPS)"| BRIDGE
+    BRIDGE -->|"HTTP Requests"| API
 
     CLIENT -->|"HTTP Requests<br/>(POST, GET)"| API
 ```
@@ -539,7 +545,7 @@ The local MCP server reads two environment variables:
 | Variable | Purpose | Default |
 |----------|---------|---------|
 | `AUTOMEM_API_URL` | AutoMem service URL | `http://127.0.0.1:8001` |
-| `AUTOMEM_API_KEY` | API key for authenticated instances | _optional_ |
+| `AUTOMEM_API_KEY` | The server's `AUTOMEM_API_TOKEN`. Local servers need it too | _required_ |
 
 :::caution
 `runtime_wiring.py` already defaults `PORT` to `8001` if the environment variable is unset, so an unset `PORT` does not fall back to Flask's `5000` default. The deployment must still bind to `::` (IPv6 dual-stack) for Railway's internal networking to work.

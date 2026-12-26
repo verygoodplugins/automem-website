@@ -31,7 +31,7 @@ test('ChatGPT page says the memory service defaults to port 8001 when PORT is un
   const page = await readChatGptPage();
   const caution = railwayCaution(page);
 
-  assert.match(caution, /memory-service\.railway\.internal:8001/);
+  assert.match(caution, /`http:\/\/automem\.railway\.internal:8001`/);
   assert.match(caution, /listens on `PORT`/);
   assert.match(caution, /falls back to `8001` only when `PORT` is unset/);
   assert.match(

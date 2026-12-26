@@ -48,8 +48,8 @@ const isActive = (href: string) => {
     </a>
 
     <div class="flex min-w-0 items-center justify-end gap-2">
-      <!-- Desktop links -->
-      <div class="hidden items-center gap-1 md:flex">
+      <!-- Desktop links. Narrower than lg they don't fit beside the logo, so the menu button takes over. -->
+      <div class="hidden items-center gap-1 lg:flex">
         {links.map((link) => (
           <a
             href={link.href}
@@ -109,7 +109,7 @@ const isActive = (href: string) => {
       <button
         type="button"
         id="nav-menu-toggle"
-        class="glass-panel flex h-9 w-9 shrink-0 items-center justify-center text-lab-text transition-colors hover:border-lab-accent hover:text-lab-accent-text md:hidden"
+        class="glass-panel flex h-9 w-9 shrink-0 items-center justify-center text-lab-text transition-colors hover:border-lab-accent hover:text-lab-accent-text lg:hidden"
         aria-label="Open navigation menu"
         aria-expanded="false"
         aria-controls="nav-mobile-panel"
@@ -122,7 +122,7 @@ const isActive = (href: string) => {
   </div>
 
   <!-- Mobile panel -->
-  <div id="nav-mobile-panel" class="hidden border-t border-lab-border/70 bg-lab-bg/96 backdrop-blur-xl md:hidden">
+  <div id="nav-mobile-panel" class="hidden border-t border-lab-border/70 bg-lab-bg/96 backdrop-blur-xl lg:hidden">
     <div class="mx-auto flex max-w-[1440px] flex-col gap-1 px-4 py-4 sm:px-7">
       {links.map((link) => (
         <a

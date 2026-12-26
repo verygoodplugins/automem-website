@@ -363,7 +363,7 @@ To close an open bridge, update it to v0.17.0 or later. If you can't update it y
 2. Remove `AUTOMEM_API_TOKEN` from the bridge service. Keep it on the memory service.
 3. Redeploy the bridge and run the `curl` check again. You want `401`.
 
-The current Railway template names the bridge service `mcp-automem` and the memory service `automem`. These docs use the same name for the bridge and call the memory service `memory-service`.
+The current Railway template names the bridge service `mcp-automem` and the memory service `automem`. These docs use the same names.
 
 Calls that carry a token keep working. An older bridge's `/health` now reports `upstream: unconfigured`, because the bridge has no token of its own to probe AutoMem with. That reading is expected. From v0.17.0, `/health` returns only `{"status": "ok"}` or `{"status": "degraded"}`, so an `upstream` field in the reply also tells you the bridge is older.
 

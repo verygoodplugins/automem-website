@@ -52,7 +52,7 @@ The bridge is included in the AutoMem Railway one-click template. For manual dep
 
 | Variable | Purpose |
 |----------|---------|
-| `AUTOMEM_API_URL` | AutoMem service URL (e.g., `http://memory-service.railway.internal:8001`) |
+| `AUTOMEM_API_URL` | AutoMem service URL (e.g., `http://automem.railway.internal:8001`) |
 | `PORT` | Server listen port (default: `8080`) |
 | `MCP_OAUTH_SECRET` | Turns on OAuth sign-in, which ChatGPT needs. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
 
@@ -65,7 +65,7 @@ Leave `AUTOMEM_API_TOKEN` off the MCP bridge. From v0.17.0 the bridge doesn't re
 4. Note the public URL: `https://your-mcp-bridge.up.railway.app`
 
 :::caution
-On Railway, use the internal DNS (`http://memory-service.railway.internal:8001`) for `AUTOMEM_API_URL` to avoid egress charges. The memory service listens on `PORT` and falls back to `8001` only when `PORT` is unset ([`run_default_server()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L84)), so the port in `AUTOMEM_API_URL` must match the port the service is actually listening on. Set `PORT=8001` explicitly on the memory service rather than relying on the fallback.
+On Railway, use the internal DNS (`http://automem.railway.internal:8001`) for `AUTOMEM_API_URL` to avoid egress charges. `automem` is the API service's name in the Railway template, so use yours if it differs. The memory service listens on `PORT` and falls back to `8001` only when `PORT` is unset ([`run_default_server()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L84)), so the port in `AUTOMEM_API_URL` must match the port the service is actually listening on. Set `PORT=8001` explicitly on the memory service rather than relying on the fallback.
 :::
 
 **Bridge endpoints:**
@@ -168,20 +168,20 @@ The bridge answers only on hostnames it knows: `localhost`, its Railway domains,
 
 **Symptom in bridge logs** (some fields left out):
 ```json
-{"level":"error","msg":"upstream_fetch_failed","url":"http://memory-service.railway.internal:8001/memory","method":"POST","error":"fetch failed"}
+{"level":"error","msg":"upstream_fetch_failed","url":"http://automem.railway.internal:8001/memory","method":"POST","error":"fetch failed"}
 ```
 
 | Cause | Solution |
 |-------|---------|
 | Memory service listening on a different port | Set `PORT=8001` explicitly on the memory service so it matches the port in `AUTOMEM_API_URL`, then redeploy (AutoMem uses `8001` only when `PORT` is unset) |
-| Wrong internal hostname | Update to `memory-service.railway.internal:8001` |
+| Wrong internal hostname | Use the name of your API service on Railway: `<service-name>.railway.internal:8001`. The template names it `automem` |
 | Service not running | Check Railway dashboard for deployment status |
 
 ### Variable resolution failures
 
 **Symptom:** The `url` in an `upstream_request` log line has a literal `${{...}}` in it (some fields left out):
 ```json
-{"level":"info","msg":"upstream_request","method":"POST","url":"http://${{memory-service.railway_private_domain}}:8001/memory"}
+{"level":"info","msg":"upstream_request","method":"POST","url":"http://${{automem.railway_private_domain}}:8001/memory"}
 ```
 
 Railway variable references (`${{...}}`) only work in template deployments. Use hardcoded values for manual service configuration.

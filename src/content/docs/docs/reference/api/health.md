@@ -6,12 +6,12 @@ sidebar:
 ---
 
 :::note[Source files]
-- [automem/api/health.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/health.py) — `/health` endpoint
-- [automem/api/recall.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py) — `/analyze` and `/startup-recall` endpoints
-- [app.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py) — Thin bootstrap; `@app.before_request` delegates to `require_api_token()`
-- [automem/api/auth_helpers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/auth_helpers.py) — Token validation and `/health` auth exemption
-- [automem/runtime_environment.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_environment.py) — Process logging configuration
-- [scripts/health_monitor.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/health_monitor.py#L40-L365) - Polling health monitor, drift thresholds, and alerts
+- [automem/api/health.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/health.py) — `/health` endpoint
+- [automem/api/recall.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/recall.py) — `/analyze` and `/startup-recall` endpoints
+- [app.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/app.py) — Thin bootstrap; `@app.before_request` delegates to `require_api_token()`
+- [automem/api/auth_helpers.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/auth_helpers.py) — Token validation and `/health` auth exemption
+- [automem/runtime_environment.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/runtime_environment.py) — Process logging configuration
+- [scripts/health_monitor.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/scripts/health_monitor.py#L40-L365) - Polling health monitor, drift thresholds, and alerts
 :::
 
 AutoMem provides three monitoring and introspection endpoints that give visibility into service health, database connectivity, enrichment queue state, and memory graph statistics. These endpoints are essential for deployment monitoring, debugging, and understanding the characteristics of stored memories.
@@ -113,7 +113,8 @@ sequenceDiagram
     "inflight": 0
   },
   "graph": "automem",
-  "timestamp": "2025-01-15T10:30:00Z"
+  "timestamp": "2025-01-15T10:30:00Z",
+  "mcp_url": "https://your-mcp-bridge.up.railway.app/mcp"
 }
 ```
 
@@ -133,6 +134,7 @@ sequenceDiagram
 | `embedding` | object | Embedding worker metrics (see below), from v0.17.0 |
 | `graph` | string | FalkorDB graph name (`FALKORDB_GRAPH` env variable) |
 | `timestamp` | string | ISO 8601 timestamp of health check |
+| `mcp_url` | string | Public URL of the MCP bridge (e.g. `https://your-mcp-bridge.up.railway.app/mcp`). Present only when `AUTOMEM_MCP_URL` is set to a usable value on the server. The field is absent when the variable is unset or invalid. See [Environment Variables — MCP Bridge Address](/docs/reference/configuration/#mcp-bridge-address) |
 
 ### Enrichment Object Fields
 

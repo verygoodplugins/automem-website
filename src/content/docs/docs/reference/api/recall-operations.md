@@ -6,10 +6,10 @@ sidebar:
 ---
 
 :::note[Source files]
-- [automem/api/recall.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py) — Recall endpoint and graph expansion logic (`_expand_related_memories`)
-- [automem/search/runtime_recall_helpers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/search/runtime_recall_helpers.py) — Vector/keyword/trending search helpers
-- [automem/utils/scoring.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/scoring.py) — Scoring algorithm (`_compute_metadata_score`)
-- [automem/config.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py) — Score weight and recall tuning configuration
+- [automem/api/recall.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/recall.py) — Recall endpoint and graph expansion logic (`_expand_related_memories`)
+- [automem/search/runtime_recall_helpers.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/search/runtime_recall_helpers.py) — Vector/keyword/trending search helpers
+- [automem/utils/scoring.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/utils/scoring.py) — Scoring algorithm (`_compute_metadata_score`)
+- [automem/config.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/config.py) — Score weight and recall tuning configuration
 - [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/index.ts) — MCP `recall_memory` tool
 - [src/recall-memory.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/recall-memory.ts) — MCP recall response budgeting and formatting
 - [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/automem-client.ts) — HTTP client and response normalization
@@ -527,6 +527,19 @@ sequenceDiagram
     }
   ],
   "count": 1,
+  "score_weights": {
+    "vector": 0.35,
+    "keyword": 0.35,
+    "metadata": 0.35,
+    "relation": 0.25,
+    "tag": 0.20,
+    "importance": 0.10,
+    "confidence": 0.05,
+    "recency": 0.10,
+    "exact": 0.20,
+    "relevance": 0.0,
+    "temporal": 0.10
+  },
   "dedup_removed": 0,
   "sort": "score",
   "state_mode": "current",
@@ -554,6 +567,7 @@ The sample's numbers follow from the default weights. The query keywords are `po
 - `final_score`: Combined relevance score
 - `match_type`: Type of match — `vector`, `keyword`, `trending`, `metadata`, `tag`, `relation`, `entity_expansion`, `priority_id`, or `state_replacement`
 - `score_components`: Breakdown of scoring factors: the ten weighted components plus `context` (the context bonus), `evidence` (the strongest of the vector, keyword, metadata, and exact scores), and `relevance_gated`. Other keys appear only conditionally: `original_text` on a match from the [original-text search](#original-text-search), `inherited_*` on a `state_replacement` result (the scores of the memory it replaced), `temporal` (the result's recency relative to the other candidates, 0.0 to 1.0) when the [recency re-rank](#relative-recency-bias) changes scores, and `entity_expansion` (0.15) on entity-expanded results
+- `score_weights`: The active `SEARCH_WEIGHT_*` settings on this server, keyed by the same names as `score_components` (plus `temporal`). A result's `final_score` equals the sum of `weight × component` for each key, plus any unweighted `context` and `entity_expansion` bonuses. `temporal` is only present in `score_components` when the recency re-rank changed the result's score. `evidence` and `relevance_gated` are diagnostic fields and are not part of the weighted sum
 - `relations`: Connected memories, up to `RECALL_RELATION_LIMIT` per result. Vector and keyword matches include them even when expansion is off. From v0.17.0 a related memory that is out of date is reduced to its `id`. With `expand_respect_tags=true`, so is one outside the request's `tags` or `exclude_tags`. By default its content is returned. For out-of-date memories, `state_mode=history` returns the content
 - `expanded_from_entity`: Entity that triggered expansion (if applicable)
 - `deduped_from`: IDs of duplicate results removed
