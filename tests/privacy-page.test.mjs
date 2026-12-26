@@ -64,6 +64,10 @@ test('the privacy page covers the product and claims nothing the code cannot bac
   // functions/lib/tokens.js can't verify a token for an address with a dot in it,
   // so the page must not promise that unsubscribe links work.
   assert.doesNotMatch(page, /unsubscribe link/iu);
+  // The owner's answers of 2026-12-26: Cloudflare Web Analytics is on in the dashboard,
+  // the waitlist rows were deleted, and mail to this address is forwarded.
+  for (const text of ['Cloudflare Web Analytics', 'Resend', 'We deleted that list in December 2026',
+    'href="mailto:hey@automem.ai"']) assert.ok(page.includes(text), text);
   assert.doesNotMatch(page, /GDPR|CCPA|HIPAA|SOC ?2|no cookies|never share|end-to-end encrypt/iu);
 });
 

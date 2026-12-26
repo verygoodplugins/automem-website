@@ -18,7 +18,7 @@ const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
     <article class="mx-auto min-w-0 max-w-3xl">
       <header class="mb-10">
         <h1 class="mb-4 text-4xl font-bold tracking-tighter md:text-6xl">Privacy</h1>
-        <p class="text-sm text-lab-muted">Last updated: <time datetime="2026-12-25">December 25, 2026</time></p>
+        <p class="text-sm text-lab-muted">Last updated: <time datetime="2026-12-26">December 26, 2026</time></p>
       </header>
 
       <div class="privacy-copy">
@@ -42,6 +42,10 @@ const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
             The documentation pages don't load it.
           </li>
           <li>
+            <strong>Page performance.</strong> Cloudflare Web Analytics is also turned on for this site. It may add
+            a small script that reports page views and loading times to Cloudflare.
+          </li>
+          <li>
             <strong>Fonts.</strong> Every page loads its fonts from Google, so your browser contacts Google's servers.
           </li>
           <li>
@@ -59,8 +63,13 @@ const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
         <h2>Email addresses</h2>
         <p>
           No page on this site shows a signup form today.
-          An earlier version had a waitlist form. It saved the email address, a label for where the signup came from,
+          In 2025 an earlier version had a waitlist form. It saved the email address, the page the signup came from,
           the time, and whether the address was confirmed or unsubscribed, in a database hosted by Cloudflare.
+          It could also send a welcome email through Resend, an email service, which then received the address.
+        </p>
+        <p>
+          We deleted that list in December 2026. Cloudflare's own recovery copies of the database expire within
+          30 days.
         </p>
 
         <h2>The local MCP server and plugins</h2>
@@ -135,7 +144,9 @@ const ISSUES_URL = 'https://github.com/verygoodplugins/mcp-automem/issues';
 
         <h2>Contact</h2>
         <p>
-          Ask questions in <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">GitHub issues</a>.
+          For a private question, or to ask us to delete something we hold about you, email
+          <a href="mailto:hey@automem.ai">hey@automem.ai</a>. For anything else, use
+          <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">GitHub issues</a>.
           Issues are public, so don't post memory content, tokens or your email address there.
         </p>
       </div>
