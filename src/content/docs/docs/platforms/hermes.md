@@ -15,6 +15,50 @@ The default is **MCP-only**: it exposes one explicit tool path and avoids collis
 
 ---
 
+## Finish setup after the installer
+
+### MCP bridge with OAuth
+
+This needs `mcp-automem` 0.20.0 or later and a bridge with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
+
+1. Sign in from a terminal:
+
+   ```bash
+   hermes mcp login automem
+   ```
+
+2. On the page that opens, choose **Read and write**, paste your [AutoMem API token](#find-your-api-token) and select **Connect**. With **Read only**, Hermes can't store memories.
+3. Restart Hermes, or run `/reload-mcp` in it. A running Hermes takes up the sign-in only then.
+4. Start a new session and ask: "What do you remember about me?"
+
+It works when Hermes calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
+
+The bridge works with **MCP** mode. To move to it from a local connection:
+
+```bash
+npx @verygoodplugins/mcp-automem@latest hermes --mode mcp \
+  --mcp-url https://your-mcp-bridge.up.railway.app/mcp
+```
+
+In the guided installer, add `--hermes-mode mcp`. **Provider** mode always uses the API URL and key, and **Both** needs them beside the bridge.
+
+### Local connection
+
+The installer has saved your API URL and API key, so there is no sign-in. Restart Hermes, start a new session and ask the same question. To change the URL or key, run the installer again.
+
+### Find your API token
+
+It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the **API key** field both take this value.
+
+- **Railway:** open the `automem` service, then **Variables**.
+- **Docker, set up by the installer:** look in `~/.automem/server/.env`.
+- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **InstaPods:** it is the key in the email you got.
+
+Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
+
+---
+
 ## Integration modes
 
 | Mode | Flag | What it does | Best for |

@@ -15,10 +15,10 @@ Each platform installer generates and installs appropriate configuration files f
 
 | Command | Generated Files | Configuration Location |
 |---|---|---|
-| `copilot` | `.github/instructions/automem.instructions.md` + `.vscode/mcp.json` | Copilot Chat/VS Code MCP settings (manual) |
+| `copilot` | Hooks in `~/.copilot/hooks/`, rules in `~/.copilot/copilot-instructions.md` (CLI) and `~/.copilot/instructions/automem.instructions.md` (VS Code) | CLI: `~/.copilot/mcp-config.json` (automatic from 0.20.0, manual before). VS Code: `.vscode/mcp.json` (manual) |
 | `cursor` (files mode) | `~/.cursor/mcp.json` + `.cursor/rules/automem.mdc` + `.cursor/hooks/automem-session-start.mjs` + `.cursor/hooks.json` | Automatic (all four written by the installer); guided `install` defaults to plugin mode (`~/.cursor/plugins/local/automem`) |
 | `claude-code` | Hook scripts in `~/.claude/hooks/` (SessionStart recall, PostToolUse store tracker; optional Stop nudge via `--profile nudged`) | Merges `~/.claude/settings.json` (CLAUDE.md must be appended manually) |
-| `codex` | `AGENTS.md` updates | `~/.codex/config.toml` (manual) |
+| `codex` | `AGENTS.md` updates | `~/.codex/config.toml` + `~/.codex/automem/connection.json` (automatic) |
 | `openclaw` | `<workspace>/skills/automem/SKILL.md` + `<workspace>/config/mcporter.json` (MCP mode); plugin entry in `openclaw.json` (plugin mode) | `~/.openclaw/openclaw.json` (automatic) |
 | `hermes` | `mcp_servers.automem` and/or `memory.provider` in `config.yaml`, rules in `AGENTS.md`; provider plugin + `.env` (provider/both modes) | `~/.hermes/` (automatic) |
 
@@ -79,7 +79,7 @@ The guided installer defaults to `--cursor-mode plugin`, which copies the bundle
 npx @verygoodplugins/mcp-automem install
 ```
 
-Select Cursor during the agent-picker step. The plugin bundles the MCP server, a Cursor-native `sessionStart` recall hook, and the always-on rule file — no `mcp.json` entry is written. After installation, fully restart Cursor, then open **Customize → Automem → Configure** and enter your AutoMem REST API URL and API key. The plugin exposes five tools: `recall_memory`, `store_memory`, `associate_memories`, `update_memory`, and `check_database_health`.
+Select Cursor during the agent-picker step. The plugin bundles the MCP server, a Cursor-native `sessionStart` recall hook, and the always-on rule file — no `mcp.json` entry is written. The installer saves your connection in the plugin. What is left to do is on the [Cursor page](/docs/platforms/cursor/#finish-setup-after-the-installer). Cursor gets all six tools, `delete_memory` included.
 
 To use plugin mode directly without the guided installer, pass `--cursor-mode plugin` to the install command:
 
@@ -179,7 +179,7 @@ The server name (`memory` above) determines the tool prefix in Claude Code (`mcp
 
 ## OpenAI Codex
 
-The `codex` command installs AutoMem instructions into the project's `AGENTS.md` file, which Codex reads as agent instructions.
+The `codex` command adds the AutoMem MCP server to Codex and installs memory rules into the project's `AGENTS.md` file, which Codex reads as agent instructions.
 
 ### Installation
 
@@ -187,11 +187,11 @@ The `codex` command installs AutoMem instructions into the project's `AGENTS.md`
 npx @verygoodplugins/mcp-automem codex
 ```
 
-This updates `AGENTS.md` in the current directory with memory operation rules for Codex.
+This updates `AGENTS.md` in the current directory, adds the `memory` server to `~/.codex/config.toml` and saves the API URL and key in `~/.codex/automem/connection.json`.
 
 ### MCP Configuration (TOML)
 
-Codex uses TOML format for its configuration file at `~/.codex/config.toml`. The TOML format is semantically equivalent to the JSON format used by other platforms:
+The `codex` command sets this up for you. To do it by hand, add the entry yourself. Codex uses TOML format for its configuration file at `~/.codex/config.toml`. The TOML format is semantically equivalent to the JSON format used by other platforms:
 
 ```toml
 [mcp_servers.memory]

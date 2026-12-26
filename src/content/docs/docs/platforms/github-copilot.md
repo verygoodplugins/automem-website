@@ -5,11 +5,59 @@ sidebar:
   order: 7
 ---
 
-GitHub Copilot Coding Agent supports MCP servers configured at the repository level through GitHub.com settings. AutoMem integrates via the same `@verygoodplugins/mcp-automem` npm package used by other local platforms, with repository-level configuration stored in the GitHub UI.
+AutoMem works with Copilot CLI, Copilot in VS Code and the Copilot **coding agent** on GitHub.com. The installer's `copilot` command sets up the first two. The coding agent takes its MCP configuration from the repository settings on GitHub.com, and the rest of this page is about that.
 
 :::note
-GitHub Copilot MCP integration is for the **Coding Agent** feature, not standard Copilot autocomplete. The agent reads repository MCP configurations when executing tasks.
+Copilot's code completion doesn't use MCP servers.
 :::
+
+---
+
+## Finish setup after the installer
+
+These steps are for **Copilot CLI**, which the installer's `copilot` command connects from `mcp-automem` 0.20.0. For the coding agent on GitHub.com, go to [Configuration](#configuration).
+
+### MCP bridge with OAuth
+
+This needs a bridge with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
+
+1. Restart Copilot CLI.
+2. Sign in from Copilot CLI:
+
+   ```text
+   /mcp auth automem
+   ```
+
+3. On the page that opens, choose **Read and write**, paste your [AutoMem API token](#find-your-api-token) and select **Connect**. With **Read only**, Copilot can't store memories.
+4. Start a new session and ask: "What do you remember about me?"
+
+It works when Copilot calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
+
+To move from a local connection to a bridge, run the command again:
+
+```bash
+npx @verygoodplugins/mcp-automem@latest copilot \
+  --mcp-url https://your-mcp-bridge.up.railway.app/mcp
+```
+
+### Local connection
+
+The command has saved your API URL in `~/.copilot/mcp-config.json`, with the API key from `AUTOMEM_API_KEY`. There is no sign-in. Restart Copilot, start a new session and ask the same question.
+
+If it says that no API key was saved, set `AUTOMEM_API_KEY` to your API token and run it again.
+
+**VS Code** gets the hooks and memory rules from the same command, but add the server to `.vscode/mcp.json` yourself. The [install guide](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/INSTALLATION.md#github-copilot-cli-and-vs-code) has the entry.
+
+### Find your API token
+
+It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the **API key** field both take this value.
+
+- **Railway:** open the `automem` service, then **Variables**.
+- **Docker, set up by the installer:** look in `~/.automem/server/.env`.
+- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **InstaPods:** it is the key in the email you got.
+
+Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
 
 ---
 
