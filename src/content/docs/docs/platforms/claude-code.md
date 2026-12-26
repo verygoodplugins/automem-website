@@ -48,6 +48,8 @@ npx @verygoodplugins/mcp-automem@latest install --target existing \
 
 **Plugin:** the installer has saved your API URL and API key, so there is no sign-in. Restart Claude Code and ask the same question. To change them, run `/plugin configure automem@verygoodplugins-mcp-automem` in Claude Code.
 
+Before `mcp-automem` 0.20.0, the plugin doesn't get the token. Run that command first and enter your [API token](#find-your-api-token) as the API key.
+
 **Settings mode:** if the installer says "Add MCP server to ~/.claude.json", add [this `memory` entry](#step-1-add-the-mcp-server-to-claudejson) with your own API URL and [API token](#find-your-api-token). Then restart Claude Code and ask the question.
 
 ### Find your API token

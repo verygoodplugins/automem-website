@@ -80,4 +80,6 @@ test('Claude Code: the ~/.claude.json entry has its own heading, linked from the
   const text = await page('claude-code');
   assert.match(text, /^#### Step 1: Add the MCP server to `~\/\.claude\.json`$/mu);
   assert.match(finish(text, 'claude-code'), /\(#step-1-add-the-mcp-server-to-claudejson\)/u);
+  // Up to 0.19 the installer does not save the token in the plugin.
+  assert.match(finish(text, 'claude-code'), /Before `mcp-automem` 0\.20\.0, the plugin doesn't get the token/u);
 });
