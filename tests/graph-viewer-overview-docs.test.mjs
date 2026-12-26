@@ -80,13 +80,17 @@ test('overview size documents the client-side cap and its hidden override', asyn
   const canvas = section(page, '### 3D Graph Canvas', '### Expandable Graph');
 
   assert.match(canvas, /loads the most important memories first, up to 2,000 nodes by default/);
-  assert.match(canvas, /client-side limit \(`MAX_SNAPSHOT` in the viewer\)/);
-  assert.match(canvas, /\*\*Overview size\*\* under Settings → Filters offers 500, 1,000, or 2,000 nodes/);
-  assert.match(canvas, /`\?cap=10000`/);
-  assert.match(canvas, /`localStorage\.automem_snapshot_cap = '10000'`/);
+  // DEFAULT_OVERVIEW_SIZE replaced MAX_SNAPSHOT as of automem-graph-viewer v0.7.0
+  // (src/api/client.ts exports DEFAULT_OVERVIEW_SIZE = 2000)
+  assert.match(canvas, /client-side limit \(`DEFAULT_OVERVIEW_SIZE`\)/);
+  // Settings now offers 500, 1 000, 2 000, 5 000, 10 000, and All (up to 50 000)
+  // (src/components/settings/SettingsPanel.tsx: OVERVIEW_SIZES = [500,1000,DEFAULT_OVERVIEW_SIZE,5000,10000,MAX_OVERVIEW_SIZE])
+  assert.match(canvas, /\*\*Memories to show\*\* under Settings → Filters offers 500, 1,000, 2,000, 5,000, 10,000, and All/);
+  assert.match(canvas, /`\?cap=5000`/);
+  assert.match(canvas, /`localStorage\.automem_snapshot_cap = '5000'`/);
   assert.match(canvas, /URL parameter wins over `localStorage`/);
   assert.match(canvas, /non-numeric or below 1 falls back to 2,000/);
-  assert.match(canvas, /not one of the presets shows up as an extra \*\*Overview size\*\* button/);
+  assert.match(canvas, /not one of the presets shows up as an extra \*\*Memories to show\*\* button/);
   assert.doesNotMatch(canvas, /\(default 2,000 nodes\)/);
 });
 
