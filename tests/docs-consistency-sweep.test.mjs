@@ -482,7 +482,7 @@ test('graph viewer setup describes /viewer as a redirect, not a served viewer', 
   assert.match(page, /The viewer treats itself as embedded when its own page path starts with `\/viewer`/u);
   assert.match(page, /AutoMem does not serve those assets itself/u);
   assert.match(page, /The check looks at the path only, so it applies wherever the built assets are served under `\/viewer\/`/u);
-  assert.match(page, /unless a `\?server=` parameter overrides them/u);
+  assert.match(page, /unless a link brings both a `\?server=` and a token/u);
   assert.doesNotMatch(page, /That only happens if/u);
   assert.match(page, /AutoMem's own `\/viewer` route does not serve them/u);
 });
@@ -494,7 +494,7 @@ test('graph viewer setup source links use pinned releases', async () => {
   ];
   const viewerLinks = [
     ...page.matchAll(
-      /verygoodplugins\/automem-graph-viewer\/blob\/([0-9a-f]{40})\/src\/api\/client\.ts#L9-L11/gu,
+      /verygoodplugins\/automem-graph-viewer\/blob\/([0-9a-f]{40})\/src\/api\/client\.ts#L15-L17/gu,
     ),
   ];
 
@@ -502,6 +502,23 @@ test('graph viewer setup source links use pinned releases', async () => {
   assert.equal(viewerLinks.length, 1);
   assert.ok(isPinnedSha('automem', automemLinks[0][1]));
   assert.ok(isPinnedSha('automem-graph-viewer', viewerLinks[0][1]));
+});
+
+// Checked against automem-graph-viewer v0.7.0: src/lib/connection.ts pairs a link's `?server=`
+// with the token in the same link, and the Settings panel shows the connection but cannot change it.
+test('graph viewer pages describe how the server and token are chosen', async () => {
+  const setup = await readDoc('graph-viewer/setup.md');
+  const deployment = await readDoc('graph-viewer/deployment.md');
+
+  assert.match(setup, /uses `server` only together with a token from the same link/u);
+  assert.match(setup, /A link with a `server` but no token does not change the connection/u);
+  assert.match(setup, /What a link brings is not saved in the browser/u);
+  assert.doesNotMatch(setup, /On the first visit it shows a connect form/u);
+  assert.doesNotMatch(setup, /Append `\?server=[^`]*` to any page URL/u);
+  for (const page of [setup, deployment]) {
+    assert.match(page, /connect form/u);
+    assert.doesNotMatch(page, /via the (?:viewer's )?settings (?:panel|UI)|through the settings panel/u);
+  }
 });
 
 // Item 12: the bridge sets `Cache-Control: no-cache, no-transform` on /mcp and /mcp/sse
