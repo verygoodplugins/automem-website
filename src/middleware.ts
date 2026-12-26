@@ -10,7 +10,6 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
 
   // Astro v6 + Cloudflare: use cloudflare:workers import instead of locals.runtime.env
   let env: Record<string, any> = {};
-  let waitUntil: ((p: Promise<any>) => void) | undefined;
   try {
     const cf = await import('cloudflare:workers');
     env = cf.env as any ?? {};
@@ -88,12 +87,6 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
   }
 
   try {
-    // API: Signup
-    if (pathname === '/api/signup' && request.method === 'POST') {
-      const { onRequestPost } = await import('../functions/api/signup.js');
-      return onRequestPost({ request, env, waitUntil });
-    }
-
     // Admin: Waitlist JSON/CSV
     if (pathname === '/admin/waitlist') {
       const mod = await import('../functions/admin/waitlist.js');
