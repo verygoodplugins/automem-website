@@ -7,10 +7,87 @@ sidebar:
 
 Cursor IDE supports two AutoMem integration modes:
 
-- **Plugin mode** (default via the guided installer) — copies the AutoMem plugin into `~/.cursor/plugins/local/automem`. Cursor's native plugin system bundles the MCP server, a Cursor-native `sessionStart` recall hook, and the always-on rule. Configuration is done through Cursor's UI rather than `mcp.json`.
+- **Plugin mode** (default via the guided installer) — copies the AutoMem plugin into `~/.cursor/plugins/local/automem`. Cursor's native plugin system bundles the MCP server, a Cursor-native `sessionStart` recall hook, and the always-on rule. The installer fills in the connection, so there is no `mcp.json` to edit.
 - **Files mode** (via `npx @verygoodplugins/mcp-automem cursor`) — the classic three-component approach: MCP server config (`~/.cursor/mcp.json`), rule file (`.cursor/rules/automem.mdc`), and session-start hook (`.cursor/hooks/automem-session-start.mjs` + `.cursor/hooks.json`).
 
 Memory storage remains model-judged in both modes — hooks never write memories themselves.
+
+---
+
+## Finish setup after the installer
+
+### MCP bridge with OAuth
+
+This needs `mcp-automem` 0.20.0 or later and a bridge with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
+
+1. In Cursor, open **Customize → Automem → memory** and sign in. If you installed with `--cursor-mode files`, open **Settings → Tools & MCPs → memory** instead.
+2. On the page that opens, choose **Read and write**, paste your [AutoMem API token](#find-your-api-token) and select **Connect**. With **Read only**, Cursor can't store memories.
+3. Open a new Agent chat and ask: "What do you remember about me?" Approve the `memory` server if Cursor asks.
+
+It works when Cursor calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
+
+No sign-in there? Cursor is probably running another copy of AutoMem:
+
+- **A marketplace copy:** see [If you also have a marketplace copy](#if-you-also-have-a-marketplace-copy).
+- **Claude Code's `automem` plugin:** Cursor loads it instead of the installer's copy, and it doesn't use the bridge. Turn it off with `claude plugin disable automem@verygoodplugins-mcp-automem --scope user`, reload the Cursor window and sign in. That also takes AutoMem out of Claude Code, unless you [connect it to the bridge](/docs/platforms/claude-code/#mcp-bridge-the-automem-remote-plugin) as well.
+
+To move from a local connection to a bridge, run the installer again:
+
+```bash
+npx @verygoodplugins/mcp-automem@latest install --target existing \
+  --clients cursor --mcp-url https://your-mcp-bridge.up.railway.app/mcp
+```
+
+### Local connection
+
+The installer has saved your API URL and API key, so there is nothing to fill in or sign in to. Open a new Agent chat and ask the same question. To change the URL or key, run the installer again.
+
+If memory calls are refused or go to `http://127.0.0.1:8001`, Cursor may be loading an older `automem` plugin from Claude Code. Update it, then reload the Cursor window:
+
+```bash
+claude plugin update automem@verygoodplugins-mcp-automem --scope user
+```
+
+Cursor needs version 0.20.0 or later of that plugin.
+
+### Find your API token
+
+It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the **API key** field both take this value.
+
+- **Railway:** open the `automem` service, then **Variables**.
+- **Docker, set up by the installer:** look in `~/.automem/server/.env`.
+- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **InstaPods:** it is the key in the email you got.
+
+Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
+
+### If you also have a marketplace copy
+
+**Customize** then lists AutoMem twice. The installer's copy has the **Local** tag and no **Configure** button. Cursor runs the marketplace copy, with the connection from that copy's own form. Keep one of the two.
+
+**To keep the installer's copy,** remove the AutoMem entry without the **Local** tag. With an MCP bridge, then [sign in](#mcp-bridge-with-oauth).
+
+**To keep the marketplace copy:**
+
+1. Select **Configure** on the marketplace copy and fill in [its form](#the-plugins-form). Do this first. A blank form uses the local connection saved in the installer's copy, which goes away in the next step.
+2. Disable the Local copy in **Customize**, or delete `~/.cursor/plugins/local/automem`.
+3. With an MCP bridge and no token in the form, [sign in](#mcp-bridge-with-oauth).
+4. Open a new Agent chat and ask the question again.
+
+### The plugin's form
+
+Only the marketplace copy has this form. Fill in one pair of fields:
+
+| Connection | Field | What to enter |
+|---|---|---|
+| **MCP bridge** | **Remote MCP URL** | `https://your-mcp-bridge.up.railway.app/mcp`, with your own bridge's address |
+| | **Remote MCP token** | Leave it empty to sign in with OAuth. Fill it only if your bridge has no OAuth |
+| **Local** | **AutoMem API URL** | `http://127.0.0.1:8001` for local Docker, or your server's address without `/mcp` |
+| | **AutoMem API key** | Your [API token](#find-your-api-token) |
+
+When **Remote MCP URL** is filled, Cursor uses the bridge and ignores the API URL and key.
+
+If you see no **Remote MCP URL** field, Cursor still has an older form. Refresh the marketplace, or remove it and add it again. Have your URL and key ready, because removing the plugin can delete what you saved.
 
 ---
 
@@ -26,9 +103,9 @@ npx @verygoodplugins/mcp-automem install
 
 Select Cursor when the agent picker appears. The installer copies the plugin (MCP server, Cursor-native `sessionStart` recall hook, and always-on rule) from `plugins/automem/`. Re-running the installer replaces the plugin with the current release. The installer refuses to replace a symlink at that path, or a directory there that is not the AutoMem plugin.
 
-After installation, **fully restart Cursor**, then open **Customize → Automem → Configure** and enter your AutoMem REST API URL and API key. The URL must be the AutoMem backend base URL (e.g. `http://127.0.0.1:8001`), not the remote MCP `/mcp` path.
+The installer also saves your connection in the plugin. What is left to do is in [Finish setup after the installer](#finish-setup-after-the-installer).
 
-The plugin exposes five tools: `recall_memory`, `store_memory`, `associate_memories`, `update_memory`, and `check_database_health`. `delete_memory` is excluded from the plugin's default tool list.
+Cursor gets all six tools, `delete_memory` included. The plugin asks Cursor to leave `delete_memory` out, but Cursor 3.36.4 lists and enables it anyway. Switch it off in Cursor if you don't want the model to use it.
 
 :::note[Avoiding double-registration]
 If the installer finds a file-mode install alongside the plugin (an AutoMem entry in `~/.cursor/mcp.json` or the marked `.cursor/rules/automem.mdc`), it offers to remove the file install to avoid loading AutoMem twice. In a `--yes` run it prints a warning with the uninstall command instead. Remove a project-level `.cursor/mcp.json` AutoMem entry by hand — no installer writes it.

@@ -9,9 +9,47 @@ Grok is more than one product, and each connects to AutoMem its own way.
 
 | Product | How it connects | Credentials | Tools |
 |---|---|---|---|
-| [Grok Build](#grok-build), xAI's CLI | Local stdio server registered in `~/.grok/config.toml` | API key in the config file | All six |
-| [Grok Bot](#grok-bot), desktop and mobile | The AutoMem plugin, which runs the same server on the cloud Bot computer | API key in the plugin's form | Five. No `delete_memory` |
+| [Grok Build](#grok-build), xAI's CLI | Local stdio server, or the MCP bridge. Both are registered in `~/.grok/config.toml` | API key in the config file, or OAuth sign-in | All six, or two with **Read only** |
+| [Grok Bot](#grok-bot), desktop and mobile | The AutoMem plugin, which runs the same server on the cloud Bot computer | API key in the plugin's form | Five, and [maybe `delete_memory`](#delete_memory-on-grok-bot) |
 | [grok.com, or Grok Bot again](#remote-mcp-bridge) | The remote MCP bridge at `/mcp` | OAuth sign-in | All six, or two with **Read only** |
+
+---
+
+## Finish setup after the installer
+
+The installer sets up [Grok Build](#grok-build), xAI's CLI. For the other two, go to [Grok Bot](#grok-bot) or [grok.com](#remote-mcp-bridge).
+
+### MCP bridge with OAuth
+
+This needs `mcp-automem` 0.20.0 or later and a bridge with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
+
+1. Start a new Grok session, run `/mcps`, select `memory` and press `i`.
+2. On the page that opens, choose **Read and write**, paste your [AutoMem API token](#find-your-api-token) and select **Connect**. With **Read only**, Grok can't store memories.
+3. Start another new session and ask: "What do you remember about me?"
+
+It works when Grok calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
+
+To move from a local connection to a bridge, run the installer again:
+
+```bash
+npx @verygoodplugins/mcp-automem@latest install --target existing \
+  --clients grok --mcp-url https://your-mcp-bridge.up.railway.app/mcp
+```
+
+### Local connection
+
+The installer has saved your API URL and API key in `~/.grok/config.toml`, so there is no sign-in. Start a new Grok session and ask the same question. To change the URL or key, run the installer again.
+
+### Find your API token
+
+It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the **API key** field both take this value.
+
+- **Railway:** open the `automem` service, then **Variables**.
+- **Docker, set up by the installer:** look in `~/.automem/server/.env`.
+- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **InstaPods:** it is the key in the email you got.
+
+Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
 
 ---
 
@@ -33,7 +71,7 @@ npx @verygoodplugins/mcp-automem@latest grok \
 
 Without `--target existing` the guided installer asks where AutoMem should run, and its first choice is a new hosted service. Without `--clients` it lists every agent and ticks the ones it finds, Grok included when `~/.grok` exists.
 
-Both commands write two things:
+The `grok` command sets up a local connection only. Both commands above write two things:
 
 - `[mcp_servers.memory]` in `~/.grok/config.toml`, with `AUTOMEM_API_URL`, `AUTOMEM_API_KEY` and `AUTOMEM_PROCESS_TAG=grok:memory` in its `env` table
 - An AutoMem rules block in `~/.grok/AGENTS.md`, which Grok loads in every session
@@ -104,9 +142,13 @@ The plugin also adds a memory skill, an always-on memory rule and a session-star
 
 These labels were checked against Grok Bot's docs on 2026-11-03. The mobile form hasn't been checked in a signed-in account.
 
-### Five tools, not six
+<span id="five-tools-not-six"></span>
 
-The plugin [leaves out `delete_memory`](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/plugins/automem/.cursor-plugin/plugin.json#L55-L61). A Bot that reads mail and web pages can be steered by what it reads, and deleting by tag has no dry run. Fix a wrong memory with `update_memory`.
+### `delete_memory` on Grok Bot
+
+The plugin's tool list [leaves out `delete_memory`](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/plugins/automem/.cursor-plugin/plugin.json#L55-L61). A Bot that reads mail and web pages can be steered by what it reads, and deleting by tag has no dry run.
+
+That list is a request, not a block. Cursor's desktop app reads the same list and shows the tool anyway, and nobody has checked what Grok Bot does. If you see `delete_memory` there, switch it off or keep its permission prompt on. Fix a wrong memory with `update_memory`.
 
 ### If AutoMem isn't in the catalog
 
@@ -122,7 +164,7 @@ me to paste the key into chat.
 
 Then ask it to recall a memory. Database health passes without a key, so the recall is the real test.
 
-That connects the memory tools without the plugin's skill, rule and hook. A custom server also exposes `delete_memory`, because the plugin's manifest is what leaves it out.
+That connects the memory tools without the plugin's skill, rule and hook. A custom server also exposes `delete_memory`.
 
 ### An entry that says "Deprecated Claude Code plugin"
 
@@ -146,7 +188,7 @@ The Grok Bot steps come from the bridge's own guide and have not been confirmed 
 
 Your own bridge serves that page. Grok gets tokens the bridge issued and never sees the API token.
 
-**Read only** leaves Grok with `recall_memory` and `check_database_health`. There's no setting in between. **Read and write** includes `delete_memory`, which the Grok Bot plugin leaves out. To change the choice, remove the connector and sign in again. To end a connection from the bridge's side, see [OAuth sign-in](/docs/architecture/mcp-bridge/#oauth-sign-in).
+**Read only** leaves Grok with `recall_memory` and `check_database_health`. There's no setting in between. **Read and write** includes `delete_memory`. To change the choice, remove the connector and sign in again. To end a connection from the bridge's side, see [OAuth sign-in](/docs/architecture/mcp-bridge/#oauth-sign-in).
 
 :::caution
 If Grok connects without sending you to a sign-in page, stop. The bridge is answering requests that carry no token. [Close it](/docs/reference/authentication/#close-an-open-mcp-bridge) first.

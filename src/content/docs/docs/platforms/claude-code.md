@@ -19,6 +19,50 @@ From a terminal, `npx @verygoodplugins/mcp-automem install` (or `curl -fsSL get.
 
 ---
 
+## Finish setup after the installer
+
+### MCP bridge with OAuth
+
+This needs `mcp-automem` 0.20.0 or later and a bridge with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
+
+1. Sign in from a terminal:
+
+   ```bash
+   claude mcp login plugin:automem-remote:memory
+   ```
+
+   If you installed with `--claude-code-mode settings`, run `claude mcp login memory` instead. You can also sign in inside Claude Code: open `/mcp` and choose `memory`.
+2. On the page that opens, choose **Read and write**, paste your [AutoMem API token](#find-your-api-token) and select **Connect**. With **Read only**, Claude Code can't store memories.
+3. Restart Claude Code and ask: "What do you remember about me?"
+
+It works when Claude Code calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
+
+To move from a local connection to a bridge, run the installer again:
+
+```bash
+npx @verygoodplugins/mcp-automem@latest install --target existing \
+  --clients claude-code --mcp-url https://your-mcp-bridge.up.railway.app/mcp
+```
+
+### Local connection
+
+**Plugin:** the installer has saved your API URL and API key, so there is no sign-in. Restart Claude Code and ask the same question. To change them, run `/plugin configure automem@verygoodplugins-mcp-automem` in Claude Code.
+
+**Settings mode:** if the installer says "Add MCP server to ~/.claude.json", add [this `memory` entry](#step-1-add-the-mcp-server-to-claudejson) with your own API URL and [API token](#find-your-api-token). Then restart Claude Code and ask the question.
+
+### Find your API token
+
+It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the **API key** field both take this value.
+
+- **Railway:** open the `automem` service, then **Variables**.
+- **Docker, set up by the installer:** look in `~/.automem/server/.env`.
+- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **InstaPods:** it is the key in the email you got.
+
+Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
+
+---
+
 ## Installation
 
 ### Method 1: Plugin Installation (Recommended)
@@ -57,11 +101,31 @@ The plugin registers three slash commands and configures the MCP server automati
 The plugin bundles the MCP server, hooks, and skill and **auto-updates** through the marketplace. Prefer to manage `~/.claude/settings.json` yourself? Use the CLI installer in Method 2. To move an existing settings-level install onto the plugin, see the [migration guide](https://github.com/verygoodplugins/mcp-automem/blob/main/DEPRECATION.md).
 :::
 
+### MCP bridge: the `automem-remote` plugin
+
+`automem` runs a local server. `automem-remote` has the same hooks, skill and commands, but connects to your [MCP bridge](/docs/architecture/mcp-bridge/). It needs `mcp-automem` 0.20.0 or later. The installer sets it up when you pass `--mcp-url`. By hand:
+
+1. In Claude Code, run:
+
+   ```text
+   /plugin marketplace add verygoodplugins/mcp-automem
+   /plugin install automem-remote@verygoodplugins-mcp-automem
+   ```
+
+2. Enter `https://your-mcp-bridge.up.railway.app/mcp` as **Remote MCP URL**, with your own bridge's address. Leave **Remote MCP token** empty to sign in with OAuth.
+3. If you have the local plugin, turn it off. With both on, every memory tool appears twice.
+
+   ```bash
+   claude plugin disable automem@verygoodplugins-mcp-automem
+   ```
+
+4. [Sign in](#mcp-bridge-with-oauth).
+
 ### Method 2: CLI Installation (settings-level alternative)
 
-**Step 1: Register the MCP server**
+#### Step 1: Add the MCP server to `~/.claude.json`
 
-Edit `~/.claude.json` to add the AutoMem server:
+This entry is for a local connection. Replace the URL and key with your own, and keep any other servers in the file. For an MCP bridge, skip it and run the installer with `--claude-code-mode settings` and `--mcp-url`, which adds the server for you.
 
 ```json
 {
@@ -95,7 +159,7 @@ For local development with the Docker Compose defaults (the token is `test-token
 }
 ```
 
-**Step 2: Install hooks and merge settings**
+#### Step 2: Install hooks and merge settings
 
 Run the CLI installer to install hook scripts and merge permissions:
 
@@ -134,7 +198,7 @@ It also merges the following into `permissions.allow` (assuming server named `"m
 
 Pre-authorizing tools prevents Claude Code from asking permission on every tool use.
 
-**Step 3: Add memory rules to CLAUDE.md**
+#### Step 3: Add memory rules to CLAUDE.md
 
 Append the memory rules template to `~/.claude/CLAUDE.md`:
 
@@ -144,7 +208,7 @@ npx @verygoodplugins/mcp-automem claude-code
 # Then follow the instructions to append to ~/.claude/CLAUDE.md
 ```
 
-**Step 4: Restart Claude Code**
+#### Step 4: Restart Claude Code
 
 ```bash
 claude  # Restart to pick up new MCP server and permissions
