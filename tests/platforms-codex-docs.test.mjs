@@ -29,7 +29,9 @@ test('Codex installer step describes the marker-bounded AGENTS.md block, not a m
   assert.match(step, /gets the block appended/);
   assert.match(step, /one marker pair has that block replaced in place/);
   assert.match(step, /refused with an error/);
-  assert.match(step, /does not edit `~\/\.codex\/config\.toml`/);
+  // The codex command has written both files since before 0.19.3 (src/cli/codex-config.ts).
+  assert.match(step, /adds the `memory` server to `~\/\.codex\/config\.toml`/);
+  assert.match(step, /`~\/\.codex\/automem\/connection\.json`/);
   assert.doesNotMatch(step, /month-aware/i);
   assert.doesNotMatch(step, /validates your MCP config/i);
   assert.doesNotMatch(page, /month-aware/i);

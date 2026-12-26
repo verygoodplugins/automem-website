@@ -19,6 +19,47 @@ The integration consists of two components:
 
 ---
 
+## Finish setup after the installer
+
+### MCP bridge with OAuth
+
+This needs `mcp-automem` 0.20.0 or later and a bridge with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
+
+1. Sign in from a terminal:
+
+   ```bash
+   codex mcp login memory
+   ```
+
+2. On the page that opens, choose **Read and write**, paste your [AutoMem API token](#find-your-api-token) and select **Connect**. With **Read only**, Codex can't store memories.
+3. Start a new Codex session and ask: "What do you remember about me?"
+
+It works when Codex calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
+
+To move from a local connection to a bridge, run the installer again:
+
+```bash
+npx @verygoodplugins/mcp-automem@latest install --target existing \
+  --clients codex --mcp-url https://your-mcp-bridge.up.railway.app/mcp
+```
+
+### Local connection
+
+The installer has saved your API URL and API key in `~/.codex/automem/connection.json`, so there is no sign-in. Start a new Codex session and ask the same question. To change the URL or key, run the installer again.
+
+### Find your API token
+
+It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the **API key** field both take this value.
+
+- **Railway:** open the `automem` service, then **Variables**.
+- **Docker, set up by the installer:** look in `~/.automem/server/.env`.
+- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **InstaPods:** it is the key in the email you got.
+
+Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
+
+---
+
 ## Architecture
 
 ```mermaid
@@ -98,7 +139,7 @@ codex  # Opens browser for authentication
 
 ### Step 2: Configure MCP Server
 
-Edit or create `~/.codex/config.toml`:
+The installer does this for you, in Step 3. To do it by hand, edit or create `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.memory]
@@ -153,7 +194,7 @@ npx @verygoodplugins/mcp-automem codex --name my-project
 npx @verygoodplugins/mcp-automem codex --dry-run
 ```
 
-This detects your project name and writes the AutoMem rules block into `AGENTS.md` in the current directory. The block sits between `<!-- BEGIN AUTOMEM CODEX RULES -->` and `<!-- END AUTOMEM CODEX RULES -->` markers: a new file gets just the block, a file without markers gets the block appended, and a file with one marker pair has that block replaced in place. Any other marker layout is refused with an error instead of being rewritten. The command does not edit `~/.codex/config.toml`, so add the MCP server there yourself (Step 2).
+This detects your project name and writes the AutoMem rules block into `AGENTS.md` in the current directory. The block sits between `<!-- BEGIN AUTOMEM CODEX RULES -->` and `<!-- END AUTOMEM CODEX RULES -->` markers: a new file gets just the block, a file without markers gets the block appended, and a file with one marker pair has that block replaced in place. Any other marker layout is refused with an error instead of being rewritten. The command also adds the `memory` server to `~/.codex/config.toml` and saves the API URL and key in `~/.codex/automem/connection.json`. It leaves a `memory` server that isn't AutoMem's alone and reports the conflict.
 
 ### Step 4: Restart Codex
 

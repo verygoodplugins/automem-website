@@ -63,7 +63,7 @@ test('Grok Build is set up through the native config, not a Claude or Cursor imp
   assert.match(build, /npx @verygoodplugins\/mcp-automem@latest uninstall grok$/mu);
 });
 
-test('the Grok Bot plugin takes the API URL and ships without delete_memory', async () => {
+test('the Grok Bot plugin takes the API URL and does not promise to hide delete_memory', async () => {
   const bot = section(await readDoc('platforms/grok.md'), '## Grok Bot', '## Remote MCP bridge');
 
   assert.match(bot, /\*\*AutoMem API URL\*\*/u);
@@ -72,8 +72,11 @@ test('the Grok Bot plugin takes the API URL and ships without delete_memory', as
   assert.match(bot, /The key is the `AUTOMEM_API_TOKEN` of your memory service\./u);
   assert.doesNotMatch(bot, /if your service (?:needs|requires) one/u);
   assert.match(bot, /`localhost` on the Bot computer isn't your machine/u);
-  assert.match(bot, /^### Five tools, not six$/mu);
+  assert.match(bot, /^### `delete_memory` on Grok Bot$/mu);
+  assert.match(bot, /<span id="five-tools-not-six"><\/span>/u);
   assert.match(bot, /leaves out `delete_memory`/u);
+  // Cursor 3.36.4 reads the same manifest and lists the tool anyway.
+  assert.match(bot, /That list is a request, not a block/u);
   assert.match(bot, /`update_memory`/u);
   // A custom server has no manifest to filter its tools, and the page has to say so.
   assert.match(bot, /A custom server also exposes `delete_memory`/u);

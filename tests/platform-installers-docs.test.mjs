@@ -18,7 +18,12 @@ async function readPage() {
 test('platform installers overview includes Copilot and current generated outputs', async () => {
   const page = await readPage();
 
-  assert.match(page, /\| `copilot` \| `\.github\/instructions\/automem\.instructions\.md` \+ `\.vscode\/mcp\.json` \| Copilot Chat\/VS Code MCP settings \(manual\) \|/);
+  // The command never wrote the project's .github/ or .vscode/ files.
+  const copilot = page.split('\n').find((line) => line.startsWith('| `copilot` |')) ?? '';
+  assert.match(copilot, /`~\/\.copilot\/copilot-instructions\.md` \(CLI\)/);
+  assert.match(copilot, /`~\/\.copilot\/instructions\/automem\.instructions\.md` \(VS Code\)/);
+  assert.match(copilot, /VS Code: `\.vscode\/mcp\.json` \(manual\)/);
+  assert.match(page, /\| `codex` \| .*`~\/\.codex\/config\.toml`.* \(automatic\) \|/);
   assert.match(page, /"memory"/);
   assert.match(page, /"args": \["-y", "@verygoodplugins\/mcp-automem"\]/);
   assert.match(page, /Cursor can receive `AUTOMEM_API_URL` and `AUTOMEM_API_KEY` from the MCP config `env` block/);

@@ -110,7 +110,7 @@ To change the choice, remove the connection in the app and sign in again. A head
 
 "Start with" is the mode to try first when your AutoMem is deployed online. With [local Docker only](#local-docker-only), use Local.
 
-Some platform pages cover only Local until `mcp-automem` 0.20.0, which adds the `automem-remote` plugin and the installer's remote modes. Before then, add the bridge's `/mcp` URL in the app's own MCP settings.
+The `automem-remote` plugin and the installer's remote modes need `mcp-automem` 0.20.0. Before then, add the bridge's `/mcp` URL in the app's own MCP settings.
 
 | Host | Local | Remote, OAuth | Remote, header | Start with |
 |---|---|---|---|---|

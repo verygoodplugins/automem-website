@@ -13,6 +13,30 @@ OpenClaw is a personal AI assistant that runs locally and supports 11+ messaging
 
 ---
 
+## Finish setup after the installer
+
+The AutoMem installer and plugin give OpenClaw a local connection: your API URL and API key. They don't connect it to an MCP bridge, so there is no sign-in.
+
+1. Restart the OpenClaw gateway if you use `plugin` mode, which is the default.
+2. Start a new session and ask: "What do you remember about me?"
+
+It works when OpenClaw recalls from AutoMem without an authentication error. An empty answer is fine on a new server.
+
+To change the URL or key, run the installer again. The URL is the address of the AutoMem API, such as `http://127.0.0.1:8001`, not a bridge address that ends in `/mcp`.
+
+### Find your API token
+
+It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The installer asks for it as the API key.
+
+- **Railway:** open the `automem` service, then **Variables**.
+- **Docker, set up by the installer:** look in `~/.automem/server/.env`.
+- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **InstaPods:** it is the key in the email you got.
+
+Never put the token in a URL.
+
+---
+
 ## Integration Modes
 
 | Aspect | Plugin (recommended) | MCP | Skill (legacy) |
