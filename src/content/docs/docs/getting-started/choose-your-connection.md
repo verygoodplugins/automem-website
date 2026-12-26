@@ -36,7 +36,12 @@ AutoMem has two addresses, and they are easy to mix up. No field takes both.
 
 The secret is the same on both sides: the `AUTOMEM_API_TOKEN` of your AutoMem service. Only the address and the variable name differ. Never put the token in a URL.
 
-`AUTOMEM_MCP_URL` and `AUTOMEM_MCP_TOKEN` are for the Cursor plugin in `mcp-automem` 0.20.0 or later. Earlier versions don't read them, so enter the bridge's URL and token in the app's own MCP settings instead.
+`AUTOMEM_MCP_URL` and `AUTOMEM_MCP_TOKEN` are for the installer in `mcp-automem` 0.20.0 or later:
+
+- `AUTOMEM_MCP_URL` replaces `--mcp-url` in a run with `--transport remote` or `--auth`.
+- `AUTOMEM_MCP_TOKEN` is for `--auth header`. With OAuth you sign in instead.
+
+The Cursor plugin doesn't use these variables. Enter the bridge's URL in [its form](/docs/platforms/cursor/#the-plugins-form). Before 0.20.0, enter the URL and token in the app's own MCP settings.
 
 ---
 

@@ -39,8 +39,8 @@ test('the host matrix covers every host with the agreed answers', async () => {
 const SECTIONS = {
   'Two URLs': ['No field takes both', '| AutoMem API URL | `https://your-automem.up.railway.app` | `AUTOMEM_API_URL` | `AUTOMEM_API_KEY` |',
     '| Remote MCP URL | `https://your-mcp-bridge.up.railway.app/mcp` | `AUTOMEM_MCP_URL` | `AUTOMEM_MCP_TOKEN` |',
-    // No published version reads these two, so the page has to say where they start to work.
-    'are for the Cursor plugin in `mcp-automem` 0.20.0 or later'],
+    // The installer reads these two from 0.20.0. The plugin's form has the same fields, but an export does not fill them.
+    'are for the installer in `mcp-automem` 0.20.0 or later', "The Cursor plugin doesn't use these variables"],
   'Which one to use': ['never picks header mode on its own',
     'A run with `--yes` or without a terminal stays on Local unless you pass a flag',
     // The published installer sets up Local only, and ignores the 0.20.0 flags without an error.
