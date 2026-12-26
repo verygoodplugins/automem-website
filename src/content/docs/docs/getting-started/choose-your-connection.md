@@ -123,8 +123,8 @@ The `automem-remote` plugin and the installer's remote modes need `mcp-automem` 
 | [Grok Build](/docs/platforms/grok/#grok-build) | Yes | Yes | Yes | Remote, OAuth |
 | [grok.com](/docs/platforms/grok/#remote-mcp-bridge) | No | Yes | No | Remote, OAuth |
 | [Grok Bot](/docs/platforms/grok/#grok-bot) | Yes, public API URL only | Unverified | No | Local |
-| [Copilot CLI](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/INSTALLATION.md#github-copilot-cli-and-vs-code) | Yes | Yes | Yes | Remote, OAuth |
-| [Copilot in VS Code](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/INSTALLATION.md#github-copilot-cli-and-vs-code) | Yes | Yes | Yes | Remote, OAuth |
+| [Copilot CLI](https://github.com/verygoodplugins/mcp-automem/blob/c10f916435d9a94f86b56510189dc34cdb61fed0/INSTALLATION.md#github-copilot-cli-and-vs-code) | Yes | Yes | Yes | Remote, OAuth |
+| [Copilot in VS Code](https://github.com/verygoodplugins/mcp-automem/blob/c10f916435d9a94f86b56510189dc34cdb61fed0/INSTALLATION.md#github-copilot-cli-and-vs-code) | Yes | Yes | Yes | Remote, OAuth |
 | [Copilot coding agent](/docs/platforms/github-copilot/) | Yes, public API URL only | No | Yes | Local |
 | [Hermes](/docs/platforms/hermes/) | Yes | Yes | Yes | Remote, OAuth |
 | [Antigravity](/docs/platforms/antigravity/) | Yes | Yes | Yes | Remote, OAuth |

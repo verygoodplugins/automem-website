@@ -252,7 +252,7 @@ node dist/index.js install
 The built server is available at `dist/index.js`.
 
 **Build process:**
-- `npm run prebuild` — Regenerates the memory-policy artifacts first, then syncs template versions (audited against `mcp-automem` 0.19.3 at [`da55f06`](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/scripts/sync-template-versions.mjs))
+- `npm run prebuild` — Regenerates the memory-policy artifacts first, then syncs template versions (audited against `mcp-automem` 0.20.0 at [`c10f916`](https://github.com/verygoodplugins/mcp-automem/blob/c10f916435d9a94f86b56510189dc34cdb61fed0/scripts/sync-template-versions.mjs))
 - `npm run build` — Compiles TypeScript from `src/` to `dist/`
 - `npm run postbuild` — Builds the OpenClaw plugin package (`node scripts/build-openclaw-plugin-package.mjs`; the script sets the executable bit on `dist/index.js` via Node, not a shell `chmod`)
 - `npm run dev` — Runs the TypeScript source directly via `tsx watch src/index.ts` for development
@@ -348,7 +348,7 @@ your-project/
             └── package.json
 ```
 
-**Templates:** In the audited `mcp-automem` 0.19.3 release (`da55f06c1d10b063ee688f6c715770cd04edb945`), the published `templates/` package surface includes `antigravity`, `claude-code`, `codex`, `copilot`, `cursor`, `grok`, `hermes`, and `openclaw`. See [Platform Installers](/docs/cli/platform-installers/) for how each template is used.
+**Templates:** In the audited `mcp-automem` 0.20.0 release (`c10f916435d9a94f86b56510189dc34cdb61fed0`), the published `templates/` package surface includes `antigravity`, `claude-code`, `codex`, `copilot`, `cursor`, `grok`, `hermes`, and `openclaw`. See [Platform Installers](/docs/cli/platform-installers/) for how each template is used.
 
 ## Verification
 
@@ -463,28 +463,28 @@ The launcher checks for Node and npm first and stops with a clear message if eit
 
 Here is exactly what you'll see, and what each choice means.
 
-![The AutoMem guided installer asking "Where should AutoMem run?" with Hosted Cloud, Local Docker, and Existing Endpoint options](/img/docs/installer-target-select.png)
+![The AutoMem guided installer asking "Where should AutoMem keep your memories?" with options for local, cloud, and existing server](/img/docs/installer-target-select.png)
 
-### Splash → "Where should AutoMem run?"
+### Splash → "Where should AutoMem keep your memories?"
 
 After a brief AutoMem splash, the first question picks your backend:
 
 ```text
-?  Where should AutoMem run?
-❯  Hosted Cloud      InstaPods or Railway — guided deploy
-   Local Docker      Clone AutoMem and start Docker Compose on this machine
-   Existing Endpoint Use an AutoMem URL you already have
+?  Where should AutoMem keep your memories?
+❯  On this computer (recommended)   private and free — no account needed, nothing leaves your computer
+   In the cloud (optional)           always on, reachable from anywhere — needs a hosting account, ~$1–15/mo
+   On a server I already have        paste an AutoMem URL + key
 ```
 
 | Option | Choose it when | What happens |
 |---|---|---|
-| **Hosted Cloud** *(default)* | You want one remote server for agents on multiple machines | InstaPods asks you to paste the URL and token. Guided Railway reads them after deployment. |
-| **Local Docker** | You want to operate the server on your own machine | Clones AutoMem into `~/.automem/server`, generates local tokens, runs `docker compose up`, and waits for `/health` |
-| **Existing Endpoint** | You already run AutoMem somewhere | Paste the URL (and key); the installer verifies it before touching any agent config |
+| **On this computer** *(default)* | You want private, free storage with no cloud account | Clones AutoMem into `~/.automem/server`, generates local tokens, runs `docker compose up`, and waits for `/health` |
+| **In the cloud** | You want one remote server for agents on multiple machines | InstaPods asks you to paste the URL and token. Guided Railway reads them after deployment. |
+| **On a server I already have** | You already run AutoMem somewhere | Paste the URL (and key); the installer verifies it before touching any agent config |
 
-### Hosted Cloud → pick a provider
+### In the cloud → pick a provider
 
-Choosing **Hosted Cloud** asks how to stand it up:
+Choosing **In the cloud** asks how to stand it up:
 
 ```text
 ?  How should we stand up your hosted AutoMem?

@@ -21,6 +21,11 @@
   "verygoodplugins/mcp-automem": {
     "releases": [
       {
+        "version": "0.20.0",
+        "tag": "mcp-automem-v0.20.0",
+        "sha": "c10f916435d9a94f86b56510189dc34cdb61fed0"
+      },
+      {
         "version": "0.19.3",
         "tag": "mcp-automem-v0.19.3",
         "sha": "da55f06c1d10b063ee688f6c715770cd04edb945"

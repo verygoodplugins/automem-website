@@ -46,7 +46,7 @@ The command has saved your API URL in `~/.copilot/mcp-config.json`, with the API
 
 If it says that no API key was saved, set `AUTOMEM_API_KEY` to your API token and run it again.
 
-**VS Code** gets the hooks and memory rules from the same command, but add the server to `.vscode/mcp.json` yourself. The [install guide](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/INSTALLATION.md#github-copilot-cli-and-vs-code) has the entry.
+**VS Code** gets the hooks and memory rules from the same command, but add the server to `.vscode/mcp.json` yourself. The [install guide](https://github.com/verygoodplugins/mcp-automem/blob/c10f916435d9a94f86b56510189dc34cdb61fed0/INSTALLATION.md#github-copilot-cli-and-vs-code) has the entry.
 
 ### Find your API token
 
