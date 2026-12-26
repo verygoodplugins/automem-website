@@ -27,7 +27,7 @@ The `automem` API keeps a [`/viewer` compatibility route](https://github.com/ver
 
 ### 3D Graph Canvas
 
-The core visualization uses [React Three Fiber](https://docs.pmnd.rs/react-three-fiber) with [d3-force-3d](https://github.com/vasturiano/d3-force-3d) to render memory nodes and relationship edges in a physics-based 3D layout. Nodes are colored and sized by memory type, importance, or custom attributes. Edges reflect relationship types (`RELATES_TO`, `LEADS_TO`, `EVOLVED_INTO`, etc.) with distinct visual styles from the canonical palette. Machine-made (inferred) link types — `SIMILAR_TO`, `PRECEDED_BY`, `DISCOVERED` — use muted earth tones and have their own toggle in Settings → Relationships, so they can be hidden without affecting authored links.
+The core visualization uses [React Three Fiber](https://docs.pmnd.rs/react-three-fiber) with [d3-force-3d](https://github.com/vasturiano/d3-force-3d) to render memory nodes and relationship edges in a physics-based 3D layout. Nodes are colored by memory type. Node **size** reflects connections: how many other loaded memories it links to (`lib/connectionScale.ts`), so the hubs of a store stand out larger and isolated memories appear smaller. `PRECEDED_BY` links are excluded from the count because they mark temporal order, not meaningful connections. Importance is shown through light, not size. Edges reflect relationship types (`RELATES_TO`, `LEADS_TO`, `EVOLVED_INTO`, etc.) with distinct visual styles from the canonical palette. Machine-made (inferred) link types — `SIMILAR_TO`, `PRECEDED_BY`, `DISCOVERED` — use muted earth tones and have their own toggle in Settings → Relationships, so they can be hidden without affecting authored links.
 
 The **StatsBar** uses honest scope language throughout the app:
 
@@ -36,7 +36,7 @@ The **StatsBar** uses honest scope language throughout the app:
 | **In view** | Memories loaded into the 3D scene (bounded overview + any expansions) |
 | **In store** | Total memories on the server |
 
-The overview loads the most important memories first, up to 2,000 nodes by default. That default is a client-side limit (`MAX_SNAPSHOT` in the viewer), set by what the browser's main-thread physics simulation can handle. **Overview size** under Settings → Filters offers 500, 1,000, or 2,000 nodes. There is no control for going higher; to test a larger overview on capable hardware, open the viewer with `?cap=10000` in the URL or set `localStorage.automem_snapshot_cap = '10000'`. The URL parameter wins over `localStorage`, a value that is non-numeric or below 1 falls back to 2,000, and an override that is not one of the presets shows up as an extra **Overview size** button. Past roughly 2,000 nodes the simulation can stutter. Completeness comes from exploration, not loading the entire corpus at once.
+The overview loads the most important memories first, up to 2,000 nodes by default. That default is a client-side limit (`DEFAULT_OVERVIEW_SIZE`), set by what the browser's main-thread physics simulation can handle. **Memories to show** under Settings → Filters offers 500, 1,000, 2,000, 5,000, 10,000, and All (up to 50,000 — the most the server returns for one snapshot). Above 3,000 nodes the layout steps more slowly and estimates repulsion more coarsely (`LARGE_LAYOUT` mode in `useForceLayout`), so the page stays responsive while it settles. To set any size for one visit, open the viewer with `?cap=5000` in the URL or set `localStorage.automem_snapshot_cap = '5000'`. The URL parameter wins over `localStorage`, a value that is non-numeric or below 1 falls back to 2,000, and an override that is not one of the presets shows up as an extra **Memories to show** button. Completeness comes from exploration, not loading the entire corpus at once.
 
 The **Forces** section of the Settings panel has five sliders, plus Reheat and Reset buttons:
 
@@ -70,7 +70,7 @@ The **LiveActivityPanel** subscribes to the AutoMem activity stream (`GET /strea
 - **Masked by default** — memory text and search queries show as grey bars to protect privacy on shared screens. Toggle the eye icon to reveal them for the current session only (never persisted).
 - **Pause** — freezes the ticker and the scene's activity glows. Events that arrive while paused are held and replayed on resume.
 - **Collapsible** — the list height collapses but the status indicator stays visible.
-- **Clickable rows** — a row that names a memory currently in the graph is a button that selects that node.
+- **Clickable rows** — a recall row opens that recall on the graph: its returned memories light up with their names (while text is revealed), the rest of the scene dims, and a `RecallCaption` bar shows how many are in view, how many are hidden by filters, and how many are not loaded. A **Load** button fetches missing ones via `GET /graph/neighbors` without marking them as accessed. Closing the recall, starting a search or path, or pressing Escape (with nothing selected) returns the scene. A row that names a single memory in the graph selects that node.
 
 The stream uses a `fetch` body reader with the `X-API-Key` header (not `EventSource`), so the token is never exposed in the URL. On a quiet store it may take up to 30 seconds for the connection to fully open.
 
@@ -78,12 +78,13 @@ The stream uses a `fetch` body reader with the `X-API-Key` header (not `EventSou
 
 | Channel | Meaning |
 |---------|---------|
-| Size and glow | Importance in view |
+| Size | Connections: how many other loaded memories it links to |
+| Glow | Importance in view |
 | Flash | Active or found just now (stored, linked, updated, a hop ripple, or the best results of your search arriving) |
 | Bright pulse | Direction of travel along a link |
 | Dimmed | Outside the current search, filter, or selection |
 
-Brightness is spent only on importance and activity. Nothing else may change a node's brightness without also updating the Legend.
+Size is spent only on connections, and brightness only on importance and activity. Neither may change without also updating the Legend.
 
 ### Timeline & Time Travel
 
@@ -158,6 +159,8 @@ src/
 │   ├── LiveActivityPanel.tsx  # Live stream panel (owns useLiveActivity)
 │   ├── ActivityTicker.tsx     # Scrolling ticker rows, pause/reveal/collapse
 │   ├── ActivityPulses.tsx     # Travelling dots along edges from activity bus
+│   ├── RecallCaption.tsx      # Caption and load button for an opened recall
+│   ├── RecallTitles.tsx       # Names of memories lit by live events and opened recalls
 │   ├── Legend.tsx             # Glow-grammar key (top-right)
 │   ├── TimelineBar.tsx        # Temporal scrubber
 │   ├── PathfindingOverlay.tsx # Shortest-path visualization
@@ -174,6 +177,7 @@ src/
 │   ├── useAuth.ts             # Token management
 │   ├── useForceLayout.ts      # Physics simulation config
 │   ├── useLiveActivity.ts     # Stream subscription, ticker items, graph append
+│   ├── useOpenRecall.ts       # Opened recall from ticker row: lights results, loads missing
 │   ├── useTimeTravel.ts       # Temporal navigation
 │   ├── usePathfinding.ts      # Shortest-path algorithm
 │   ├── useClusterDetection.ts # Spatial clustering
@@ -182,6 +186,7 @@ src/
 └── lib/
     ├── types.ts               # TypeScript type definitions
     ├── activity.ts            # Module-singleton activity bus (fires/pulses)
+    ├── connectionScale.ts     # Connection-based size scale (hubs vs isolated)
     ├── edgeStyles.ts          # Relationship visual styles + isRelationVisible
     ├── recallExplain.ts       # Score/signal breakdown from /recall response
     ├── streamEvents.ts        # ActivityItem and ActivityKind types

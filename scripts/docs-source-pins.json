@@ -65,6 +65,11 @@
   "verygoodplugins/automem-graph-viewer": {
     "releases": [
       {
+        "version": "0.7.0",
+        "tag": "automem-graph-viewer-v0.7.0",
+        "sha": "cff4f74d310d66090ff355738ccef020502246ee"
+      },
+      {
         "version": "0.6.0",
         "tag": "automem-graph-viewer-v0.6.0",
         "sha": "bbad2a4c13474fd70514a0e9cbbd2519ad653750"
