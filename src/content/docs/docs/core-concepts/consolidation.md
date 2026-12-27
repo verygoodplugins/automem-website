@@ -177,12 +177,12 @@ SET m.relevance_score = $score
 
 ### Relationship Count Caching Optimization
 
-To avoid O(N) graph queries during decay, relationship counts are cached with hourly invalidation:
+Relationship counts are cached for one consolidation run, which means one scheduler check or one manual request. Each run creates its own `MemoryConsolidator`, so it starts without any saved counts. The `hour_key` parameter also makes counts expire every hour, in case a run lasts that long.
 
-The `hour_key` parameter causes automatic cache invalidation every hour, balancing freshness with an **80% query reduction**.
+This doesn't shorten the daily decay pass, which scores each memory once and so runs one count query per memory. The cache helps when one run scores the same memories twice. That happens when decay and forget run together, such as in a manual `full` run. It holds 10,000 counts. With more memories than that, a `full` run saves little or nothing, because counts are dropped before they're needed again.
 
 :::note
-The relationship count cache is an LRU cache keyed by `(memory_id, hour_key)`. Each new hour, cached counts are considered stale and re-queried from FalkorDB. This design intentionally accepts slightly stale counts to avoid N+1 graph queries during every decay cycle.
+The relationship count cache is an LRU cache keyed by `(memory_id, hour_key)` and by the run's own `MemoryConsolidator`. If links change during a run, a saved count can be slightly out of date.
 :::
 
 ---
@@ -503,21 +503,34 @@ CONSOLIDATION_DECAY_IMPORTANCE_THRESHOLD=0.3   # Skip memories with importance b
 
 ## Performance Characteristics
 
+### Decay Timing
+
+Decay time grows with the number of memories. For each one, the pass reads its relationship count, then saves the new score to FalkorDB and Qdrant.
+
+| Memories scored | Time for one decay pass |
+|---|---|
+| 500 | 2.2-4.2s |
+| 2,500 | 10.8-17.1s |
+| 5,000 | 22.8-26.0s |
+
+These are the fastest and slowest passes from two test runs on 27 December 2026. They used made-up memories on a cloud server with 4 virtual CPUs, with both databases on the same machine. At the 5,000-memory rate, 10,000 memories would take around 50 seconds on that server, though we haven't timed that size.
+
+Your hardware makes a big difference. In our other test setups, 2,500 memories took 4 to 25 seconds and 5,000 took 20 to 68. The slowest pass ran on a desktop that was busy with other work. A remote database adds network time to every read and write.
+
 ### Execution Time Estimates
+
+These are rough estimates, not measurements.
 
 | Task | Complexity | 1k Memories | 10k Memories | 100k Memories |
 |---|---|---|---|---|
-| Decay | O(N) | <1s | ~1s | ~10s |
 | Creative | O(N²) sample | <1s | <2s | <5s |
 | Cluster | O(N²) edges | 2-3s | 10-15s | 60-90s |
-| Forget | O(N) | <1s | ~2s | ~15s |
 
 **Notes:**
 
-- Decay benefits from 80% cache hit rate via relationship count caching
 - Creative samples only 20-30 memories, so scales with sample size not total memories
 - Cluster complexity depends on embedding similarity distribution
-- Forget includes vector store deletions which add latency
+- Forget (off by default) does about the same work per memory as decay. It scores every memory, including the archived and low-importance ones that the daily decay pass skips, so plan for your full store
 
 ### Memory Usage
 

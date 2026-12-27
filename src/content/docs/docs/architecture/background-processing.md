@@ -309,10 +309,10 @@ Consolidation tasks catch exceptions and continue:
 - Single API call generates embeddings for entire batch
 - Timeout ensures responsiveness (max 2s delay)
 
-**Relationship Count Caching (80% consolidation speedup):**
+**Relationship Count Caching:**
 - LRU cache with 10,000 entry capacity
 - Hourly cache invalidation via timestamp key
-- Dramatically reduces graph queries during decay cycles ([consolidation.py:203-218](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L203-L218))
+- Saves repeat count queries when one run scores the same memories twice, such as a `full` run; the daily decay pass still runs one per memory ([consolidation.py:203-218](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L203-L218))
 
 ---
 
