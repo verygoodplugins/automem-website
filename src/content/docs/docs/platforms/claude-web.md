@@ -110,7 +110,7 @@ Claude Code can start this from a terminal. Sign in there with your Claude accou
 claude mcp add --web AutoMem "https://your-mcp-bridge.up.railway.app/mcp"
 ```
 
-It opens claude.ai, where you add the connector and sign in as above. The command needs a paid Claude plan and Claude Code 2.1.330 or later (2.1.332 on Team and Enterprise). On Team and Enterprise, an Owner has to add the connector for the organization first.
+It opens claude.ai, where you add the connector and sign in as above. In a Claude Code session that is already open, run `/reload-plugins`, then check that `/mcp` lists the connector. The command needs a paid Claude plan and Claude Code 2.1.330 or later (2.1.332 on Team and Enterprise). On Team and Enterprise, an Owner has to add the connector for the organization first.
 
 ---
 

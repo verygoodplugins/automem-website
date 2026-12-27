@@ -496,8 +496,10 @@ The `store_memory` tool enforces content size limits to maintain embedding quali
 The guided installer (`install`, or its alias `setup`) works in this order:
 
 1. **Plan.** It prints every change and waits for you to approve.
-2. **Endpoint check.** It calls `/health`, then runs a recall, with your API key if you gave one. If either doesn't answer like AutoMem, it stops before writing `.env` or any agent files.
+2. **Endpoint check.** For agents on a local connection, it calls `/health`, then runs a recall, with your API key if you gave one. If either doesn't answer like AutoMem, it stops before writing `.env` or any agent files.
 3. **Write.** It saves `.env` and configures the agents you picked.
+
+When every agent you picked connects through an MCP bridge, it skips the endpoint check and doesn't write `.env`.
 
 At runtime, if the endpoint is unreachable, queue operations are skipped rather than blocking. This prevents queue operations from stalling when the service is temporarily down.
 

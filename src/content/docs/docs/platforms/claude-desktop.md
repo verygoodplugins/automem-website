@@ -7,20 +7,20 @@ sidebar:
 
 Claude Desktop connects to AutoMem in one of two ways:
 
-- **[Custom connector](#connect-with-a-custom-connector):** use this when your AutoMem is online and has an [MCP bridge](/docs/architecture/mcp-bridge/). You sign in once with OAuth, and the same connector works on Claude.ai, on your phone and in Claude Code.
+- **[Custom connector](#connect-with-a-custom-connector):** use this when your AutoMem is online and has an [MCP bridge](/docs/architecture/mcp-bridge/). You sign in once, and the same connector works on Claude.ai, on your phone and in Claude Code.
 - **[Local server](#installation):** use this when AutoMem runs in Docker on your computer, or you have no bridge. A desktop extension or a JSON entry starts the server on your machine.
 
-Both give Claude the six memory tools: `store_memory`, `recall_memory`, `associate_memories`, `update_memory`, `delete_memory` and `check_database_health`. Pick one. With both, every tool appears twice.
+Both give Claude the six memory tools: `store_memory`, `recall_memory`, `associate_memories`, `update_memory`, `delete_memory` and `check_database_health`. A connector signed in as **Read only** has just `recall_memory` and `check_database_health`. Pick one way. With both, every tool appears twice.
 
 ---
 
 ## Connect with a custom connector
 
-This needs a bridge on v0.17.0 or later with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
+Sign in with OAuth if you can. It needs a bridge on v0.17.0 or later with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth). On any other bridge, the connector can send your API token in a header.
 
-1. Follow [Connect Claude.ai Web](/docs/platforms/claude-web/#connect-claudeai-web). The connector belongs to your Claude account, so you add it once.
-2. Open Claude Desktop with the same account and ask: "What do you remember about me?" It works when Claude calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
-3. Already have the AutoMem extension, or a `memory` entry in `claude_desktop_config.json`? Remove it.
+1. Follow [Connect Claude.ai Web](/docs/platforms/claude-web/#connect-claudeai-web), which has the steps for both. The connector belongs to your Claude account, so you add it once.
+2. Already have the AutoMem extension, or a `memory` entry in `claude_desktop_config.json`? Turn the extension off, or take the entry out and restart Claude Desktop. Otherwise the check in the next step can pass on the old server.
+3. Open Claude Desktop with the same account and ask: "What do you remember about me?" It works when Claude calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
 
 The connector has no hooks or skill. To have Claude recall in every chat, add the [Personal Preferences template](#personal-preferences-for-automatic-memory-usage).
 
