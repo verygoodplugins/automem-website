@@ -75,10 +75,23 @@ Never put the token in a URL. If you don't know which connection you have, see [
 
 ### Method 1: Plugin Installation (Recommended)
 
-```bash
+Start `claude` in a terminal and enter these in that session:
+
+```text
 /plugin marketplace add verygoodplugins/mcp-automem
 /plugin install automem@verygoodplugins-mcp-automem
 ```
+
+At the normal shell prompt they fail with `no such file or directory: /plugin`. To stay in the shell, use the guided installer, `npx @verygoodplugins/mcp-automem@latest install`, which installs the plugin and saves your URL and API key. Or run the same two steps by hand:
+
+```bash
+claude plugin marketplace add verygoodplugins/mcp-automem
+claude plugin install automem@verygoodplugins-mcp-automem
+```
+
+The `claude plugin` commands don't ask for your URL and key. Enter them with `/plugin configure automem@verygoodplugins-mcp-automem` in a `claude` session.
+
+**Using Claude Code in the Claude desktop app?** Install the plugin from a terminal in one of these ways, then start a new session in the app. Its local sessions read the same settings, so the plugin loads there too. All of these ways need the `claude` command. If your terminal can't find it, [install Claude Code](https://code.claude.com/docs/en/setup) first. For chats in Claude Desktop, see [Claude Desktop](/docs/platforms/claude-desktop/) instead.
 
 This installs the plugin to `~/.claude/plugins/automem@marketplace-name/` with the following structure:
 
@@ -130,7 +143,7 @@ For the remote plugin, put `automem-remote` in the second command. A session tha
 
 `automem` runs a local server. `automem-remote` has the same hooks, skill and commands, but connects to your [MCP bridge](/docs/architecture/mcp-bridge/). It needs `mcp-automem` 0.20.0 or later. The installer sets it up when you pass `--mcp-url`. By hand:
 
-1. In Claude Code, run:
+1. In a `claude` session, not at the shell prompt, run:
 
    ```text
    /plugin marketplace add verygoodplugins/mcp-automem
