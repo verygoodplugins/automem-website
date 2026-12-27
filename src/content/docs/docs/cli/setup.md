@@ -518,7 +518,7 @@ It finds tools by their folders: `~/.codex`, `~/.claude`, `~/.cursor`, `~/.openc
 
 For a tool it didn't find, answer **y** to "Connect any other AI tools too?" and pick it from the list. If it finds none, you go straight to that list.
 
-If you didn't choose **On this computer** and a tool you picked can use an [MCP bridge](/docs/architecture/mcp-bridge/), the installer then asks about the bridge. Leave the URL blank to connect through the local MCP server.
+If you didn't choose **On this computer** and a tool you picked can use an [MCP bridge](/docs/architecture/mcp-bridge/), the installer then asks about the bridge. To connect through the local MCP server instead, leave **MCP bridge URL** blank. If your server already told the installer its bridge address, the question is "Connect through the MCP bridge at …?" and Enter means yes, so answer **n**.
 
 If you select **Claude Code**, it uses the plugin. Add `--claude-code-mode settings` for the settings-level install:
 

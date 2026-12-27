@@ -101,7 +101,7 @@ The guided installer defaults to `--cursor-mode plugin`, which copies the bundle
 npx @verygoodplugins/mcp-automem install
 ```
 
-Answer **Yes** when it asks to install the Cursor plugin. The installer copies the plugin (MCP server, Cursor-native `sessionStart` recall hook, and always-on rule) from `plugins/automem/`. Re-running the installer replaces the plugin with the current release. The installer refuses to replace a symlink at that path, or a directory there that is not the AutoMem plugin.
+Answer **Yes** when it asks to install the Cursor plugin. If it doesn't find Cursor, answer **y** to "Connect any other AI tools too?" and pick Cursor from the list. If it finds no tools at all, the list comes up by itself. The installer copies the plugin (MCP server, Cursor-native `sessionStart` recall hook, and always-on rule) from `plugins/automem/`. Re-running the installer replaces the plugin with the current release. The installer refuses to replace a symlink at that path, or a directory there that is not the AutoMem plugin.
 
 The installer also saves your connection in the plugin. What is left to do is in [Finish setup after the installer](#finish-setup-after-the-installer).
 

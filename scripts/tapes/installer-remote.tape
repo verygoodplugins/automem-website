@@ -6,7 +6,8 @@ Require node
 Set Shell "bash"
 Set FontSize 18
 Set Width 1200
-Set Height 640
+# Tall enough that the video controls do not cover the last line.
+Set Height 740
 Set Padding 30
 Set TypingSpeed 35ms
 

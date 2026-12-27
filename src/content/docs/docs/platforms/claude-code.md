@@ -48,10 +48,7 @@ npx @verygoodplugins/mcp-automem@latest install --target existing \
 
 It checks the bridge, shows what it will change, and waits for your yes:
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="/img/docs/installer-remote-still.png" />
-  <img src="/img/docs/installer-remote.webp" width="1200" height="640" alt="The installer runs with an MCP bridge URL, checks the bridge, lists one stage that installs the automem-remote plugin with OAuth sign-in, and asks whether to apply the plan" />
-</picture>
+<video controls muted playsinline preload="none" width="1200" height="740" style="width: 100%; height: auto" poster="/img/docs/installer-remote-still.png" src="/img/docs/installer-remote.mp4" aria-label="Recording of the installer. It checks the MCP bridge, lists one stage that installs the automem-remote plugin with OAuth sign-in, and asks whether to apply the plan"></video>
 
 ### Local connection
 

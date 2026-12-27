@@ -29,11 +29,12 @@ the final committed PNGs into `public/img/docs/` with the `docs-screenshot-packa
 skill (1200px-wide optimized PNGs; verification gates dimensions, byte size, and a
 token/secret scan).
 
-`installer-remote.tape` is an animation. Convert its GIF to WebP, and use
-`installer-remote-still.png` for readers who ask for reduced motion:
+`installer-remote.tape` makes a video. The page shows `installer-remote-still.png`
+as its poster and plays the video only when the reader asks. Convert the GIF:
 
 ```bash
-node -e "require('sharp')('scripts/tapes/out/_rec_remote.gif', { animated: true, limitInputPixels: false }).webp({ quality: 80 }).toFile('public/img/docs/installer-remote.webp')"
+ffmpeg -i scripts/tapes/out/_rec_remote.gif -vf format=yuv420p -c:v libx264 -crf 24 \
+  -preset veryslow -movflags +faststart -an -y public/img/docs/installer-remote.mp4
 ```
 
 Two images do not come from a tape. `claude-code-auto-update.png` is the

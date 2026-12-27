@@ -18,11 +18,15 @@ STUBS="$PWD/scripts/tapes/stub-servers.mjs"
 mkdir -p "$SHOTS_HOME/.codex" "$SHOTS_HOME/.claude" "$SHOTS_HOME/.cursor" "$SHOTS_CWD"
 export HOME="$SHOTS_HOME"
 export PS1='$ '
-# The real shell may hold a server and its key. Neither belongs in a recording.
-unset AUTOMEM_API_URL AUTOMEM_ENDPOINT AUTOMEM_API_KEY AUTOMEM_API_TOKEN AUTOMEM_MCP_URL AUTOMEM_MCP_TOKEN
+# The real shell may hold a server, its key, or AUTOMEM_YES=1, which would approve
+# the plan and install for real. Drop every AUTOMEM_ setting except the build.
+for name in $(compgen -v AUTOMEM_); do
+  [ "$name" = AUTOMEM_BIN ] || unset "$name"
+done
 # Every tape ends at a question, before the installer writes anything. A tape
 # that goes further must export AUTOMEM_DRY_RUN=1 first.
-export NODE_OPTIONS="--import=file://$STUBS"
+# pathToFileURL encodes spaces, which NODE_OPTIONS would split on.
+export NODE_OPTIONS="--import=$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$STUBS")"
 # Show the canonical public command while running a given build, when provided.
 if [ -n "${AUTOMEM_BIN:-}" ]; then
   npx() { node "$AUTOMEM_BIN" "${@:2}"; }
