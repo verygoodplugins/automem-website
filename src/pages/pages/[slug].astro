@@ -4,6 +4,7 @@ import { PortableText } from 'emdash/ui';
 import { createPublicPageContext } from 'emdash/page';
 import Layout from '../../layouts/Layout.astro';
 import Navigation from '../../components/Navigation.astro';
+import CmsLink from '../../components/CmsLink.astro';
 import { getCmsChrome } from '../../lib/cms-chrome';
 import { isCmsEntryNotFoundError } from '../../lib/cms-entry-errors';
 import { hydrateCmsSeo } from '../../lib/cms-seo';
@@ -109,7 +110,7 @@ const pageContext = createPublicPageContext({
       </header>
 
       <div class="prose prose-lg max-w-none bg-lab-surface p-4 sm:p-8 rounded-lg border-2 border-lab-text min-w-0" {...page.edit.content}>
-        {page.data.content && <PortableText value={page.data.content} />}
+        {page.data.content && <PortableText value={page.data.content} components={{ mark: { link: CmsLink } }} />}
       </div>
     </article>
   </main>

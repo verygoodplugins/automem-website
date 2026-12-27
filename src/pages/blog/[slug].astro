@@ -7,6 +7,7 @@ import { createPublicPageContext } from 'emdash/page';
 import Layout from '../../layouts/Layout.astro';
 import Navigation from '../../components/Navigation.astro';
 import AuthorBio from '../../components/AuthorBio.astro';
+import CmsLink from '../../components/CmsLink.astro';
 import { getCmsChrome } from '../../lib/cms-chrome';
 import { isCmsEntryNotFoundError } from '../../lib/cms-entry-errors';
 import { hydrateCmsSeo } from '../../lib/cms-seo';
@@ -207,7 +208,7 @@ const pageContext = createPublicPageContext({
         )}
 
         <div class="prose prose-lg max-w-none bg-lab-surface p-4 sm:p-8 rounded-lg border-2 border-lab-text min-w-0" {...post.edit.content}>
-          {post.data.content && <PortableText value={post.data.content} />}
+          {post.data.content && <PortableText value={post.data.content} components={{ mark: { link: CmsLink } }} />}
         </div>
 
         <AuthorBio />

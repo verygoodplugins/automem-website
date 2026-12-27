@@ -339,3 +339,23 @@ test('RSS applies its item cap after effective-date ordering', async () => {
   assert.match(rss, /const orderedPosts = \[\.\.\.posts\]\.sort\([\s\S]*\)\.slice\(0,\s*RSS_POST_LIMIT\)/);
   assert.match(rss, /items: orderedPosts\.map/);
 });
+
+test('the sitemap index lists the CMS blog posts', async () => {
+  const config = await readSource('../astro.config.mjs');
+
+  // Posts are rendered on request, so @astrojs/sitemap never sees them.
+  // EmDash serves them at /sitemap-{collection}.xml instead.
+  assert.match(config, /sitemap\(\{\s*customSitemaps:\s*\['https:\/\/automem\.ai\/sitemap-posts\.xml'\]\s*,?\s*\}\)/);
+});
+
+test('CMS links have no stray space around their text', async () => {
+  const link = await readSource('../src/components/CmsLink.astro');
+  const blogDetail = await readSource('../src/pages/blog/[slug].astro');
+  const cmsPage = await readSource('../src/pages/pages/[slug].astro');
+
+  assert.match(link, /[^\s]><slot \/><\/a>/);
+  assert.match(link, /sanitizeHref\(/);
+  for (const source of [blogDetail, cmsPage]) {
+    assert.match(source, /<PortableText[^>]*components=\{\{ mark: \{ link: CmsLink \} \}\}/);
+  }
+});

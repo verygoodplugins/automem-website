@@ -344,7 +344,9 @@ export default defineConfig({
         })]
       : []),
     mdx(),
-    sitemap(),
+    // Blog posts are rendered on request, so this plugin can't see them. EmDash
+    // serves their sitemap; scripts/bundle-worker.mjs routes it to the worker.
+    sitemap({ customSitemaps: ['https://automem.ai/sitemap-posts.xml'] }),
   ],
   server: {
     host: '0.0.0.0',
