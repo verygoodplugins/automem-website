@@ -344,7 +344,9 @@ export default defineConfig({
         })]
       : []),
     mdx(),
-    sitemap(),
+    // Blog posts are rendered on request, so this plugin can't see them.
+    // src/pages/sitemap-blog.xml.ts lists them instead.
+    sitemap({ customSitemaps: ['https://automem.ai/sitemap-blog.xml'] }),
   ],
   server: {
     host: '0.0.0.0',

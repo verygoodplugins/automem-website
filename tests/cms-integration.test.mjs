@@ -339,3 +339,40 @@ test('RSS applies its item cap after effective-date ordering', async () => {
   assert.match(rss, /const orderedPosts = \[\.\.\.posts\]\.sort\([\s\S]*\)\.slice\(0,\s*RSS_POST_LIMIT\)/);
   assert.match(rss, /items: orderedPosts\.map/);
 });
+
+test('the sitemap index lists the CMS blog posts', async () => {
+  const config = await readSource('../astro.config.mjs');
+  const blogSitemap = await readSource('../src/pages/sitemap-blog.xml.ts');
+
+  assert.match(blogSitemap, /getEmDashCollection\('posts', \{ status: 'published' \}\)/);
+  assert.match(blogSitemap, /post\.data\.slug \?\? post\.id/);
+  assert.match(blogSitemap, /seo\?\.noIndex \|\| canonical !== loc/);
+  assert.match(blogSitemap, /new URL\(seo\.canonical, loc\)\.href/);
+  assert.match(config, /sitemap\(\{\s*customSitemaps:\s*\['https:\/\/automem\.ai\/sitemap-blog\.xml'\]\s*,?\s*\}\)/);
+});
+
+test('CMS links have no stray space around their text', async () => {
+  const link = await readSource('../src/components/CmsLink.astro');
+  const blogDetail = await readSource('../src/pages/blog/[slug].astro');
+  const cmsPage = await readSource('../src/pages/pages/[slug].astro');
+
+  assert.match(link, /[^\s]><slot \/><\/a>/);
+  assert.match(link, /sanitizeHref\(/);
+  for (const source of [blogDetail, cmsPage]) {
+    assert.match(source, /<PortableText[^>]*components=\{\{ mark: \{ link: CmsLink \} \}\}/);
+  }
+});
+
+test('inline SVG figures can carry a light version that follows the site theme', async () => {
+  const figure = await readSource('../src/lib/emdash-figures/FigureSvg.astro');
+  const plugin = await readSource('../src/lib/emdash-figures/plugin.ts');
+
+  assert.match(plugin, /action_id: 'svgLight'/);
+  assert.match(figure, /toDataUri\(node\?\.svgLight\)/);
+  // A figure without a light version keeps showing its only image in both themes.
+  assert.match(figure, /'emdash-svg__img--dark': lightUri/);
+  assert.match(figure, /:global\(html\.light\) \.emdash-svg__img--dark\s*\{\s*display: none;/);
+  assert.match(figure, /:global\(html:not\(\.light\)\) \.emdash-svg__img--light\s*\{\s*display: none;/);
+  // Author SVG must stay in an <img>, where the browser blocks scripts.
+  assert.doesNotMatch(figure, /set:html=/);
+});

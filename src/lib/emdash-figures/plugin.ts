@@ -55,6 +55,13 @@ export function createPlugin() {
               multiline: true,
               placeholder: '<svg viewBox="0 0 800 470">…</svg>',
             },
+            {
+              type: 'text_input',
+              action_id: 'svgLight',
+              label: 'SVG markup for light mode (optional)',
+              multiline: true,
+              placeholder: 'Leave empty to use the same SVG in both themes',
+            },
             { type: 'text_input', action_id: 'alt', label: 'Alt text (accessibility)' },
             { type: 'text_input', action_id: 'caption', label: 'Caption (optional)' },
           ],

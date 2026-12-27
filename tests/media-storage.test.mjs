@@ -72,3 +72,10 @@ test('Pages sends media and resized image requests to the worker', async () => {
   assert.ok(routes.include.includes('/_emdash/*'));
   assert.ok(routes.include.includes('/_image'));
 });
+
+test('Pages sends the CMS blog sitemap to the worker and serves the static ones itself', async () => {
+  const { routes } = await bundleWorker('main');
+
+  assert.ok(routes.include.includes('/sitemap-blog.xml'));
+  assert.ok(!routes.include.some((route) => /^\/sitemap-(\*|index|0)/.test(route)));
+});

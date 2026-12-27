@@ -12,22 +12,31 @@
  * Tradeoff: figures must be self-contained — internal <style>, embedded data,
  * no external CSS/fonts/refs and no page-CSS theming. That's the normal shape
  * for hand-built figures like the release charts.
+ *
+ * An image can't see the site theme, so a figure can carry a second SVG in
+ * `svgLight`. Both are rendered and CSS shows the one that matches html.light.
  */
 const { node } = Astro.props;
-const raw = (node?.svg ?? '').toString().trim();
-// Only accept genuine SVG markup; ignore anything before the root <svg>.
-const start = raw.indexOf('<svg');
-const svg = start === -1 ? '' : raw.slice(start);
 const caption = node?.caption ?? '';
 const alt = node?.alt ?? caption ?? '';
-// encodeURIComponent escapes #, <, >, ", and unicode, so the data-URI is safe
-// inside the attribute and parses back to the exact SVG document.
-const dataUri = svg ? `data:image/svg+xml,${encodeURIComponent(svg)}` : '';
+
+function toDataUri(value: unknown) {
+  const raw = (value ?? '').toString().trim();
+  // Only accept genuine SVG markup; ignore anything before the root <svg>.
+  const start = raw.indexOf('<svg');
+  // encodeURIComponent escapes #, <, >, ", and unicode, so the data-URI is safe
+  // inside the attribute and parses back to the exact SVG document.
+  return start === -1 ? '' : `data:image/svg+xml,${encodeURIComponent(raw.slice(start))}`;
+}
+
+const dataUri = toDataUri(node?.svg);
+const lightUri = toDataUri(node?.svgLight);
 ---
 
 {dataUri ? (
   <figure class="emdash-figure emdash-svg">
-    <img class="emdash-svg__img" src={dataUri} alt={alt} loading="lazy" decoding="async" />
+    <img class:list={['emdash-svg__img', { 'emdash-svg__img--dark': lightUri }]} src={dataUri} alt={alt} loading="lazy" decoding="async" />
+    {lightUri && <img class="emdash-svg__img emdash-svg__img--light" src={lightUri} alt={alt} loading="lazy" decoding="async" />}
     {caption && <figcaption>{caption}</figcaption>}
   </figure>
 ) : null}
@@ -40,6 +49,12 @@ const dataUri = svg ? `data:image/svg+xml,${encodeURIComponent(svg)}` : '';
   .emdash-svg__img {
     max-width: 100%;
     height: auto;
+  }
+  :global(html.light) .emdash-svg__img--dark {
+    display: none;
+  }
+  :global(html:not(.light)) .emdash-svg__img--light {
+    display: none;
   }
   .emdash-svg figcaption {
     margin-top: 0.5rem;
