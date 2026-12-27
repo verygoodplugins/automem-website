@@ -33,6 +33,8 @@ This needs `mcp-automem` 0.20.0 or later and a bridge with [OAuth turned on](/do
 
    If you installed with `--claude-code-mode settings`, run `claude mcp login memory` instead. You can also sign in inside Claude Code: open `/mcp` and choose `memory`.
 2. On the page that opens, choose **Read and write**, paste your [AutoMem API token](#find-your-api-token) and select **Connect**. With **Read only**, Claude Code can't store memories.
+
+   <img src="/img/docs/mcp-bridge-sign-in.png" width="460" height="582" alt="The Connect to AutoMem page for Claude Code, with a field for the AutoMem API token, Read and write selected, and a Connect button" />
 3. Restart Claude Code and ask: "What do you remember about me?"
 
 It works when Claude Code calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
@@ -43,6 +45,10 @@ To move from a local connection to a bridge, run the installer again:
 npx @verygoodplugins/mcp-automem@latest install --target existing \
   --clients claude-code --mcp-url https://your-mcp-bridge.up.railway.app/mcp
 ```
+
+It checks the bridge, shows what it will change, and waits for your yes:
+
+<video controls muted playsinline preload="none" width="1200" height="740" style="width: 100%; height: auto" poster="/img/docs/installer-remote-still.png" src="/img/docs/installer-remote.mp4" aria-label="Recording of the installer. It checks the MCP bridge, lists one stage that installs the automem-remote plugin with OAuth sign-in, and asks whether to apply the plan"></video>
 
 ### Local connection
 
@@ -106,6 +112,10 @@ The plugin bundles the MCP server, hooks, and skill. Prefer to manage `~/.claude
 ### Update the plugin
 
 Claude Code leaves auto-update off for marketplaces like ours, so the plugin stays on the version you installed. To turn it on, run `/plugin` in Claude Code, open the **Marketplaces** tab, select `verygoodplugins-mcp-automem` and turn on auto-update. **Update marketplace** in the same menu updates the plugin once.
+
+![The Marketplaces tab of /plugin with verygoodplugins-mcp-automem open. Its menu offers "Turn off auto-update", and the line below says auto-update is on](/img/docs/claude-code-auto-update.png)
+
+When it is on, the menu offers **Turn off auto-update**, as above.
 
 To update once from a terminal:
 

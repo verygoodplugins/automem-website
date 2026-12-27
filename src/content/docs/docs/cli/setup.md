@@ -487,9 +487,9 @@ After a brief AutoMem splash, the first question picks your backend:
 Choosing **In the cloud** asks how to stand it up:
 
 ```text
-?  How should we stand up your hosted AutoMem?
-❯  InstaPods                      open the setup page — it deploys AutoMem and emails your URL + key
-   Railway (guided)              sign in with the railway CLI, deploy from the terminal, then auto-capture keys
+?  How do you want to set up your hosted AutoMem?
+❯  InstaPods                            they run it for you and email your URL + key — ~$15/mo
+   Railway (guided)                     we open Railway, walk you through sign-in, and grab your keys — ~$1–5/mo
    Other — I already have a URL + key   already deployed somewhere; just paste your endpoint + token
 ```
 
@@ -501,30 +501,24 @@ Choosing **In the cloud** asks how to stand it up:
 The [Guided Cloud Setup](/docs/cli/guided-cloud-setup/) guide covers each provider flow in detail — InstaPods email-back, the Railway CLI/browser deploy, reusing an existing deployment, and scripting it in CI.
 :::
 
-For **Existing Endpoint** (or **Other**), you'll be prompted for the URL and a masked API key:
+For **On a server I already have** (or **Other**), you'll be prompted for the URL and a masked API key:
 
 ```text
 ?  AutoMem API URL  ›  https://your-automem.example
-?  AutoMem API key (leave blank if you don't have one)  ›  ••••••••
+?  AutoMem API key (leave blank only for AutoMem 0.16.3 or older)  ›  ••••••••
 ```
 
-### "Install AutoMem into which agents?"
+### "I see you're using Codex"
 
-Next, choose which agents get wired up. **Agents already detected on your machine are pre-checked** — press space to toggle, enter to confirm:
+Next, the installer asks one yes/no question for each AI tool it finds on your machine. Press Enter to accept:
 
-![The AutoMem installer's agent picker — Codex, Claude Code, and Cursor detected and checked, with OpenClaw and Hermes available to add](/img/docs/installer-agent-select.png)
+![The AutoMem installer after its questions about Codex, Claude Code and Cursor, each answered Yes, now asking "Connect any other AI tools too?"](/img/docs/installer-agent-select.png)
 
-```text
-?  Install AutoMem into which agents?  (space to toggle, enter to confirm)
-❯ ◉ Codex        detected on this machine
-  ◉ Claude Code  detected on this machine
-  ◉ Cursor       detected on this machine
-  ◯ OpenClaw     not detected, still installable
-  ◯ Hermes       not detected, still installable
-  ◯ Grok         not detected, still installable
-```
+It finds tools by their folders: `~/.codex`, `~/.claude`, `~/.cursor`, `~/.openclaw`, `~/.hermes` (override with `$HERMES_HOME`), and `~/.grok` (override with `$GROK_HOME`).
 
-Detection looks for `~/.codex`, `~/.claude`, `~/.cursor`, `~/.openclaw`, `~/.hermes` (override with `$HERMES_HOME`), and `~/.grok` (override with `$GROK_HOME`). Anything not detected is still installable — just check it.
+For a tool it didn't find, answer **y** to "Connect any other AI tools too?" and pick it from the list. If it finds none, you go straight to that list.
+
+If you didn't choose **On this computer** and a tool you picked can use an [MCP bridge](/docs/architecture/mcp-bridge/), the installer then asks about the bridge. To connect through the local MCP server instead, leave **MCP bridge URL** blank. If your server already told the installer its bridge address, the question is "Connect through the MCP bridge at …?" and Enter means yes, so answer **n**.
 
 If you select **Claude Code**, it uses the plugin. Add `--claude-code-mode settings` for the settings-level install:
 
@@ -537,9 +531,9 @@ Selecting **Hermes** asks for a mode: **Native memory provider** (recommended �
 
 Before changing anything, the installer prints the full plan and waits for a yes:
 
-![The installer's review plan: mode, endpoint, redacted API key, and a numbered list of stages — verify, write, and per-agent installs — ending with "Dry run only. No files were changed."](/img/docs/installer-review-plan.png)
+![The installer's review plan: setup, endpoint, redacted API key, and the stages that verify the endpoint, write the environment file and install Codex, Claude Code and Cursor, ending with "Apply this AutoMem install plan?"](/img/docs/installer-review-plan.png)
 
-The plan lists the **mode** and **endpoint**, whether an **API key** is set (always shown redacted), and every **stage** it will run — verify the endpoint, write `.env`, and configure each agent — with the exact file paths it will touch. Every changed file keeps a `.bak` copy. (The screenshot above is a `--dry-run`, which prints the plan and stops without writing anything.)
+The plan lists the **setup** and **endpoint**, whether an **API key** is set (always shown redacted), and every **stage** it will run — verify the endpoint, write `.env`, and configure each agent — with the exact file paths it will touch. Every changed file keeps a `.bak` copy. Add `--dry-run` to print the plan and stop there.
 
 Approve, and a live checklist ticks through each step — verify endpoint, write `.env`, configure each agent — finishing with a success card and your endpoint. If an individual agent needs a manual step (for example the OpenClaw CLI isn't installed), that one is flagged with a copy-paste fix and the rest still complete.
 

@@ -51,7 +51,7 @@ test('installer pages say what a blank API key does', async () => {
   for (const name of ['cli/setup.md', 'cli/guided-cloud-setup.md']) {
     const page = await readFile(path.join(docsRoot, name), 'utf8');
     assert.match(page, /blank[^\n]*isn't written[^\n]*`401`/u, name);
-    assert.match(page, /AutoMem API key \(leave blank if you don't have one\)/u, name);
+    assert.match(page, /AutoMem API key \(leave blank only for AutoMem 0\.16\.3 or older\)/u, name);
   }
 });
 
