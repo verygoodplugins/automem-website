@@ -15,7 +15,7 @@ Hide
 Type "source scripts/tapes/_preamble.sh"
 Enter
 Sleep 800ms
-Type "export AUTOMEM_NO_ANIM=1; clear"
+Type "export AUTOMEM_NO_ANIM=1; unset AUTOMEM_DRY_RUN; clear"
 Enter
 Sleep 400ms
 Show

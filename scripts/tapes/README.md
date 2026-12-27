@@ -14,13 +14,13 @@ installer UI changes so the docs stay current.
 
 ## Generate
 
-Run from the repo root. Point `AUTOMEM_BIN` at a local mcp-automem build so the
-image shows the canonical `npx @verygoodplugins/mcp-automem install` command while
-running that build offline (omit it to use the published npx package):
+Run from the repo root. `AUTOMEM_BIN` is required: the full path of a local
+mcp-automem build. The image shows the canonical
+`npx @verygoodplugins/mcp-automem install` command while running that build:
 
 ```bash
 mkdir -p scripts/tapes/out
-export AUTOMEM_BIN=../mcp-servers/mcp-automem/dist/index.js   # optional
+export AUTOMEM_BIN=/path/to/mcp-automem/dist/index.js
 for t in scripts/tapes/installer-*.tape; do vhs "$t"; done
 ```
 
@@ -43,8 +43,10 @@ sign-in page of the bridge in `automem/mcp-sse-server`, run locally.
 
 ## Safety
 
-- Every tape ends at a question, before you approve the plan, so nothing is
-  written. A tape that goes further must export `AUTOMEM_DRY_RUN=1` first.
+- `_preamble.sh` sets `AUTOMEM_DRY_RUN=1` and drops every inherited `AUTOMEM_`
+  setting. `installer-review-plan` and `installer-remote` turn dry run off to show
+  the approval question, and end there without answering it.
+- A capture folder with a `.env` in it is refused, because the installer reads it.
 - `_preamble.sh` points `HOME` at an isolated `SHOTS_HOME` (so agent detection is
   deterministic and your real config is untouched) and captures from a generic
   `SHOTS_CWD` so plan paths carry no username/PII.

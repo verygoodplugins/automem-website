@@ -13,19 +13,13 @@ Hide
 Type "source scripts/tapes/_preamble.sh"
 Enter
 Sleep 800ms
-Type "export AUTOMEM_NO_ANIM=1; clear"
+Type "export AUTOMEM_NO_ANIM=1; unset AUTOMEM_DRY_RUN; clear"
 Enter
 Sleep 400ms
 Show
-Type "npx @verygoodplugins/mcp-automem install"
+Type "npx @verygoodplugins/mcp-automem install --target existing"
 Enter
 Sleep 3s
-Down
-Sleep 300ms
-Down
-Sleep 300ms
-Enter
-Sleep 1s
 Type "https://your-automem.up.railway.app"
 Enter
 Sleep 1s
