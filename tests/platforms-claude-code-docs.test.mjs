@@ -122,7 +122,9 @@ test('guided-installer wording from the install-command update stays in place', 
   const page = await readPage();
 
   assert.match(page, /`npx @verygoodplugins\/mcp-automem install`/);
-  assert.match(page, /`--claude-code-mode settings` selects it without the prompt/);
+  // The installer uses the plugin without asking.
+  assert.match(page, /it installs the plugin above\. To write `~\/\.claude` directly instead, add `--claude-code-mode settings`/);
+  assert.match(page, /`setup` is an alias of `install`\./);
   assert.match(page, /The `claude-code` command is the settings-level writer, not a second guided installer\./);
 });
 

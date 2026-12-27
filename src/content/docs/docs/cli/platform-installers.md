@@ -133,7 +133,7 @@ The `.cursor/rules/automem.mdc` rule (always applied via `alwaysApply: true`) te
 
 ## Claude Code
 
-The `claude-code` command is the **settings-level** install path. It writes hook scripts into `~/.claude/hooks/`, merges the six `mcp__memory__*` tool permissions into `~/.claude/settings.json`, and removes retired hook-era files from older installs. It does not write `CLAUDE.md` — that file must be appended manually. For the recommended plugin path (auto-updating marketplace bundle), see [Claude Code](/docs/platforms/claude-code/).
+The `claude-code` command is the **settings-level** install path. It writes hook scripts into `~/.claude/hooks/`, merges the six `mcp__memory__*` tool permissions into `~/.claude/settings.json`, and removes retired hook-era files from older installs. It does not write `CLAUDE.md` — that file must be appended manually. For the recommended plugin path, see [Claude Code](/docs/platforms/claude-code/).
 
 ### Installation
 

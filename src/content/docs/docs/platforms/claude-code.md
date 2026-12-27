@@ -8,14 +8,14 @@ sidebar:
 Claude Code integration provides persistent memory through a direct MCP connection plus instruction-based memory rules. Hooks prompt recall at session start and observe `store_memory` calls; durable facts are stored by the model per the shared memory policy, not by mechanical capture hooks. CLAUDE.md rules guide when and how to use the memory tools.
 
 :::tip[Plugin is the recommended path again]
-The v0.14 deprecation of the Claude Code **plugin** was **reversed** in June 2026 — the plugin is once again the recommended install path (enable-time config prompts, automatic marketplace updates, atomic uninstall). The `npx @verygoodplugins/mcp-automem claude-code` CLI installer is the supported **settings-level** alternative and the migration/cleanup path for older installs. Nothing is scheduled for removal. See the upstream [DEPRECATION.md](https://github.com/verygoodplugins/mcp-automem/blob/main/DEPRECATION.md).
+The v0.14 deprecation of the Claude Code **plugin** was **reversed** in June 2026 — the plugin is once again the recommended install path (enable-time config prompts, marketplace updates, atomic uninstall). The `npx @verygoodplugins/mcp-automem claude-code` CLI installer is the supported **settings-level** alternative and the migration/cleanup path for older installs. Nothing is scheduled for removal. See the upstream [DEPRECATION.md](https://github.com/verygoodplugins/mcp-automem/blob/main/DEPRECATION.md).
 :::
 
 **Two installation paths:**
 1. **Plugin installation** (recommended) — native Claude Code plugin via `/plugin marketplace add` + `/plugin install`
 2. **CLI installation** (settings-level alternative) — `npx @verygoodplugins/mcp-automem claude-code`
 
-From a terminal, `npx @verygoodplugins/mcp-automem install` (or `curl -fsSL get.automem.ai | sh`) is the guided installer on current npm. When you select Claude Code, Plugin is the recommended choice and that choice installs the plugin above. Settings-level install is the other option: it writes `~/.claude` directly, and `--claude-code-mode settings` selects it without the prompt. `setup` becomes an alias of that installer in the release after 0.16.0; until then `setup` is still the older endpoint wizard. The `claude-code` command is the settings-level writer, not a second guided installer.
+From a terminal, `npx @verygoodplugins/mcp-automem install` (or `curl -fsSL get.automem.ai | sh`) is the guided installer on current npm. When you select Claude Code, it installs the plugin above. To write `~/.claude` directly instead, add `--claude-code-mode settings`. `setup` is an alias of `install`. The `claude-code` command is the settings-level writer, not a second guided installer.
 
 ---
 
@@ -100,8 +100,21 @@ This installs the plugin to `~/.claude/plugins/automem@marketplace-name/` with t
 The plugin registers three slash commands and configures the MCP server automatically. Its `hooks.json` registers two hooks: SessionStart (the recall prompt) and PostToolUse (tracks `store_memory` calls). `stop-nudge.sh` ships with the plugin, but `hooks.json` does not register a Stop hook.
 
 :::note
-The plugin bundles the MCP server, hooks, and skill and **auto-updates** through the marketplace. Prefer to manage `~/.claude/settings.json` yourself? Use the CLI installer in Method 2. To move an existing settings-level install onto the plugin, see the [migration guide](https://github.com/verygoodplugins/mcp-automem/blob/main/DEPRECATION.md).
+The plugin bundles the MCP server, hooks, and skill. Prefer to manage `~/.claude/settings.json` yourself? Use the CLI installer in Method 2. To move an existing settings-level install onto the plugin, see the [migration guide](https://github.com/verygoodplugins/mcp-automem/blob/main/DEPRECATION.md).
 :::
+
+### Update the plugin
+
+Claude Code leaves auto-update off for marketplaces like ours, so the plugin stays on the version you installed. To turn it on, run `/plugin` in Claude Code, open the **Marketplaces** tab, select `verygoodplugins-mcp-automem` and turn on auto-update. **Update marketplace** in the same menu updates the plugin once.
+
+To update once from a terminal:
+
+```bash
+claude plugin marketplace update verygoodplugins-mcp-automem
+claude plugin update automem@verygoodplugins-mcp-automem
+```
+
+For the remote plugin, put `automem-remote` in the second command. A session that is already open keeps the old version until you run `/reload-plugins`.
 
 ### MCP bridge: the `automem-remote` plugin
 
@@ -122,6 +135,17 @@ The plugin bundles the MCP server, hooks, and skill and **auto-updates** through
    ```
 
 4. [Sign in](#mcp-bridge-with-oauth).
+
+### Already have the Claude.ai connector?
+
+A [custom connector](/docs/platforms/claude-web/) you added on Claude.ai loads in Claude Code too, when you're signed in there with the same Claude account. It doesn't load when Claude Code runs on an API key or a provider such as Amazon Bedrock.
+
+The connector brings the memory tools and nothing else. The hooks, skill and commands come from a plugin, and which one you pick decides whether the tools double up:
+
+- **`automem-remote` with the same bridge URL:** a terminal session uses the plugin's server and hides the connector. `claude -p`, the Agent SDK and VS Code use the connector instead. Claude's docs don't cover the desktop app's Code tab, so you may see both there.
+- **The local `automem` plugin:** to Claude Code this is a different server, so every memory tool appears twice. Switch to `automem-remote`, or turn the connector off in `/mcp`. That switch covers the current project only.
+
+No connector yet? [Add one from the terminal](/docs/platforms/claude-web/#add-it-from-claude-code) and it works in Claude Desktop and on your phone as well.
 
 ### Method 2: CLI Installation (settings-level alternative)
 

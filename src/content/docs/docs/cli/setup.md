@@ -526,15 +526,9 @@ Next, choose which agents get wired up. **Agents already detected on your machin
 
 Detection looks for `~/.codex`, `~/.claude`, `~/.cursor`, `~/.openclaw`, `~/.hermes` (override with `$HERMES_HOME`), and `~/.grok` (override with `$GROK_HOME`). Anything not detected is still installable — just check it.
 
-If you select **Claude Code**, it asks how to integrate:
+If you select **Claude Code**, it uses the plugin. Add `--claude-code-mode settings` for the settings-level install:
 
-```text
-?  How should AutoMem integrate with Claude Code?
-❯  Plugin (recommended)     bundles the MCP server + hooks, prompts for your endpoint, auto-updates
-   Settings-level install   writes ~/.claude hooks + permissions directly; no auto-update
-```
-
-- **Plugin** *(recommended)* — adds the AutoMem marketplace and installs the plugin, which bundles the MCP server, hooks, and skill and **auto-updates**. If the `claude` binary is on your PATH the installer runs `claude plugin install` for you; otherwise it prints the two `/plugin` commands to run inside Claude Code.
+- **Plugin** *(default)* — adds the AutoMem marketplace and installs the plugin, which bundles the MCP server, hooks, and skill. Auto-update is off until you [turn it on](/docs/platforms/claude-code/#update-the-plugin). If the `claude` binary is on your PATH the installer runs `claude plugin install` for you; otherwise it prints the two `/plugin` commands to run inside Claude Code.
 - **Settings-level** — writes `~/.claude` hooks and permissions directly. Scriptable, but you update it yourself.
 
 Selecting **Hermes** asks for a mode: **Native memory provider** (recommended — replaces Hermes' built-in provider), **MCP tools only** (portable tools, no replacement), or **Both**.
@@ -620,7 +614,7 @@ AutoMem defaults to port `8001`. A platform-set non-`8001` `PORT` can conflict w
 
 ### Connect an agent by hand
 
-The guided installer can connect to a server you deployed manually. On npm 0.16.0, use `install`. `setup` becomes an alias of `install` in the release after 0.16.0:
+The guided installer can connect to a server you deployed manually. `setup` is an alias of `install`:
 
 ```bash
 npx @verygoodplugins/mcp-automem install --target existing
