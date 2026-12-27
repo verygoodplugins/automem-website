@@ -5,9 +5,9 @@ sidebar:
   order: 3
 ---
 
-The [guided installer](/docs/getting-started/quick-start/) can help you provision a hosted AutoMem backend and then configure your selected agents. This page covers the **Hosted Cloud** path in depth: how each provider flow works, what the installer captures, and how to script the supported options.
+The [guided installer](/docs/getting-started/quick-start/) can help you provision a hosted AutoMem backend and then configure your selected agents. This page covers the **In the cloud** path in depth: how each provider flow works, what the installer captures, and how to script the supported options.
 
-Reach it by running the installer and choosing **Hosted Cloud** at the first prompt:
+Reach it by running the installer and choosing **In the cloud** at the first prompt:
 
 ```bash
 curl -fsSL get.automem.ai | sh
@@ -16,28 +16,21 @@ npx @verygoodplugins/mcp-automem install
 ```
 
 ```text
-?  Where should AutoMem run?
-❯  Hosted Cloud      InstaPods or Railway — guided deploy
-   Local Docker      Clone AutoMem and start Docker Compose on this machine
-   Existing Endpoint Use an AutoMem URL you already have
+?  Where should AutoMem keep your memories?
+   On this computer (recommended)
+❯  In the cloud (optional)
+   On a server I already have
 ```
 
-Choose **Hosted Cloud** for always-on memory that follows you across devices and machines. For an on-machine stack instead, see [Quick Start → Local Docker](/docs/getting-started/quick-start/) and [Docker & Local Dev](/docs/getting-started/docker/).
+Choose **In the cloud** for always-on memory that follows you across devices and machines. For an on-machine stack instead, see [Quick Start → Local Docker](/docs/getting-started/quick-start/) and [Docker & Local Dev](/docs/getting-started/docker/).
 
 ---
 
 ## Pick a provider
 
-After choosing Hosted Cloud, the installer asks how to stand it up:
+After you choose **In the cloud**, the installer asks how to set it up:
 
-```text
-?  How should we stand up your hosted AutoMem?
-❯  InstaPods                      open the setup page — it deploys AutoMem and emails your URL + key
-   Railway (guided)              sign in with the railway CLI and create a fresh deployment
-   Other — I already have a URL + key   already deployed somewhere; just paste your endpoint + token
-```
-
-![The AutoMem installer asking how to stand up hosted AutoMem, with InstaPods, Railway (guided), and an existing-URL option](/img/docs/installer-cloud-provider.png)
+![The AutoMem installer asking "How do you want to set up your hosted AutoMem?", with InstaPods, Railway (guided), and an existing-URL option](/img/docs/installer-cloud-provider.png)
 
 | Provider | How it deploys | Credential flow |
 |---|---|---|
@@ -53,7 +46,7 @@ After choosing Hosted Cloud, the installer asks how to stand it up:
 
 ```text
 ?  AutoMem API URL  ›  https://your-automem.instapods.app
-?  AutoMem API key (leave blank if you don't have one)  ›  ••••••••
+?  AutoMem API key (leave blank only for AutoMem 0.16.3 or older)  ›  ••••••••
 ```
 
 The installer verifies the endpoint's `/health` before touching any agent config.

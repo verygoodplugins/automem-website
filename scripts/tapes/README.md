@@ -2,18 +2,15 @@
 
 These [VHS](https://github.com/charmbracelet/vhs) tapes regenerate the standardized
 terminal images of the AutoMem guided installer used in the docs (e.g.
-`getting-started/quick-start`, `cli/guided-cloud-setup`). Re-run them whenever the
+`cli/setup`, `cli/guided-cloud-setup`, `platforms/claude-code`). Re-run them whenever the
 installer UI changes so the docs stay current.
 
 ## Prerequisites
 
-- `vhs` (`brew install vhs`) and `node`.
-- A reachable AutoMem `/health` endpoint at `http://127.0.0.1:8001`. The bundled
-  stub is enough for capture:
-
-  ```bash
-  node scripts/tapes/health-stub.mjs &
-  ```
+- `vhs` 2.0.1 or later (`brew install vhs`) and `node`. VHS 0.12.0 with ffmpeg 9
+  made no GIF and reported no error.
+- No AutoMem server. `stub-servers.mjs` answers for the two example addresses
+  that the tapes type, inside the installer process.
 
 ## Generate
 
@@ -32,10 +29,21 @@ the final committed PNGs into `public/img/docs/` with the `docs-screenshot-packa
 skill (1200px-wide optimized PNGs; verification gates dimensions, byte size, and a
 token/secret scan).
 
+`installer-remote.tape` is an animation. Convert its GIF to WebP, and use
+`installer-remote-still.png` for readers who ask for reduced motion:
+
+```bash
+node -e "require('sharp')('scripts/tapes/out/_rec_remote.gif', { animated: true, limitInputPixels: false }).webp({ quality: 80 }).toFile('public/img/docs/installer-remote.webp')"
+```
+
+Two images do not come from a tape. `claude-code-auto-update.png` is the
+`/plugin` screen of a signed-in Claude Code. `mcp-bridge-sign-in.png` is the
+sign-in page of the bridge in `automem/mcp-sse-server`, run locally.
+
 ## Safety
 
-- Every tape runs with `AUTOMEM_DRY_RUN=1` (set in `_preamble.sh`) — the installer
-  prints its plan and **stops**; nothing is written.
+- Every tape ends at a question, before you approve the plan, so nothing is
+  written. A tape that goes further must export `AUTOMEM_DRY_RUN=1` first.
 - `_preamble.sh` points `HOME` at an isolated `SHOTS_HOME` (so agent detection is
   deterministic and your real config is untouched) and captures from a generic
   `SHOTS_CWD` so plan paths carry no username/PII.
