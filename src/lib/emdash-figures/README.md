@@ -9,7 +9,7 @@ covered it (the official `@emdash-cms/plugin-embeds` does YouTube/Vimeo/Twitter/
 | `_type`     | Editor label          | Fields                          | Renders as |
 | ----------- | --------------------- | ------------------------------- | ---------- |
 | `mermaid`   | Mermaid Diagram       | `code` (multiline), `caption`   | Client-rendered Mermaid SVG (flowchart, pie, sequence, xychart…) |
-| `figureSvg` | Inline SVG / Figure   | `svg` (multiline), `alt`, `caption` | SSR `<img>` data-URI (secure static mode) |
+| `figureSvg` | Inline SVG / Figure   | `svg` (multiline), `svgLight` (optional), `alt`, `caption` | SSR `<img>` data-URI (secure static mode) |
 
 ## How it's wired (this repo)
 
@@ -41,6 +41,8 @@ emdash({
   inlining sink to sanitize — no regex, no DOMPurify, no stored-XSS surface. Tradeoff: figures
   must be self-contained, valid-XML SVG (internal `<style>`, no external CSS/fonts/refs, no
   page-CSS theming) — the normal shape for hand-built figures.
+- **Light mode:** an image can't see the site theme. Put a light version in `svgLight` and the
+  page shows whichever one matches. Without it, `svg` is used in both themes.
 - **Mermaid weight:** loaded via dynamic `import('mermaid')` only on pages that contain a diagram.
 
 ## Extracting to a standalone npm package later

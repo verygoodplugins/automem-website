@@ -342,10 +342,13 @@ test('RSS applies its item cap after effective-date ordering', async () => {
 
 test('the sitemap index lists the CMS blog posts', async () => {
   const config = await readSource('../astro.config.mjs');
+  const blogSitemap = await readSource('../src/pages/sitemap-blog.xml.ts');
 
-  // Posts are rendered on request, so @astrojs/sitemap never sees them.
-  // EmDash serves them at /sitemap-{collection}.xml instead.
-  assert.match(config, /sitemap\(\{\s*customSitemaps:\s*\['https:\/\/automem\.ai\/sitemap-posts\.xml'\]\s*,?\s*\}\)/);
+  assert.match(blogSitemap, /getEmDashCollection\('posts', \{ status: 'published' \}\)/);
+  assert.match(blogSitemap, /post\.data\.slug \?\? post\.id/);
+  assert.match(blogSitemap, /seo\?\.noIndex \|\| canonical !== loc/);
+  assert.match(blogSitemap, /new URL\(seo\.canonical, loc\)\.href/);
+  assert.match(config, /sitemap\(\{\s*customSitemaps:\s*\['https:\/\/automem\.ai\/sitemap-blog\.xml'\]\s*,?\s*\}\)/);
 });
 
 test('CMS links have no stray space around their text', async () => {
@@ -358,4 +361,18 @@ test('CMS links have no stray space around their text', async () => {
   for (const source of [blogDetail, cmsPage]) {
     assert.match(source, /<PortableText[^>]*components=\{\{ mark: \{ link: CmsLink \} \}\}/);
   }
+});
+
+test('inline SVG figures can carry a light version that follows the site theme', async () => {
+  const figure = await readSource('../src/lib/emdash-figures/FigureSvg.astro');
+  const plugin = await readSource('../src/lib/emdash-figures/plugin.ts');
+
+  assert.match(plugin, /action_id: 'svgLight'/);
+  assert.match(figure, /toDataUri\(node\?\.svgLight\)/);
+  // A figure without a light version keeps showing its only image in both themes.
+  assert.match(figure, /'emdash-svg__img--dark': lightUri/);
+  assert.match(figure, /:global\(html\.light\) \.emdash-svg__img--dark\s*\{\s*display: none;/);
+  assert.match(figure, /:global\(html:not\(\.light\)\) \.emdash-svg__img--light\s*\{\s*display: none;/);
+  // Author SVG must stay in an <img>, where the browser blocks scripts.
+  assert.doesNotMatch(figure, /set:html=/);
 });

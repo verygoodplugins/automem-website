@@ -260,8 +260,7 @@ const routesJson = JSON.stringify({
     '/pages/*',
     '/search',
     '/rss.xml',
-    // EmDash lists the blog posts here; sitemap-index.xml points to it.
-    '/sitemap-posts.xml',
+    '/sitemap-blog.xml',
     '/confirm',
     '/unsubscribe',
   ],

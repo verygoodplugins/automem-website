@@ -77,3 +77,19 @@ export async function hydrateCmsSeo<TEntry extends CmsSeoEntry>(
     return entry;
   }
 }
+
+/** Entries whose SEO settings hide them from search or name another address. */
+export async function getCmsSeoOverrides(locals: unknown, collection: string) {
+  const db = getLocalEmDashDb(locals) ?? await getAmbientEmDashDb();
+  const result = await sql<Pick<CmsSeoRow, 'seo_canonical' | 'seo_no_index'> & { content_id: string }>`
+    SELECT content_id, seo_canonical, seo_no_index
+    FROM _emdash_seo
+    WHERE collection = ${collection}
+    AND (seo_no_index = 1 OR seo_canonical <> '')
+  `.execute(db);
+
+  return new Map(result.rows.map((row) => [
+    row.content_id,
+    { canonical: row.seo_canonical, noIndex: noIndexFromRow(row.seo_no_index) },
+  ]));
+}
