@@ -114,7 +114,7 @@ A stability follow-up to the 0.16.0 ranking overhaul:
 
 ### Plugin-first Claude Code
 
-`claude-code` now installs as a Claude Code **plugin** that bundles the MCP server + hooks and **auto-updates**, replacing the manual settings-level wiring (still available as an option). Legacy hook entries are auto-migrated on re-run. See the [Claude Code guide](/docs/platforms/claude-code/).
+`claude-code` now installs as a Claude Code **plugin** that bundles the MCP server + hooks, replacing the manual settings-level wiring (still available as an option). Legacy hook entries are auto-migrated on re-run. New versions install themselves once you [turn on auto-update](/docs/platforms/claude-code/#update-the-plugin). See the [Claude Code guide](/docs/platforms/claude-code/).
 
 ### Smarter storage hooks
 

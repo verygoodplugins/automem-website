@@ -86,22 +86,37 @@ On Railway, set `PORT=8001` on the memory service (see the [Railway guide](/docs
 
 ## Connect Claude.ai Web
 
-1. On claude.ai, open the [Connectors directory](https://claude.ai/customize/connectors), select **Add**, then **Add custom connector**.
-2. Enter `https://your-mcp-bridge.up.railway.app/mcp` as the server URL. Nothing goes after `/mcp`.
-3. Choose how to sign in:
+1. Put your bridge's domain in this link and open it. Claude shows its **Add custom connector** dialog with the name and URL filled in. Never add a token to the link.
+
+   ```text
+   https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=AutoMem&connectorUrl=https%3A%2F%2Fyour-mcp-bridge.up.railway.app%2Fmcp
+   ```
+
+   To type it yourself, open [your connectors](https://claude.ai/customize/connectors), select **Add**, then **Add custom connector**. Enter `https://your-mcp-bridge.up.railway.app/mcp` as the server URL. Nothing goes after `/mcp`.
+2. Choose how to sign in:
+   - **With OAuth (recommended):** pick **OAuth**, or keep it if the dialog already did, then add the connector and connect it. On the AutoMem page that opens, choose **Read and write** or **Read only**, paste your AutoMem API token and select **Connect**. This needs a bridge on v0.17.0 or later with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
    - **With a header:** pick **API key**, send it as `Authorization: Bearer`, and paste your AutoMem API token. If your dialog has no API key option, choose **No sign-in** and add a header named `authorization` under **Request headers**, with the value `Bearer YOUR_AUTOMEM_TOKEN`. Claude sends that value exactly as typed, so the `Bearer ` prefix is yours to include. Don't leave the dialog on OAuth. OAuth keeps the `Authorization` header for itself.
-   - **With OAuth:** keep the default sign-in. On the AutoMem page that opens, choose **Read and write** or **Read only**, paste your AutoMem API token and select **Connect**. This needs a bridge on v0.17.0 or later with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
-4. Ask Claude to recall something from AutoMem, for example "What do you remember about me?", and check that it called `recall_memory`. If the [no-token check](/docs/reference/authentication/#close-an-open-mcp-bridge) answered `401`, a recall that works proves your token is arriving. A health check doesn't, because `check_database_health` never tests the token.
+3. Ask Claude to recall something from AutoMem, for example "What do you remember about me?", and check that it called `recall_memory`. If the [no-token check](/docs/reference/authentication/#close-an-open-mcp-bridge) answered `401`, a recall that works proves your token is arriving. A health check doesn't, because `check_database_health` never tests the token.
 
 Claude won't let you edit a connector's sign-in settings later. To change the token or the URL, remove the connector and add it again. The dialog comes in a few forms and its labels vary. Anthropic's own steps, Team and Enterprise included, are in [Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/add-unlisted).
 
 **SSE (fallback):** `https://your-mcp-bridge.up.railway.app/mcp/sse` takes the same header. It doesn't accept OAuth.
 
+### Add it from Claude Code
+
+Claude Code can start this from a terminal. Sign in there with your Claude account first:
+
+```bash
+claude mcp add --web AutoMem "https://your-mcp-bridge.up.railway.app/mcp"
+```
+
+It opens claude.ai, where you add the connector and sign in as above. In a Claude Code session that is already open, run `/reload-plugins`, then check that `/mcp` lists the connector. The command needs a paid Claude plan and Claude Code 2.1.330 or later (2.1.332 on Team and Enterprise). On Team and Enterprise, an Owner has to add the connector for the organization first.
+
 ---
 
 ## Connect Claude Mobile (iOS/Android)
 
-Add the connector once on claude.ai and it follows your account into Claude Desktop and the mobile apps.
+Add the connector once on claude.ai and it follows your account into Claude Desktop, the mobile apps and [Claude Code](/docs/platforms/claude-code/#already-have-the-claudeai-connector). It brings the tools only. The hooks and skill are part of the Claude Code plugins.
 
 ---
 

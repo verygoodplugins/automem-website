@@ -493,13 +493,13 @@ The `store_memory` tool enforces content size limits to maintain embedding quali
 
 ### MCP Client Validation
 
-On npm 0.16.0, `setup` still uses this flow before saving configuration:
+The guided installer (`install`, or its alias `setup`) works in this order:
 
-1. **URL format check** — Ensures `AUTOMEM_API_URL` is a valid HTTP/HTTPS URL
-2. **Confirmation prompt** — Asks "Write settings to `.env`? [Y/n]" before writing
-3. **Configuration write** — Saves the config to `.env`
+1. **Plan.** It prints every change and waits for you to approve.
+2. **Endpoint check.** For agents on a local connection, it calls `/health`, then runs a recall, with your API key if you gave one. If either doesn't answer like AutoMem, it stops before writing `.env` or any agent files.
+3. **Write.** It saves `.env` and configures the agents you picked.
 
-The guided installer (`install`) is a different flow: it verifies the endpoint, prints a plan, and writes after you approve. `setup` becomes an alias of `install` in the release after 0.16.0.
+When every agent you picked connects through an MCP bridge, it skips this check and doesn't write `.env`.
 
 At runtime, if the endpoint is unreachable, queue operations are skipped rather than blocking. This prevents queue operations from stalling when the service is temporarily down.
 
