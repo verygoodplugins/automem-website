@@ -343,7 +343,7 @@ done
 
 Expected log: a batch embedding log line from the embedding provider
 
-**Consolidation performance** — monitor logs during decay runs. After optimization, should see ~80% reduction in relationship query counts.
+**Consolidation performance** — compare your decay times with the [measured ones](/docs/core-concepts/consolidation/#decay-timing). Expect one relationship count query per memory in a daily decay pass.
 
 **Health endpoint** — verify enrichment stats:
 

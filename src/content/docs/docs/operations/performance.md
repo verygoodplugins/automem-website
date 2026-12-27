@@ -9,7 +9,7 @@ sidebar:
 This page is based on [`automem/`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/) module paths, [`app.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py), [`automem/embedding/runtime_pipeline.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_pipeline.py), [`consolidation.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py), and [`automem/api/recall.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py).
 :::
 
-This page describes AutoMem's performance optimization strategies, including embedding batching, relationship count caching, query time tracking, and structured logging. These optimizations reduce API costs by 40-50%, speed up consolidation by 80%, and improve monitoring capabilities. For operational monitoring strategies, see [Health Monitoring](/docs/operations/health/).
+This page describes AutoMem's performance optimization strategies, including embedding batching, relationship count caching, query time tracking, and structured logging. These optimizations reduce API costs by 40-50% and improve monitoring capabilities. For operational monitoring strategies, see [Health Monitoring](/docs/operations/health/).
 
 ## Overview
 
@@ -119,22 +119,18 @@ These two batching variables are read in [`app.py`](https://github.com/verygoodp
 
 ### Problem Statement
 
-During consolidation, `calculate_relevance_score()` queries the graph for relationship counts to determine memory preservation weight. With 10,000 memories, this resulted in:
-
-- 10,000 graph queries per consolidation run
-- ~5 minute execution time for decay task
-- O(N) query complexity
+During consolidation, `calculate_relevance_score()` queries the graph for relationship counts to determine memory preservation weight. With 10,000 memories, each task that scores them all runs 10,000 count queries. A `full` run can score every memory twice, once for decay and once for forget.
 
 ### Implementation
 
-An LRU cache with hourly invalidation reduces graph queries while maintaining fresh data.
+An LRU cache with hourly invalidation lets a second scoring in the same run reuse the counts from the first.
 
 The cache uses `functools.lru_cache` with a clever hour-based key for automatic invalidation. The wrapper function generates an `hour_key` based on the current timestamp truncated to the hour, and combines it with the `memory_id` to form the cache key.
 
 The `hour_key` approach provides a balance between:
 
-- **Freshness**: Data refreshes every 60 minutes
-- **Performance**: 80% cache hit rate during consolidation runs
+- **Freshness**: Every run starts without saved counts, and counts expire after an hour within a run
+- **Performance**: No repeat count queries when a run scores the same memories twice, up to 10,000 memories
 - **Simplicity**: No manual cache clearing required
 
 ### Cache Key Strategy
@@ -149,17 +145,18 @@ The `hour_key` approach provides a balance between:
 
 | Metric | Before | After | Improvement |
 |---|---|---|---|
-| Graph queries (10k memories) | 10,000 | ~2,000 | 80% decrease |
-| Decay consolidation time | ~5 min | ~1 min | 80% faster |
-| Cache hit rate | N/A | 80% | - |
+| Count queries, daily decay pass (10k memories) | 10,000 | 10,000 | None |
+| Count queries, `full` run, best case (10k memories, none archived) | 20,000 | 10,000 | 50% decrease |
+
+The daily pass doesn't get faster because it scores each memory once and starts without any saved counts. Above 10,000 memories, a `full` run saves little or nothing, because counts are dropped before they're needed again. For measured times, see [Decay Timing](/docs/core-concepts/consolidation/#decay-timing).
 
 ### Cache Performance
 
 | Metric | Value | Notes |
 |---|---|---|
 | LRU cache max size | 10,000 entries | Sufficient for 10k memories |
-| Cache hit rate (consolidation) | ~80% | Measured during decay runs |
-| Cache invalidation | Hourly | Automatic via `hour_key` |
+| Cache hit rate (daily decay pass) | 0% | Each memory is scored once per pass |
+| Cache lifetime | One run | Counts also expire hourly via `hour_key` |
 | Memory overhead | ~1-2 MB | Negligible for typical usage |
 
 ---
@@ -389,7 +386,6 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=86400
 | OpenAI API calls/day | 1000 | 50-100 | 40-50% decrease |
 | API request overhead | 50s/day | 5-10s/day | 80-90% decrease |
 | Annual embedding cost | $20-30 | $12-18 | $8-15 saved |
-| Consolidation time (10k memories) | ~5 min | ~1 min | 80% faster |
 | `/memory` POST latency | 250-400ms | 100-150ms | 60% faster |
 
 ---
@@ -407,7 +403,7 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=86400
 
 ### Cache Freshness
 
-**Trade-off**: Hourly cache invalidation means relationship counts may be up to 1 hour stale.
+**Trade-off**: During a run, relationship counts may be up to 1 hour stale.
 
 **Impact**: Minimal for consolidation use case, as relevance scores change slowly.
 
@@ -447,7 +443,7 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=86400
 
 ### Batch Graph Queries (Not Implemented)
 
-**Potential**: Batch all relationship queries in consolidation into single Cypher query for 95% speedup
+**Potential**: Fetch all relationship counts in a single Cypher query. This would remove one of the three database calls decay makes per memory. The other two save the score to FalkorDB and Qdrant.
 
 **Complexity**: Requires rewriting decay logic to fetch all counts at once, then compute scores
 

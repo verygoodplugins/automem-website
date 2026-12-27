@@ -594,7 +594,7 @@ curl https://your-service.up.railway.app/health | jq '.enrichment.queue_depth'
 
 **1. Check relationship cache:**
 
-The LRU cache in [`consolidation.py:203-218`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L203-L218) (the repo-root consolidation engine, imported by `automem/consolidation/runtime_bindings.py` — not itself inside the `automem/consolidation/` package) should have an 80% hit rate during normal operation. If consolidation is running frequently, the cache may be continuously invalidated.
+The LRU cache in [`consolidation.py:203-218`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L203-L218) (the repo-root consolidation engine, imported by `automem/consolidation/runtime_bindings.py` — not itself inside the `automem/consolidation/` package) only lasts for one run, so it doesn't speed up the daily decay pass. A low hit rate there is normal. To see whether your decay times are typical, compare them with the [measured ones](/docs/core-concepts/consolidation/#decay-timing).
 
 **2. Verify indexes:**
 
