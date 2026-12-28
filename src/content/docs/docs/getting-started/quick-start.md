@@ -23,11 +23,15 @@ In your connected agent, send:
 Use AutoMem to remember that my demo workspace is called Lantern.
 ```
 
-Look for a successful `store_memory` call. Then open a **fresh chat** and send:
+Look for a successful `store_memory` call. Claude Code may show it only as **Called memory**; press `Ctrl+O` to see the details. Then open a **fresh chat** and send:
 
 ```text title="Chat 2 · Recall it"
 Use AutoMem to look up the name of my demo workspace.
 ```
+
+In Claude Code, both chats look like this:
+
+<video controls muted playsinline preload="none" width="1200" height="740" style="width: 100%; height: auto" poster="/img/docs/first-recall-still.png" src="/img/docs/first-recall.mp4" aria-label="Recording of Claude Code. It saves the demo workspace name to AutoMem and shows the store_memory call after Ctrl+O. Then a new session recalls Lantern"></video>
 
 <div class="first-recall-success">
 

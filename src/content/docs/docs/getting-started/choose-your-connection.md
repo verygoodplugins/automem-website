@@ -17,6 +17,43 @@ OAuth sign-in needs [AutoMem v0.17.0](https://github.com/verygoodplugins/automem
 
 **Local** runs the `mcp-automem` package on the same machine as the app. The two remote modes connect the app to the [MCP bridge](/docs/architecture/mcp-bridge/), a separate service that you deploy next to AutoMem.
 
+<figure class="am-fig connection-map" role="group" aria-label="The three ways an app reaches AutoMem, and which address each one uses">
+<div class="fig-card">
+<p class="eyebrow">Local</p>
+<div class="flow">
+<div class="node"><b>Your app</b><span class="muted">any app that can run npx</span></div>
+<span class="arr" aria-hidden="true"></span>
+<div class="node"><b>mcp-automem</b><span class="muted">started by the app</span></div>
+<span class="arr" aria-hidden="true"></span>
+<div class="node api"><b>AutoMem</b><code class="gold">https://your-automem…</code></div>
+</div>
+<p class="keep"><span>You enter: <b class="gold">AutoMem API URL</b> and API key</span><span>The app keeps: <b>the API key</b></span></p>
+<p class="hint muted">With Docker on this computer, the API URL is <code>http://127.0.0.1:8001</code>.</p>
+</div>
+<div class="fig-card">
+<p class="eyebrow">Remote, OAuth</p>
+<div class="flow">
+<div class="node"><b>Your app</b><span class="muted">you sign in once</span></div>
+<span class="arr" aria-hidden="true"></span>
+<div class="node mcp"><b>MCP bridge</b><code class="violet">https://…/mcp</code></div>
+<span class="arr" aria-hidden="true"></span>
+<div class="node"><b>AutoMem</b><span class="muted">the bridge calls it for you</span></div>
+</div>
+<p class="keep"><span>You enter: <b class="violet">Remote MCP URL</b></span><span>The app keeps: <b>its own sign-in, never your API token</b></span></p>
+</div>
+<div class="fig-card">
+<p class="eyebrow">Remote, header</p>
+<div class="flow">
+<div class="node"><b>Your app</b><span class="muted">sends the token every time</span></div>
+<span class="arr" aria-hidden="true"></span>
+<div class="node mcp"><b>MCP bridge</b><code class="violet">https://…/mcp</code></div>
+<span class="arr" aria-hidden="true"></span>
+<div class="node"><b>AutoMem</b><span class="muted">checks the token</span></div>
+</div>
+<p class="keep"><span>You enter: <b class="violet">Remote MCP URL</b> and API token</span><span>The app keeps: <b>the API token</b></span></p>
+</div>
+</figure>
+
 | Mode | What you enter | What the app stores | Use it when |
 |---|---|---|---|
 | **Local** | The AutoMem API URL and API key | The API key | You run local Docker, or the app can't reach a bridge |
@@ -85,6 +122,21 @@ Claude on the web, ChatGPT and other cloud apps can't reach an address on your m
 Open the bridge's log and look for `oauth_enabled`. If it's there, OAuth is already on and you can skip these steps. If it isn't, check that the bridge runs AutoMem v0.17.0 or later, because older bridges have no OAuth.
 
 OAuth is off until you set a secret on the bridge.
+
+<figure class="am-fig oauth-log" role="group" aria-label="What each bridge log line means">
+<div class="fig-card on">
+<p><span class="state">✓ OAuth is on.</span> Skip these steps.</p>
+<pre>{"level":"info","msg":"<b>oauth_enabled</b>","issuer":"https://your-mcp-bridge.up.railway.app"}</pre>
+</div>
+<div class="fig-card partial">
+<p><span class="state">! Secret set, no public address.</span> Add a domain (step 3), then redeploy.</p>
+<pre>{"level":"warn","msg":"<b>oauth_disabled</b>","reason":"MCP_OAUTH_SECRET is set but there is no public URL; set MCP_PUBLIC_URL or give the service a domain"}</pre>
+</div>
+<div class="fig-card off">
+<p><span class="state">– No oauth line at all.</span> No secret yet (start at step 1), or a bridge older than v0.17.0.</p>
+<pre>{"level":"info","msg":"mcp_bridge_listening","port":"8080"}</pre>
+</div>
+</figure>
 
 1. Generate a secret of at least 32 characters:
 

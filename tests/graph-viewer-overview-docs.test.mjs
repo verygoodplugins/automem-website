@@ -201,7 +201,8 @@ test('cluster modes use the labels from the Settings panel', async () => {
 
 test('graph viewer pictures exist, are all used, and the animation has a still for reduced motion', async () => {
   const page = await readPage();
-  const used = new Set([...page.matchAll(/\/img\/docs\/(graph-viewer-[\w-]+\.\w+)/g)].map(([, name]) => name));
+  const setup = await readFile(new URL('../src/content/docs/docs/graph-viewer/setup.md', import.meta.url), 'utf8');
+  const used = new Set([...(page + setup).matchAll(/\/img\/docs\/(graph-viewer-[\w-]+\.\w+)/g)].map(([, name]) => name));
   const files = (await readdir(new URL('../public/img/docs/', import.meta.url))).filter((name) =>
     name.startsWith('graph-viewer-'),
   );

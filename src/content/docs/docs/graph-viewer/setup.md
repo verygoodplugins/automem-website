@@ -64,6 +64,8 @@ For iPhone LiDAR hand-tracking during local dev, optionally set `VITE_HAND_BRIDG
 
 The graph viewer needs two things: the URL of your AutoMem API and its API token. Without a token it shows a connect form that asks for both and remembers them in this browser (`automem_server` and `automem_token` in `localStorage`). **Settings → Connection** shows the server in use, and **Disconnect** forgets both.
 
+<img src="/img/docs/graph-viewer-connect.png" width="460" height="472" alt="The Graph Viewer connect form with a Server URL field set to http://localhost:8001, an API Token field and a Connect button" />
+
 A token can come from several places (checked in priority order):
 
 1. **URL query parameter** — `?token=your-token` (also accepts `?api_token=your-token` as an alias)

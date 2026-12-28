@@ -124,7 +124,7 @@ graph LR
 
     subgraph "Factors"
         Age["Age Factor<br/>exp(-0.01 * days)"]
-        Access["Access Factor<br/>exp(-0.05 * days_since_access)"]
+        Access["Access Factor<br/>0.3 + 0.3 * exp(-0.05 * days_since_access)"]
         Rel["Relationship Factor<br/>1 + 0.3 * log(1 + rel_count)"]
         Imp["Importance<br/>0.5 + user_importance"]
         Conf["Confidence<br/>0.7 + 0.3 * confidence"]
@@ -148,7 +148,7 @@ graph LR
 **Calculation Steps:**
 
 1. **Age-based decay:** `exp(-0.01 * age_days)` — Exponential decay from creation timestamp (gentler than older rates to preserve mid-life memories)
-2. **Access reinforcement:** `1.0` if accessed within 24 hours, else `exp(-0.05 * days_since_access)`
+2. **Access reinforcement:** `0.3 + 0.3 * recency`, where `recency` is `1.0` if accessed within 24 hours, else `exp(-0.05 * days_since_access)`. The factor is `0.6` for a memory read in the last day and falls toward `0.3`
 3. **Relationship preservation:** `1 + 0.3 * log(1 + relationship_count)` — Connected memories decay slower
 4. **Importance scaling:** `0.5 + importance` (scales from 0.5 to 1.5)
 5. **Confidence bonus:** `0.7 + 0.3 * confidence` (adds up to 30%)
