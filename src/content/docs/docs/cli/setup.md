@@ -298,6 +298,10 @@ That JSON mode emits the raw MCP configuration object. It is useful for scriptin
 
 After a successful interactive install, the installer offers an optional welcome conversation. Choose an installed assistant or **Not now** to skip it. The welcome message helps the assistant learn your work style while demonstrating the actual memory tool calls and relationship operations live.
 
+The recording shows a whole install, with the welcome question at the end:
+
+<video controls muted playsinline preload="none" width="1200" height="960" style="width: 100%; height: auto" poster="/img/docs/installer-finish-still.png" src="/img/docs/installer-finish.mp4" aria-label="Recording of the guided installer. It connects Codex and Cursor to an existing AutoMem server, then asks whether to start the welcome conversation. Not now is chosen, and the installer prints the command to start it later"></video>
+
 - **Cursor** — opens with the message prefilled for your review before you send it
 - **Claude Code, Codex, Grok, OpenClaw** — starts an interactive conversation when the CLI is on your PATH
 - **Any other host** — copies the prompt to your clipboard (or prints it) so you can paste it in yourself
@@ -525,7 +529,7 @@ If you select **Claude Code**, it uses the plugin. Add `--claude-code-mode setti
 - **Plugin** *(default)* — adds the AutoMem marketplace and installs the plugin, which bundles the MCP server, hooks, and skill. Auto-update is off until you [turn it on](/docs/platforms/claude-code/#update-the-plugin). If the `claude` binary is on your PATH the installer runs `claude plugin install` for you; otherwise it prints the two `/plugin` commands to run inside Claude Code.
 - **Settings-level** — writes `~/.claude` hooks and permissions directly. Scriptable, but you update it yourself.
 
-Selecting **Hermes** asks for a mode: **Native memory provider** (recommended — replaces Hermes' built-in provider), **MCP tools only** (portable tools, no replacement), or **Both**.
+Selecting **Hermes** asks for a mode: **MCP tools only** (recommended — works beside Hermes' built-in memory), **Native memory provider** (replaces Hermes' built-in memory), or **Both**. Before `mcp-automem` 0.21.0, the list starts on **Native memory provider**.
 
 ### Review the plan, then approve
 
