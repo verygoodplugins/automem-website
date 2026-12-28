@@ -52,6 +52,12 @@ header lines with the model, plan and folder, and trims the empty bottom:
 `drawbox=x=192:y=98:w=1008:h=56:color=0x171717:t=fill,crop=1200:740:0:0`. Do the same
 to the still. Then look through the frames before you commit them.
 
+`guided-install.tape` makes `installer-finish.mp4` and its still. It installs for real,
+inside a container that is thrown away, against the same throwaway stack. Build the
+container first with `guided-install.Dockerfile`. Use this `-vf` for the clip, and do the
+same to the still, so the video controls do not cover the last line:
+`crop=1200:890:0:0,pad=1200:960:0:0:0x171717,format=yuv420p`.
+
 Three images do not come from a tape. `claude-code-auto-update.png` is the
 `/plugin` screen of a signed-in Claude Code. `mcp-bridge-sign-in.png` is the
 sign-in page of the bridge in `automem/mcp-sse-server`, run locally. `graph-viewer-connect.png`
