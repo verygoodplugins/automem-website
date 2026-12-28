@@ -37,9 +37,25 @@ ffmpeg -i scripts/tapes/out/_rec_remote.gif -vf format=yuv420p -c:v libx264 -crf
   -preset veryslow -movflags +faststart -an -y public/img/docs/installer-remote.mp4
 ```
 
-Two images do not come from a tape. `claude-code-auto-update.png` is the
+`docker-start.tape` and `first-recall.tape` also make videos. They need no
+`AUTOMEM_BIN`, but they do need a real server: a throwaway stack from
+`public/downloads/compose.yaml`. The top of each file says what to set. Encode
+the MP4s in `scripts/tapes/out/` like this:
+
+```bash
+ffmpeg -i scripts/tapes/out/docker-start.mp4 -vf format=yuv420p -c:v libx264 -crf 26 \
+  -preset slow -movflags +faststart -an -y public/img/docs/docker-start.mp4
+```
+
+For `first-recall.mp4`, put this before `format=yuv420p,` in `-vf`. It covers the two
+header lines with the model, plan and folder, and trims the empty bottom:
+`drawbox=x=192:y=98:w=1008:h=56:color=0x171717:t=fill,crop=1200:740:0:0`. Do the same
+to the still. Then look through the frames before you commit them.
+
+Three images do not come from a tape. `claude-code-auto-update.png` is the
 `/plugin` screen of a signed-in Claude Code. `mcp-bridge-sign-in.png` is the
-sign-in page of the bridge in `automem/mcp-sse-server`, run locally.
+sign-in page of the bridge in `automem/mcp-sse-server`, run locally. `graph-viewer-connect.png`
+is the connect form of the Graph Viewer, run locally at twice the pixel density.
 
 ## Safety
 

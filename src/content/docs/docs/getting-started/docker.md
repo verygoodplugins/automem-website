@@ -40,9 +40,13 @@ curl http://localhost:8001/health
 npx @verygoodplugins/mcp-automem install --target existing
 ```
 
+If `curl` says `Empty reply from server`, the API is still starting. Wait a few seconds and run it again. Continue when it answers with `"status":"healthy"`. In this recording the images are already downloaded, so your first start takes longer:
+
+<video controls muted playsinline preload="none" width="1200" height="740" style="width: 100%; height: auto" poster="/img/docs/docker-start-still.png" src="/img/docs/docker-start.mp4" aria-label="Recording of docker compose up. The first health check gets an empty reply, and the same check a few seconds later reports healthy"></video>
+
 The last command needs Node.js and npm. Enter `http://localhost:8001` and the value of `AUTOMEM_API_TOKEN`. Then [store and recall your first memory](/docs/getting-started/quick-start/#try-it-end-to-end).
 
-The API is bound to localhost and database ports stay inside the Compose network. This differs from the source-development Compose file described below. Keep the directory and volumes between restarts. `docker compose down` stops the stack while retaining its data. Inspect startup with `docker compose logs automem` if the health check cannot connect yet.
+The API is bound to localhost and database ports stay inside the Compose network. This differs from the source-development Compose file described below. Keep the directory and volumes between restarts. `docker compose down` stops the stack while retaining its data. If the health check still fails after a minute, look at `docker compose logs automem`.
 
 To update AutoMem, back up your data, run `docker compose pull automem`, then `docker compose up -d`. This leaves FalkorDB and Qdrant on the images you have. Keep the `compose.yaml` you already have. Keep an existing model and dimension unless you are following a [re-embedding migration](/docs/architecture/embeddings/#manual-re-embedding).
 

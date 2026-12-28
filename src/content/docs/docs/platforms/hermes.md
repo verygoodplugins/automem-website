@@ -11,7 +11,7 @@ sidebar:
 - **Native memory provider** — AutoMem becomes Hermes' `memory.provider`, injecting ambient recall into the model payload before each turn.
 - **Both** — ambient recall from the provider, plus explicit MCP tools for writes and targeted recalls.
 
-The default is **MCP-only**: it exposes one explicit tool path and avoids collisions with Hermes' built-in memory tools. Choose **provider** when you want AutoMem to act as Hermes' native memory, with recall injected automatically instead of through an MCP server.
+The `hermes` command defaults to **MCP-only**: it exposes one explicit tool path and avoids collisions with Hermes' built-in memory tools. Choose **provider** when you want AutoMem to act as Hermes' native memory, with recall injected automatically instead of through an MCP server.
 
 ---
 
@@ -63,7 +63,7 @@ Never put the token in a URL. If you don't know which connection you have, see [
 
 | Mode | Flag | What it does | Best for |
 |---|---|---|---|
-| **MCP** *(default)* | `--mode mcp` | Registers `mcp_servers.automem` in `config.yaml`; exposes explicit `mcp_automem_*` tools | One clear tool path; running alongside Hermes' built-in memory |
+| **MCP** *(default for the `hermes` command)* | `--mode mcp` | Registers `mcp_servers.automem` in `config.yaml`; exposes explicit `mcp_automem_*` tools | One clear tool path; running alongside Hermes' built-in memory |
 | **Provider** *(recommended for native memory)* | `--mode provider` | Sets `memory.provider: automem` and installs the provider plugin; recall is injected automatically | Hands-off, ambient memory that replaces Hermes' built-in provider |
 | **Both** | `--mode both` | Provider ambient recall **and** the MCP tools, with duplicate provider tools disabled | Ambient recall plus explicit write/recall control |
 
@@ -86,7 +86,7 @@ npx @verygoodplugins/mcp-automem hermes --mode provider
 npx @verygoodplugins/mcp-automem hermes --mode both
 ```
 
-Hermes is also one of the agents offered by the [guided installer](/docs/getting-started/quick-start/) (`curl -fsSL get.automem.ai | sh`) — select **Hermes**, then pick a mode.
+Hermes is also one of the agents offered by the [guided installer](/docs/getting-started/quick-start/) (`curl -fsSL get.automem.ai | sh`) — select **Hermes**, then pick a mode. That menu starts on **Native memory provider**, so choose **MCP tools only** if you want the `hermes` command's default or connect through an MCP bridge.
 
 **CLI options:**
 
