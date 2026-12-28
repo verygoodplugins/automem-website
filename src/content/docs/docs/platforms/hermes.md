@@ -90,7 +90,7 @@ Hermes is also one of the agents offered by the [guided installer](/docs/getting
 
 ![The installer asks how AutoMem should integrate with Hermes. MCP tools only is selected and marked recommended; Native memory provider and Both are below](/img/docs/installer-hermes-mode.png)
 
-It starts on **MCP tools only**, the same default as the `hermes` command. Keep that one if you connect through an MCP bridge. Before `mcp-automem` 0.21.0, it starts on **Native memory provider**.
+It starts on **MCP tools only**, the same default as the `hermes` command. Before `mcp-automem` 0.21.0, it starts on **Native memory provider**. If you connect through an MCP bridge, choose **MCP tools only**.
 
 **CLI options:**
 
