@@ -7,7 +7,7 @@ sidebar:
 
 [Hermes](https://github.com/NousResearch/hermes) is Nous Research's terminal agent. AutoMem plugs into it three ways:
 
-- **MCP tools** — AutoMem registers as a standard MCP server (`mcp_servers.automem`), exposing explicit `mcp_automem_*` tools.
+- **MCP tools** — AutoMem registers as a standard MCP server (`mcp_servers.automem`), exposing explicit `mcp__automem__*` tools.
 - **Native memory provider** — AutoMem becomes Hermes' `memory.provider`, injecting ambient recall into the model payload before each turn.
 - **Both** — ambient recall from the provider, plus explicit MCP tools for writes and targeted recalls.
 
@@ -63,7 +63,7 @@ Never put the token in a URL. If you don't know which connection you have, see [
 
 | Mode | Flag | What it does | Best for |
 |---|---|---|---|
-| **MCP** *(default)* | `--mode mcp` | Registers `mcp_servers.automem` in `config.yaml`; exposes explicit `mcp_automem_*` tools | One clear tool path; running alongside Hermes' built-in memory |
+| **MCP** *(default)* | `--mode mcp` | Registers `mcp_servers.automem` in `config.yaml`; exposes explicit `mcp__automem__*` tools | One clear tool path; running alongside Hermes' built-in memory |
 | **Provider** *(recommended for native memory)* | `--mode provider` | Sets `memory.provider: automem` and installs the provider plugin; recall is injected automatically | Hands-off, ambient memory that replaces Hermes' built-in provider |
 | **Both** | `--mode both` | Provider ambient recall **and** the MCP tools, with duplicate provider tools disabled | Ambient recall plus explicit write/recall control |
 
@@ -99,7 +99,7 @@ It starts on **MCP tools only**, the same default as the `hermes` command. Befor
 | `--mode <mode>` | — | `mcp`, `provider`, or `both` | `mcp` |
 | `--endpoint <url>` | `AUTOMEM_API_URL` | AutoMem HTTP API endpoint | `http://127.0.0.1:8001` |
 | `--api-key <token>` | `AUTOMEM_API_KEY` | The server's `AUTOMEM_API_TOKEN` | — |
-| `--rules <path>` | — | Rules file to update | `$HERMES_HOME/AGENTS.md` |
+| `--rules <path>` | — | Rules file to update | `$HERMES_HOME/SOUL.md` |
 | `--dry-run` | — | Print the plan; write nothing | Off |
 | `--yes` / `-y` | — | Skip prompts (CI) | Off |
 | `--quiet` | — | Suppress output | Off |
@@ -117,7 +117,7 @@ Hermes config lives under `$HERMES_HOME` (default `~/.hermes`, override with the
 | File | Written when | Purpose |
 |---|---|---|
 | `~/.hermes/config.yaml` | All modes | `mcp_servers.automem` (MCP/both) and/or `memory.provider: automem` (provider/both) |
-| `~/.hermes/AGENTS.md` | All modes | AutoMem rules block, fenced by `<!-- BEGIN/END AUTOMEM HERMES RULES -->` |
+| `~/.hermes/SOUL.md` | All modes | AutoMem rules block, fenced by `<!-- BEGIN/END AUTOMEM HERMES RULES -->` (Hermes injects SOUL.md into every session; legacy AGENTS.md rules are migrated on re-run) |
 | `~/.hermes/plugins/automem/` | Provider, both | Provider plugin (`__init__.py`, `plugin.yaml`, `cli.py`, `automem_policy.py`) |
 | `~/.hermes/.env` | Provider, both | `AUTOMEM_API_URL`, `AUTOMEM_API_KEY`, `AUTOMEM_HERMES_PROVIDER_TOOLS` (written `0600`) |
 
@@ -167,7 +167,7 @@ hermes automem doctor
 
 Restart Hermes, then ask it to check AutoMem health.
 
-- In **MCP mode**, Hermes should expose `mcp_automem_check_database_health` and should **not** expose `delete_memory` by default.
+- In **MCP mode**, Hermes should expose `mcp__automem__check_database_health` and should **not** expose `delete_memory` by default.
 - In **provider mode**, `hermes memory status` shows `Provider: automem` and `Status: available`. `hermes automem doctor` checks the configured AutoMem `/health` endpoint and runs a small recall-prefetch probe.
 
 ### Inspect what recall injects
@@ -184,15 +184,15 @@ Add `--raw` for the unfenced text. Hermes' own debug logs intentionally report o
 
 ## Available tools
 
-In **MCP / both** modes, Hermes exposes five tools under the `mcp_automem_*` prefix:
+In **MCP / both** modes, Hermes exposes five tools under the `mcp__automem__*` prefix:
 
 | Tool | Purpose |
 |---|---|
-| `mcp_automem_recall_memory` | Hybrid search across the graph + vector store |
-| `mcp_automem_store_memory` | Save a memory with type, tags, importance, metadata |
-| `mcp_automem_associate_memories` | Create typed relationships between memories |
-| `mcp_automem_update_memory` | Modify fields on an existing memory |
-| `mcp_automem_check_database_health` | Verify FalkorDB + Qdrant connectivity |
+| `mcp__automem__recall_memory` | Hybrid search across the graph + vector store |
+| `mcp__automem__store_memory` | Save a memory with type, tags, importance, metadata |
+| `mcp__automem__associate_memories` | Create typed relationships between memories |
+| `mcp__automem__update_memory` | Modify fields on an existing memory |
+| `mcp__automem__check_database_health` | Verify FalkorDB + Qdrant connectivity |
 
 `delete_memory` is intentionally **not** included in Hermes' default tool surface. For the full tool semantics, see [Memory Operations](/docs/reference/api/memory-operations/) and [Recall Operations](/docs/reference/api/recall-operations/).
 

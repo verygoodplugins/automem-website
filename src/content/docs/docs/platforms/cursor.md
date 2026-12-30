@@ -63,7 +63,9 @@ Never put the token in a URL. If you don't know which connection you have, see [
 
 ### If you also have a marketplace copy
 
-**Customize** then lists AutoMem twice. The installer's copy has the **Local** tag and no **Configure** button. Cursor runs the marketplace copy, with the connection from that copy's own form. Keep one of the two.
+The Cursor marketplace lists two AutoMem plugins: **AutoMem** (local server) and **AutoMem (remote)** (MCP bridge). The installer works with both but warns when it detects one alongside its own copy.
+
+**If you have the marketplace AutoMem (local server):** **Customize** then lists AutoMem twice. The installer's copy has the **Local** tag and no **Configure** button. Cursor runs the marketplace copy, with the connection from that copy's own form. Keep one of the two.
 
 **To keep the installer's copy,** remove the AutoMem entry without the **Local** tag. With an MCP bridge, then [sign in](#mcp-bridge-with-oauth).
 
@@ -74,14 +76,16 @@ Never put the token in a URL. If you don't know which connection you have, see [
 3. With an MCP bridge and no token in the form, [sign in](#mcp-bridge-with-oauth).
 4. Open a new Agent chat and ask the question again.
 
+**If you have the marketplace AutoMem (remote):** This plugin connects to an MCP bridge and runs alongside the installer's local `automem`. Once its **Remote MCP URL** is filled in, Cursor runs both servers, so every memory tool appears twice. Keep one: either remove the marketplace `automem-remote` entry and use the installer's local plugin, or switch the installer to `automem-remote` with `--mcp-url` and remove the local plugin.
+
 ### The plugin's form
 
 Only the marketplace copy has this form. Fill in one pair of fields:
 
 | Connection | Field | What to enter |
 |---|---|---|
-| **MCP bridge** | **Remote MCP URL** | `https://your-mcp-bridge.up.railway.app/mcp`, with your own bridge's address |
-| | **Remote MCP token** | Leave it empty to sign in with OAuth. Fill it only if your bridge has no OAuth |
+| **MCP bridge** | **Remote MCP URL (required)** | `https://your-mcp-bridge.up.railway.app/mcp`, with your own bridge's address |
+| | **API token (leave blank for OAuth)** | Leave it empty to sign in with OAuth. Fill it only for a bridge without OAuth sign-in |
 | **Local** | **AutoMem API URL** | `http://127.0.0.1:8001` for local Docker, or your server's address without `/mcp` |
 | | **AutoMem API key** | Your [API token](#find-your-api-token) |
 
