@@ -178,7 +178,9 @@ That's an older copy of the plugin's metadata, which Grok Bot can keep after the
 
 grok.com and Grok Bot can both connect to the [remote MCP bridge](/docs/architecture/mcp-bridge/) instead. Neither has a field for a request header, so they sign in with OAuth. That takes a bridge on [AutoMem v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0) or later, with OAuth turned on.
 
-The Grok Bot steps come from the bridge's own guide and have not been confirmed with AutoMem yet. The [connection guide](/docs/getting-started/choose-your-connection/#what-each-host-supports) lists Grok Bot as unverified for that reason.
+Grok Bot OAuth through the `automem-remote` Cursor marketplace plugin has been confirmed: install **AutoMem (remote)** in Cursor with its bridge URL and a blank token, sign in with OAuth there, and the plugin syncs to Grok Bot as an HTTP connector. Grok Bot then needs its own OAuth sign-in on its connect card. `delete_memory` is exposed on Grok Bot (the plugin's tool list is not enforced there). Header auth on Grok Bot remains unverified.
+
+The steps below cover adding the bridge as a custom connector directly on grok.com or as a custom MCP server on Grok Bot. That approach has not been separately verified.
 
 1. Turn on OAuth. It stays off until the bridge has `MCP_OAUTH_SECRET` and a public address. The steps are in [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth).
 2. Add the server.

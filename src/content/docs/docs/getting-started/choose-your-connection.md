@@ -179,7 +179,7 @@ The `automem-remote` plugin and the installer's remote modes need `mcp-automem` 
 | [ChatGPT on the web](/docs/platforms/chatgpt/) | No | Yes | No | Remote, OAuth |
 | [Grok Build](/docs/platforms/grok/#grok-build) | Yes | Yes | Yes | Remote, OAuth |
 | [grok.com](/docs/platforms/grok/#remote-mcp-bridge) | No | Yes | No | Remote, OAuth |
-| [Grok Bot](/docs/platforms/grok/#grok-bot) | Yes, public API URL only | Unverified | No | Local |
+| [Grok Bot](/docs/platforms/grok/#grok-bot) | Yes, public API URL only | Yes, via `automem-remote` plugin | No | Local |
 | [Copilot CLI](https://github.com/verygoodplugins/mcp-automem/blob/c10f916435d9a94f86b56510189dc34cdb61fed0/INSTALLATION.md#github-copilot-cli-and-vs-code) | Yes | Yes | Yes | Remote, OAuth |
 | [Copilot in VS Code](https://github.com/verygoodplugins/mcp-automem/blob/c10f916435d9a94f86b56510189dc34cdb61fed0/INSTALLATION.md#github-copilot-cli-and-vs-code) | Yes | Yes | Yes | Remote, OAuth |
 | [Copilot coding agent](/docs/platforms/github-copilot/) | Yes, public API URL only | No | Yes | Local |
@@ -188,7 +188,7 @@ The `automem-remote` plugin and the installer's remote modes need `mcp-automem` 
 | [OpenClaw](/docs/platforms/openclaw/) | Yes | Yes | Yes | Local |
 | [ElevenLabs Agents](/docs/platforms/elevenlabs/) | No | No | Yes | Remote, header |
 
-"Unverified" means nobody has confirmed it with AutoMem yet. The [Grok page](/docs/platforms/grok/#remote-mcp-bridge) has the sign-in steps for Grok Bot as the bridge's own guide gives them. For OpenClaw and Antigravity, the remote "Yes" comes from the vendor's documentation and has not been run against AutoMem.
+"Unverified" means nobody has confirmed it with AutoMem yet. For OpenClaw and Antigravity, the remote "Yes" comes from the vendor's documentation and has not been run against AutoMem. For Grok Bot, OAuth was confirmed via the `automem-remote` Cursor marketplace plugin (see [Grok page](/docs/platforms/grok/#remote-mcp-bridge)).
 
 "Public API URL only" means the package runs on a cloud machine, so `localhost` there isn't your computer. Give it the public `https://` address of your AutoMem API.
 

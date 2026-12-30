@@ -20,8 +20,8 @@ const HOSTS = {
   'Claude.ai and mobile': ['No', 'Yes', 'Yes', 'Remote, OAuth'],
   'ChatGPT on the web': ['No', 'Yes', 'No', 'Remote, OAuth'],
   'grok.com': ['No', 'Yes', 'No', 'Remote, OAuth'],
-  // The bridge's own guide says Grok Bot has no field for a static header.
-  'Grok Bot': ['Yes', 'Unverified', 'No', 'Local'],
+  // OAuth confirmed via the automem-remote plugin syncing from Cursor; header auth unverified.
+  'Grok Bot': ['Yes', 'Yes', 'No', 'Local'],
   OpenClaw: ['Yes', 'Yes', 'Yes', 'Local'],
   // It can run the npx server itself, so Local comes first, as everywhere OAuth is not possible.
   'Copilot coding agent': ['Yes', 'No', 'Yes', 'Local'],
@@ -74,9 +74,10 @@ test('every page the guide names for remote steps has the bridge URL to enter', 
   assert.equal(pages.length, 5);
   for (const page of pages) assert.match(await readDoc(`${page}.md`), /your-mcp-bridge[^\s`]*\/mcp/u, page);
 });
-test('the guide and the Grok page agree that Grok Bot over the bridge is unconfirmed', async () => {
+test('the guide and the Grok page document that Grok Bot OAuth is confirmed via the remote plugin', async () => {
   const grok = await readDoc('platforms/grok.md');
-  assert.match(grok.slice(grok.indexOf('## Remote MCP bridge')), /Grok Bot steps[^.]*have not been confirmed with AutoMem yet/u);
+  // automem-remote/README.md confirms OAuth on Grok Bot (src: plugins/automem-remote/README.md@371bbefa)
+  assert.match(grok.slice(grok.indexOf('## Remote MCP bridge')), /automem-remote.*Cursor|Grok Bot.*OAuth.*confirmed|confirmed.*Grok Bot/isu);
 });
 test('everything links here, and the old ChatGPT anchor survives', async () => {
   const url = '/docs/getting-started/choose-your-connection/';

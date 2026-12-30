@@ -67,7 +67,7 @@ test('Cursor: no restart, no promise to hide delete_memory, and both ways to kee
     assert.doesNotMatch(await readDoc(path), /fully restart Cursor|exposes five tools/iu, path);
   }
   assert.match(text, /all six tools, `delete_memory` included/u);
-  assert.match(text, /\| \*\*Remote MCP URL\*\* \|/u);
+  assert.match(text, /\| \*\*Remote MCP URL(?: \(required\))?\*\* \|/u);
   assert.match(finish(text, 'cursor'), /claude plugin disable automem@verygoodplugins-mcp-automem --scope user/u);
   // A blank marketplace form uses the connection of the Local copy, so the order matters.
   const keep = text.slice(text.indexOf('**To keep the marketplace copy:**'));
