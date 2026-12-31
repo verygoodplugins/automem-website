@@ -58,7 +58,7 @@ Creates a new memory node in FalkorDB and optionally stores its embedding in Qdr
 | `importance` | float | 0.0–1.0, importance score (default: 0.5) |
 | `metadata` | object | Arbitrary JSON metadata |
 | `timestamp` | string | ISO 8601 timestamp (default: current UTC time) |
-| `embedding` | array | Vector matching `VECTOR_SIZE` config (auto-generated if omitted) |
+| `embedding` | array | Vector matching `vector_dimensions.effective` in `GET /health` (auto-generated if omitted) |
 | `t_valid`, `t_invalid` | string | Temporal validity bounds |
 | `updated_at`, `last_accessed` | string | Tracking timestamps |
 
@@ -271,7 +271,7 @@ For a single memory, `store_memory` calls `POST /memory`. For a batch, supply `m
 |-----------|------|---------|-------------|
 | `tags` | `string[]` | `[]` | Tags for categorization and filtering |
 | `importance` | `number` (0.0–1.0) | `0.5` | Importance score affecting recall ranking |
-| `embedding` | `number[]` | auto-generated | Vector matching `VECTOR_SIZE` config (default 1024, truncated from provider native dimensions via OpenAI `dimensions` parameter) for semantic search |
+| `embedding` | `number[]` | auto-generated | Use the dimension reported by `GET /health` under `vector_dimensions.effective`. Autodetection can select an existing collection’s size even when it differs from `VECTOR_SIZE`. |
 | `metadata` | `object` | `{}` | Structured metadata (files modified, error signatures, etc.) |
 | `timestamp` | `string` (ISO 8601) | `now()` | When the memory was created |
 | `supersedes_memory_id` | `string` | — | Supersede mode: existing memory ID this new memory replaces or corrects |
@@ -652,7 +652,7 @@ Retrieves memories filtered by tags, ordered by importance and recency. More per
 
 | Parameter | Type | Description | Default |
 |-----------|------|-------------|--------|
-| `tags` | string[] | Tag filters (multiple values supported) | Required |
+| `tags` | string[] | Repeat the parameter for multiple values, for example `tags=deploy&tags=api` | Required |
 | `limit` | integer | Max results per page (1–200) | `20` |
 | `offset` | integer | Number of results to skip for pagination | `0` |
 
@@ -699,7 +699,7 @@ This endpoint removes memories in bulk with no confirmation step. Run a `GET /me
 
 | Parameter | Type | Description | Default |
 |-----------|------|-------------|--------|
-| `tags` | string[] | Tag filters (multiple values; matches any) | Required |
+| `tags` | string[] | Repeat `tags` for multiple values. A match on any one tag is enough. | Required |
 
 ### Example Request
 

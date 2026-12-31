@@ -413,7 +413,7 @@ Two more variables shape the recency component:
 |---|---|---|---|
 | `query` | string | — | Search query text |
 | `embedding` | float[] | — | Pre-computed embedding vector |
-| `tags` | string[] | — | Tag filters (comma-separated) |
+| `tags` | string[] | — | Repeat the parameter for multiple tags, for example `tags=deploy&tags=api` |
 | `tag_mode` | enum | "any" | Match mode: `"any"` or `"all"` |
 | `tag_match` | enum | "prefix" | Match type: `"prefix"` or `"exact"` |
 | `exclude_tags` | string[] | — | Tags to exclude |

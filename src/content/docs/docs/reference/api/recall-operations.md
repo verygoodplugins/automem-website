@@ -32,7 +32,7 @@ GET /recall
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `query` | string | — | Natural language search query or wildcard `*` |
-| `embedding` | array[float] | — | Pre-computed embedding vector for semantic search |
+| `embedding` | array[float] | — | Comma-separated floats matching `vector_dimensions.effective` from `GET /health` |
 | `limit` | integer | 5 | Maximum results to return (capped at `RECALL_MAX_LIMIT=100`). From v0.17.0 this includes memories added by expansion |
 | `sort` / `order_by` | string | `score` | Sort mode: `score`, `time_desc`, `time_asc`, `updated_desc`, `updated_asc` |
 
@@ -42,7 +42,7 @@ The `query` parameter triggers keyword extraction and full-text search. When `qu
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `tags` | array[string] | — | Tags to filter by (can specify multiple) |
+| `tags` | array[string] | — | Repeat `tags` for multiple filters, for example `tags=deploy&tags=api`. A comma inside a value stays part of that tag. |
 | `exclude_tags` | array[string] | — | Tags to exclude. Always matches by prefix, whatever `tag_match` says |
 | `tag_mode` | string | `any` | Match mode: `any` or `all` |
 | `tag_match` | string | `prefix` | Match type: `prefix` or `exact` |
@@ -881,7 +881,7 @@ The system implements graceful degradation where vector search failures don't bl
 
 | Error | HTTP Status | Condition |
 |-------|-------------|-----------|
-| Invalid embedding dimensions | 400 | Vector size doesn't match `VECTOR_SIZE` |
+| Invalid embedding dimensions | 400 | Vector length differs from `vector_dimensions.effective` in `GET /health` |
 | Invalid `start` or `end` | 400 | Not a valid ISO 8601 timestamp |
 | Invalid `state_mode` | 400 | Not `current` or `history` |
 | Limit exceeds maximum | 200 | Clamped to `RECALL_MAX_LIMIT` |
