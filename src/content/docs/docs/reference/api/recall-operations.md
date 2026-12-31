@@ -32,6 +32,7 @@ GET /recall
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `query` | string | — | Natural language search query or wildcard `*` |
+| `queries` | string[] | — | A nonempty list replaces `query` for ranked search. Include every term you want to search for, for example `queries=deploy&queries=backups`. |
 | `embedding` | array[float] | — | Comma-separated floats matching `vector_dimensions.effective` from `GET /health` |
 | `limit` | integer | 5 | Maximum results to return (capped at `RECALL_MAX_LIMIT=100`). From v0.17.0 this includes memories added by expansion |
 | `sort` / `order_by` | string | `score` | Sort mode: `score`, `time_desc`, `time_asc`, `updated_desc`, `updated_asc` |
