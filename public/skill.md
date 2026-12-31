@@ -40,7 +40,20 @@ curl -fsSL get.automem.ai | sh
 4. After approval, run the installer, verify `/health`, verify authenticated
    recall when credentials are available, and wire MCP into the selected clients.
 
-For a remote OAuth connection, use `npx @verygoodplugins/mcp-automem@latest install --target existing --mcp-url https://memory.example.com/mcp` with the actual public bridge address. Let the user sign in from each client and enter the API token on their bridge. Verify access with `recall_memory`. A public health check does not verify the key.
+For remote OAuth, preview the plan with the user's public bridge address and
+an explicit list of the clients they chose. For example, to connect Codex and
+Claude Code, use the following command.
+
+```sh
+npx @verygoodplugins/mcp-automem@latest install --target existing \
+  --mcp-url https://memory.example.com/mcp --clients codex,claude-code --dry-run
+```
+
+Show the plan. Only after the user approves it, replace `--dry-run` with
+`--yes` and rerun the same command. Without a terminal, omitting `--yes`
+leaves the installer in preview mode. Let the user sign in from each client
+and enter their API token on their bridge. Verify access with `recall_memory`.
+A public health check does not verify the key.
 
 Use `cursor` for Grok Build desktop and `grok` for the CLI. For Grok Bot, [install the remote marketplace plugin in Grok Build desktop](https://automem.ai/docs/platforms/cursor/#install-from-the-marketplace) once and sign in again in Grok Bot.
 
