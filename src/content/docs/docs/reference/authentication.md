@@ -7,7 +7,7 @@ sidebar:
 
 AutoMem uses a two-tier token-based authentication system to control access to different classes of operations. All endpoints except `/health`, `/backup`, and `/viewer*` (plus `OPTIONS` preflight requests) require a valid API token. Set `AUTOMEM_API_TOKEN` on the server before you start it. From v0.17.0 a server without one answers `503` instead of running open. The `/backup` endpoint bypasses the API token guard and is protected by the admin token only.
 
-For deployment-specific token generation on Railway, see [Railway Deployment](/docs/deployment/railway/). For complete endpoint documentation with authentication requirements, see [Memory Operations](/docs/reference/api/memory-operations/).
+For deployment-specific token generation on Railway, see [Railway Deployment](/docs/deployment/railway/). For complete endpoint documentation with authentication requirements, see [Memory Operations](/docs/reference/api/memory-operations/). If you import the [OpenAPI description](/openapi.json), set the server URL to your own deployment before entering credentials.
 
 ---
 
@@ -57,7 +57,7 @@ graph TD
 
 ### 1. Bearer Token (Recommended)
 
-Standard OAuth 2.0-style authentication using the `Authorization` header:
+Send the AutoMem API token directly in the `Authorization` header. The Flask API does not accept a bridge-issued OAuth access token.
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_TOKEN" \

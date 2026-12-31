@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { pins } from "./helpers/source-pins.mjs";
 
 const rootUrl = new URL("../", import.meta.url);
 const sourceUrl = (path) => new URL(path, rootUrl);
@@ -45,6 +46,9 @@ test("agent readiness helper serves homepage markdown and discovery Link headers
   assert.match(linkHeader, /<\/llms\.txt>; rel="describedby"/);
   assert.match(linkHeader, /<\/auth\.md>; rel="describedby"/);
   assert.equal(linkedResponse.headers.get("Vary"), "Accept");
+  assert.match(linkHeader, /<\/openapi\.json>; rel="service-desc"; type="application\/json"/);
+  assert.equal(markdownResponse.headers.get("Link"), linkHeader);
+  assert.ok(markdown.includes("https://automem.ai/openapi.json"));
 });
 
 test("API catalog is a truthful docs catalog, not fake OAuth metadata", async () => {
@@ -56,9 +60,116 @@ test("API catalog is a truthful docs catalog, not fake OAuth metadata", async ()
   const serialized = JSON.stringify(catalog);
 
   assert.ok(Array.isArray(catalog.linkset));
+  const server = catalog.linkset.find(item => item.anchor === "https://github.com/verygoodplugins/automem");
+  assert.ok(server["service-desc"].some(link =>
+    link.href === "https://automem.ai/openapi.json" && link.type === "application/json"));
   assert.match(serialized, /https:\/\/automem\.ai\/docs\/reference\/api\/direct-vs-mcp\//);
   assert.match(serialized, /https:\/\/automem\.ai\/docs\/operations\/health\//);
   assert.doesNotMatch(serialized, /token_endpoint|authorization_endpoint|jwks_uri/);
+});
+
+test("openapi.json describes the self-hosted API and not this website", async () => {
+  const spec = JSON.parse(await readSource("public/openapi.json"));
+  const serialized = JSON.stringify(spec);
+
+  assert.equal(spec.openapi, "3.1.0");
+  const release = pins["verygoodplugins/automem"].releases.find(r => r.version === spec.info.version);
+  assert.ok(release, "describe a published server release");
+  assert.ok(spec.info.description.includes(release.sha));
+  for (const path of ["public/llms.txt", "public/auth.md"]) {
+    assert.ok((await readSource(path)).includes("https://automem.ai/openapi.json"), path);
+  }
+  assert.equal(spec.servers.length, 1);
+  assert.equal(spec.servers[0].url, "{baseUrl}");
+  assert.equal(
+    spec.servers[0].variables.baseUrl.default,
+    "http://localhost:8001",
+  );
+  assert.doesNotMatch(
+    serialized,
+    /https:\/\/automem\.ai\/(memory|recall|health|oauth)/,
+  );
+  assert.equal(spec.components.securitySchemes.oauth2, undefined);
+  assert.equal(spec.components.securitySchemes.bearerAuth.scheme, "bearer");
+  assert.deepEqual(spec.components.schemas.Error.required, [
+    "status",
+    "code",
+    "message",
+  ]);
+  assert.deepEqual(spec.components.schemas.StoreMemoryRequest.required, [
+    "content",
+  ]);
+  assert.equal(
+    spec.components.schemas.StoreMemoryRequest.properties.supersedes_memory_id,
+    undefined,
+  );
+  assert.equal(
+    spec.paths["/recall"].get.parameters.some((parameter) =>
+      parameter.$ref?.includes("RecallQuery"),
+    ),
+    true,
+  );
+  assert.equal(
+    spec.paths["/recall"].get.parameters.some(
+      (parameter) => parameter.name === "format",
+    ),
+    false,
+  );
+  assert.equal(spec.paths["/health"].get.security.length, 0);
+
+  assert.ok(spec.paths["/memory"].post.responses["503"]);
+  assert.ok(spec.components.schemas.RecallResponse.properties.score_weights);
+  const admin = spec.paths["/admin/sync"].post.security;
+  assert.ok(admin.some(option => option.bearerAuth && option.adminToken));
+  assert.ok(admin.every(option => Object.keys(option).length === 2));
+  assert.deepEqual(spec.paths["/backup"].get.security.map(option => Object.keys(option)).flat().sort(),
+    ["adminApiKey", "adminToken", "adminTokenQuery"]);
+
+  const methods = new Set();
+  for (const [path, item] of Object.entries(spec.paths)) {
+    for (const method of Object.keys(item)) {
+      if (method === "parameters") continue;
+      methods.add(`${method.toUpperCase()} ${path}`);
+    }
+  }
+  for (const route of [
+    "POST /memory",
+    "POST /memory/batch",
+    "GET /memory/{memory_id}",
+    "PATCH /memory/{memory_id}",
+    "DELETE /memory/{memory_id}",
+    "GET /memory/by-tag",
+    "DELETE /memory/by-tag",
+    "POST /associate",
+    "GET /recall",
+    "GET /startup-recall",
+    "GET /analyze",
+    "GET /memories/{memory_id}/related",
+    "POST /admin/reembed",
+    "POST /admin/sync",
+    "GET /backup",
+    "POST /consolidate",
+    "GET /consolidate/status",
+    "GET /enrichment/status",
+    "POST /enrichment/reprocess",
+    "GET /graph/snapshot",
+    "GET /graph/neighbors/{memory_id}",
+    "GET /graph/stats",
+    "GET /graph/types",
+    "GET /graph/relations",
+    "GET /stream",
+    "GET /stream/status",
+    "GET /entities",
+    "GET /entities/audit",
+    "GET /entities/merge-candidates",
+    "GET /entity/{slug}",
+    "POST /entity/{slug}/merge",
+    "GET /health",
+    "GET /viewer/",
+    "GET /viewer/{path}",
+  ]) {
+    assert.equal(methods.has(route), true, `missing ${route}`);
+  }
 });
 
 test("auth.md is self-contained and does not claim hosted agent OAuth", async () => {

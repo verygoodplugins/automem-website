@@ -12,6 +12,7 @@ AutoMem is an open-source persistent memory layer for AI agents and MCP-compatib
 - Configuration: https://automem.ai/docs/reference/configuration/
 - Authentication: https://automem.ai/docs/reference/authentication/
 - API reference: https://automem.ai/docs/reference/api/direct-vs-mcp/
+- OpenAPI for the self-hosted server: https://automem.ai/openapi.json
 - Health and analytics: https://automem.ai/docs/reference/api/health/
 - Operations health: https://automem.ai/docs/operations/health/
 
@@ -37,3 +38,4 @@ AutoMem is an open-source persistent memory layer for AI agents and MCP-compatib
 
 automem.ai is the marketing and documentation origin. Use deployment-specific
 AutoMem API URLs and credentials from the user's own AutoMem installation.
+Set the OpenAPI baseUrl variable to the user's deployment before sending credentials.
