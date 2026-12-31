@@ -1,9 +1,11 @@
 ---
 title: Authentication
-description: "AutoMem's two-tier authentication system."
+description: "Use OAuth for remote MCP, API keys for direct and local connections, and separate tokens for admin operations."
 sidebar:
   order: 2
 ---
+
+Connecting an app? For **Remote MCP**, [sign in with OAuth](#mcp-bridge) using the bridge URL ending in `/mcp`. For **Local MCP**, give the [local package](#mcp-client-authentication) the AutoMem API base URL and key. [Choose Your Connection](/docs/getting-started/choose-your-connection/) lists the options for each app.
 
 AutoMem uses a two-tier token-based authentication system to control access to different classes of operations. All endpoints except `/health`, `/backup`, and `/viewer*` (plus `OPTIONS` preflight requests) require a valid API token. Set `AUTOMEM_API_TOKEN` on the server before you start it. From v0.17.0 a server without one answers `503` instead of running open. The `/backup` endpoint bypasses the API token guard and is protected by the admin token only.
 
@@ -57,7 +59,7 @@ graph TD
 
 ### 1. Bearer Token (Recommended)
 
-Standard OAuth 2.0-style authentication using the `Authorization` header:
+Send the AutoMem API token directly in the `Authorization` header. The Flask API does not accept a bridge-issued OAuth access token.
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_TOKEN" \
@@ -67,7 +69,7 @@ curl -H "Authorization: Bearer YOUR_API_TOKEN" \
 **Advantages:**
 - Industry standard
 - Automatically handled by most HTTP libraries
-- Cannot be logged in server access logs (more secure than query params)
+- Keeps the token out of URL logs. Redact authorization headers in request logs too.
 
 ### 2. Custom Header
 
@@ -171,15 +173,18 @@ graph TB
     end
 
     subgraph "API Token Required"
-        Memory["/memory<br/>POST, GET, PATCH, DELETE"]
+        Memory["/memory and /memory/batch<br/>POST"]
+        Single["/memory/:id<br/>GET, PATCH, DELETE"]
         Recall["/recall<br/>GET"]
         Associate["/associate<br/>POST"]
-        ByTag["/memory/by-tag<br/>GET"]
+        ByTag["/memory/by-tag<br/>GET, DELETE"]
         Consolidate["/consolidate<br/>POST"]
         ConsolidateStatus["/consolidate/status<br/>GET"]
         Analyze["/analyze<br/>GET"]
         StartupRecall["/startup-recall<br/>GET"]
         EnrichStatus["/enrichment/status<br/>GET"]
+        Stream["/stream and /stream/status<br/>GET"]
+        Graph["/graph/*<br/>GET"]
     end
 
     subgraph "API Token + Admin Token Required"
@@ -197,6 +202,7 @@ graph TB
     style Health fill:#90EE90
     style Viewer fill:#90EE90
     style Memory fill:#FFD700
+    style Single fill:#FFD700
     style Recall fill:#FFD700
     style Associate fill:#FFD700
     style ByTag fill:#FFD700
@@ -205,6 +211,8 @@ graph TB
     style Analyze fill:#FFD700
     style StartupRecall fill:#FFD700
     style EnrichStatus fill:#FFD700
+    style Stream fill:#FFD700
+    style Graph fill:#FFD700
     style Reembed fill:#FF6B6B
     style Sync fill:#FF6B6B
     style Reprocess fill:#FF6B6B
@@ -216,7 +224,7 @@ graph TB
 | Category | Endpoints | API Token | Admin Token |
 |----------|-----------|-----------|-------------|
 | **Public** | `/health`, `/viewer*` | No | No |
-| **Standard** | `/memory`, `/recall`, `/associate`, `/memory/by-tag`, `/consolidate`, `/consolidate/status`, `/analyze`, `/startup-recall`, `/enrichment/status` | Yes | No |
+| **Standard** | `/memory`, `/recall`, `/associate`, `/memory/by-tag`, `/consolidate`, `/consolidate/status`, `/analyze`, `/startup-recall`, `/enrichment/status`, `/memory/batch`, `/memory/:id`, `/graph/*`, `/stream`, `/stream/status`, `/entities`, `/entities/merge-candidates`, `/entity/:slug` | Yes | No |
 | **Admin** | `/admin/reembed`, `/admin/sync`, `/enrichment/reprocess`, `/entities/audit`, `/entity/<slug>/merge` | Yes | Yes |
 | **Admin-only** | `/backup` | No | Yes |
 
@@ -302,7 +310,7 @@ curl "https://your-service.railway.app/recall?query=database+preferences" \
 
 ### NPM Package (@verygoodplugins/mcp-automem)
 
-Desktop tools like Claude Desktop and Cursor IDE use the NPM package, which requires API token configuration in the platform's MCP config file:
+In Local mode the [guided installer](/docs/cli/setup/) configures the npm package with the AutoMem API base URL and key. For Docker Compose, the default URL is `http://127.0.0.1:8001`. The key is the value of `AUTOMEM_API_TOKEN` on the memory service. If configuring a client manually, use a local MCP entry like this one.
 
 ```json
 {
@@ -311,7 +319,7 @@ Desktop tools like Claude Desktop and Cursor IDE use the NPM package, which requ
       "command": "npx",
       "args": ["-y", "@verygoodplugins/mcp-automem"],
       "env": {
-        "AUTOMEM_API_URL": "https://your-service.railway.app",
+        "AUTOMEM_API_URL": "http://127.0.0.1:8001",
         "AUTOMEM_API_KEY": "YOUR_API_TOKEN"
       }
     }
@@ -319,24 +327,27 @@ Desktop tools like Claude Desktop and Cursor IDE use the NPM package, which requ
 }
 ```
 
-The client automatically injects the token as `Authorization: Bearer` header on all requests.
+The client sends the key as `Authorization: Bearer` on memory requests. An unauthenticated health check can succeed even when the key is wrong. Test access with a recall.
 
 <span id="sse-bridge-mcp-sse-server"></span>
 
 ### MCP Bridge
 
-Cloud clients such as Claude.ai and ElevenLabs reach AutoMem through the MCP bridge, a separate service. The client sends your AutoMem API token to the bridge in a request header, and the bridge forwards it to the AutoMem API as a `Bearer` token. Either header works:
+**OAuth sign-in.** Connect the app to `https://your-mcp-bridge.up.railway.app/mcp`. The bridge needs AutoMem v0.17.0 or later, a public address and [`MCP_OAUTH_SECRET`](/docs/getting-started/choose-your-connection/#turn-on-oauth). [ChatGPT](/docs/platforms/chatgpt/) and [Grok](/docs/platforms/grok/) can sign in this way, as can [Claude.ai](/docs/platforms/claude-web/) and supported desktop clients.
+
+On the bridge's sign-in page, check the app name and return address. Choose **Read and write** or **Read only**, enter the memory service's `AUTOMEM_API_TOKEN` and select **Connect**. The app receives its own access and refresh tokens. With **Read only** it sees only `recall_memory` and `check_database_health`. See [OAuth sign-in and revocation](/docs/architecture/mcp-bridge/#oauth-sign-in).
+
+**Static header.** For clients without interactive sign-in, such as ElevenLabs, send one of these headers. This gives full access to the six MCP tools. The legacy `/mcp/sse` transport requires a static header.
 
 ```text
 Authorization: Bearer YOUR_API_TOKEN
 X-API-Key: YOUR_API_TOKEN
+X-API-Token: YOUR_API_TOKEN
 ```
 
-The bridge doesn't validate the token. It checks that one is present and leaves the verdict to AutoMem.
+The bridge forwards a static key to the AutoMem API as a Bearer token. AutoMem validates it on memory requests. The `X-API-Token` alias works only on the bridge.
 
-**Never put the token in the URL.** A URL with a token in it ends up in server logs, proxy logs, browser history and screenshots. From v0.17.0 the bridge ignores URL tokens on every endpoint and answers `401`. Versions 0.16.3 and older still accept them, and older versions of these docs had you connect that way.
-
-[ChatGPT](/docs/platforms/chatgpt/) can't send a header. It signs in with OAuth instead, which needs AutoMem v0.17.0 or later and [`MCP_OAUTH_SECRET`](/docs/getting-started/choose-your-connection/#turn-on-oauth) on the bridge. [Claude.ai](/docs/platforms/claude-web/) can use OAuth or a header. OAuth works on `/mcp` only, so `/mcp/sse` always takes a header.
+**Never put the token in the URL.** A URL with a token in it ends up in server logs, proxy logs, browser history and screenshots. From v0.17.0 the bridge ignores URL tokens and answers `401` if no header is present. Versions 0.16.3 and older still accept them.
 
 <span id="close-an-open-sidecar"></span>
 
@@ -408,12 +419,10 @@ A ChatGPT connector can't be moved to a header. Remove it, then [connect again w
 
 When rotating tokens (for example, after suspected exposure or periodic maintenance):
 
-1. Generate new tokens: `openssl rand -hex 32`
-2. Update server environment variables (Railway dashboard or CLI)
-3. Update all clients with new tokens before removing old tokens
-4. Test connectivity with new tokens
-5. Remove old tokens from server configuration entirely
-6. Restart the service to ensure old tokens are not cached
+1. Generate a fresh value for each token you need to replace with `openssl rand -hex 32`.
+2. Replace the corresponding environment variable on the memory service and restart or redeploy it. Each variable accepts a single value, so clients using the old token lose access at this point.
+3. For an API token change, update local clients and static headers, then sign in again on each OAuth connection. For an admin token change, update the admin tools that use it.
+4. Verify the API token with a recall. Use a read-only admin operation such as `GET /entities/audit` with both tokens to verify the admin token.
 
 ---
 
@@ -434,7 +443,7 @@ When rotating tokens (for example, after suspected exposure or periodic maintena
 
 ```bash
 # Test your token directly
-curl -v -H "Authorization: Bearer YOUR_TOKEN" \
+curl -i -H "Authorization: Bearer YOUR_TOKEN" \
   https://your-service.railway.app/recall?query=test
 ```
 

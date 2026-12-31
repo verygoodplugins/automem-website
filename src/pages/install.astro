@@ -6,27 +6,34 @@ import Navigation from '../components/Navigation.astro';
 import InstallCommand from '../components/InstallCommand.astro';
 import CopyButton from '../components/CopyButton.astro';
 
-const clients = ['codex', 'claude-code', 'cursor', 'openclaw', 'hermes'];
+const clients = [
+  ['codex', 'Codex'],
+  ['claude-code', 'Claude Code'],
+  ['cursor', 'Grok Build desktop'],
+  ['openclaw', 'OpenClaw'],
+  ['hermes', 'Hermes'],
+  ['grok', 'Grok Build CLI'],
+];
 const paths = [
-  {
-    title: 'Hosted Cloud',
-    label: 'remote server',
-    detail:
-      'Deploy on InstaPods or Railway. Use the resulting API URL and token to connect your agents.',
-    command: 'curl -fsSL get.automem.ai | AUTOMEM_INSTALL_TARGET=cloud sh',
-  },
   {
     title: 'Local Docker',
     label: 'your machine',
     detail:
-      'Run the API, graph database, and vector store with Docker Compose on your machine.',
+      'Start Docker first. The installer uses Git and Docker Compose to build AutoMem and start both databases.',
     command: 'curl -fsSL get.automem.ai | AUTOMEM_INSTALL_TARGET=local sh',
+  },
+  {
+    title: 'Hosted Cloud',
+    label: 'remote server',
+    detail:
+      'Deploy on InstaPods or Railway. Connect with the API URL and key, or use a public MCP bridge with OAuth.',
+    command: 'curl -fsSL get.automem.ai | AUTOMEM_INSTALL_TARGET=cloud sh',
   },
   {
     title: 'Existing Endpoint',
     label: 'your instance',
     detail:
-      'Use a running AutoMem instance you already control. The wizard verifies it before touching agent configuration.',
+      'Use a running AutoMem instance you already control. Use its API address here, or run mcp-automem install with --mcp-url for the bridge.',
     command:
       'curl -fsSL get.automem.ai | AUTOMEM_INSTALL_TARGET=existing AUTOMEM_API_URL=https://memory.example sh',
   },
@@ -50,15 +57,15 @@ const installerSteps = [
   },
   {
     number: '4',
-    title: 'Wire MCP clients',
-    detail: 'Generates config and shows you how to connect your agents.',
+    title: 'Connect your apps',
+    detail: 'Installs plugins or writes settings and shows where to sign in.',
   },
 ];
 ---
 
 <Layout
   title="Install AutoMem"
-  description="Install AutoMem locally, on the cloud, or against an existing endpoint, then wire it into Codex, Claude Code, Cursor, OpenClaw, and Hermes."
+  description="Install AutoMem with Docker, use a hosted server, or connect Codex, Claude Code, Grok Build, OpenClaw and Hermes to an existing deployment."
 >
   <Navigation currentPath="/install" />
 
@@ -74,7 +81,7 @@ const installerSteps = [
           </h1>
           <p class="text-lg md:text-xl text-lab-muted leading-relaxed max-w-2xl border-l-4 border-lab-secondary pl-6">
             Run the AutoMem service where you want it, then connect Codex, Claude Code,
-            Cursor, OpenClaw, and Hermes to that endpoint. The installer checks
+            Grok Build (formerly Cursor), OpenClaw, and Hermes. The installer checks
             the service and shows the agent configuration before writing it.
           </p>
 
@@ -98,7 +105,7 @@ const installerSteps = [
               </div>
               <div class="border border-lab-border rounded p-3">
                 <div class="font-bold text-lab-text">Verifies</div>
-                <div class="text-lab-muted mt-1">/health and authenticated recall</div>
+                <div class="text-lab-muted mt-1">API or MCP bridge connection</div>
               </div>
               <div class="border border-lab-border rounded p-3">
                 <div class="font-bold text-lab-text">Reviews</div>
@@ -164,22 +171,22 @@ const installerSteps = [
       <div class="comment-header">:: AGENT_TARGETS</div>
       <div class="max-w-6xl mx-auto grid lg:grid-cols-[0.8fr_1.2fr] gap-10">
         <div>
-          <h2 class="text-3xl md:text-4xl font-bold mb-4">Review before write.</h2>
+          <h2 class="text-3xl md:text-4xl font-bold mb-4">Choose your apps.</h2>
           <p class="text-lab-muted leading-relaxed">
-            The installer writes environment values, then delegates to the existing
-            platform installers. Config files are backed up before changes, and
-            platforms with unreliable automatic config still print exact manual snippets.
+            Review the plan before applying it. For remote OAuth, use the
+            <a class="text-lab-accent-text underline" href="/docs/getting-started/choose-your-connection/">bridge URL ending in /mcp</a> and sign in from each app.
+            For <a class="text-lab-accent-text underline" href="/docs/platforms/grok/#grok-bot">Grok Bot</a>, install AutoMem (remote) from the Grok Build desktop marketplace.
           </p>
         </div>
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {clients.map((client) => (
-            <div class="bg-lab-surface border border-lab-border rounded-lg p-4">
+          {clients.map(([client, name]) => (
+            <a href={`/docs/platforms/${client}/`} class="bg-lab-surface border border-lab-border hover:border-lab-accent rounded-lg p-4 no-underline">
               <div class="flex items-center justify-between gap-3">
-                <span class="font-bold">{client}</span>
+                <span class="font-bold text-lab-text">{name}</span>
                 <span class="w-2.5 h-2.5 rounded-full bg-lab-success"></span>
               </div>
-              <div class="text-xs text-lab-muted mt-2">mcp-automem install</div>
-            </div>
+              <div class="text-xs text-lab-muted mt-2">--clients {client}</div>
+            </a>
           ))}
         </div>
       </div>
@@ -201,7 +208,8 @@ const installerSteps = [
                 ['AUTOMEM_INSTALL_TARGET', 'local, cloud, or existing'],
                 ['AUTOMEM_CLIENTS', 'Comma-separated agent list'],
                 ['AUTOMEM_API_URL', 'AutoMem HTTP API endpoint'],
-                ['AUTOMEM_API_KEY', 'Bearer token for authenticated deployments'],
+                ['AUTOMEM_API_KEY', 'API token for the local MCP client'],
+                ['--mcp-url', 'Public bridge URL ending in /mcp for remote clients'],
                 ['AUTOMEM_LOCAL_DIR', 'Local backend checkout path'],
                 ['AUTOMEM_YES=1', 'Apply the reviewed plan without prompting'],
                 ['AUTOMEM_DRY_RUN=1', 'Print the plan without writing files'],

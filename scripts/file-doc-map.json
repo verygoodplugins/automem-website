@@ -27,7 +27,7 @@
     "automem/api/backup.py": ["reference/api/admin", "operations/backup"],
     "automem/api/entity.py": ["reference/api/admin", "architecture/enrichment"],
     "automem/backup.py": ["operations/backup"],
-    "automem/api/health.py": ["reference/api/health"],
+    "automem/api/health.py": ["reference/api/health", "reference/configuration", "getting-started/environment-variables", "getting-started/choose-your-connection"],
     "automem/api/enrichment.py": ["architecture/enrichment"],
     "automem/api/auth_helpers.py": ["reference/authentication"],
     "automem/api/stream.py": ["reference/api/memory-operations"],
@@ -165,7 +165,7 @@
     "plugins/automem/.cursor-plugin/plugin.json": ["platforms/grok", "getting-started/choose-your-connection", "platforms/cursor"],
     "plugins/automem/.codex-plugin/plugin.json": ["platforms/codex", "platforms/chatgpt"],
     "plugins/automem/.grok-plugin/plugin.json": ["platforms/grok"],
-    "plugins/automem-remote/**": ["getting-started/choose-your-connection", "platforms/claude-code"],
+    "plugins/automem-remote/**": ["getting-started/choose-your-connection", "platforms/claude-code", "platforms/cursor", "platforms/grok"],
     "templates/**": ["cli/config-tools", "platforms/claude-code", "platforms/cursor", "platforms/codex", "platforms/openclaw"],
     "templates/grok/**": ["platforms/grok"]
   },

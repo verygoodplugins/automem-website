@@ -31,7 +31,7 @@ curl -fsSL get.automem.ai | sh
 1. Inspect the user's environment for Node.js, npm, Git, Docker, existing
    AutoMem config, and editor/agent config roots.
 2. Ask which target to use if it is not already clear:
-   - Local Docker with Qdrant and the local database.
+   - Local Docker with FalkorDB and Qdrant. The guided path builds from source. For the downloadable prebuilt stack, start it first and then choose Existing Endpoint.
    - Railway.
    - InstaPods.
    - Existing AutoMem endpoint.
@@ -39,6 +39,10 @@ curl -fsSL get.automem.ai | sh
    the resulting plan and files that may be written.
 4. After approval, run the installer, verify `/health`, verify authenticated
    recall when credentials are available, and wire MCP into the selected clients.
+
+For a remote OAuth connection, use `npx @verygoodplugins/mcp-automem@latest install --target existing --mcp-url https://memory.example.com/mcp` with the actual public bridge address. Let the user sign in from each client and enter the API token on their bridge. Verify access with `recall_memory`. A public health check does not verify the key.
+
+Use `cursor` for Grok Build desktop and `grok` for the CLI. For Grok Bot, [install the remote marketplace plugin in Grok Build desktop](https://automem.ai/docs/platforms/cursor/#install-from-the-marketplace) once and sign in again in Grok Bot.
 
 ## Useful Flags
 

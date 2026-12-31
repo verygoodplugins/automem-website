@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-AutoMem works with Copilot CLI, Copilot in VS Code and the Copilot **coding agent** on GitHub.com. The installer's `copilot` command sets up the first two. The coding agent takes its MCP configuration from the repository settings on GitHub.com, and the rest of this page is about that.
+AutoMem works with Copilot CLI, Copilot in VS Code and the Copilot **coding agent** on GitHub.com. The standalone `copilot` command configures Copilot CLI and installs VS Code rules and hooks. Add the VS Code server entry separately. The coding agent takes its MCP configuration from the repository settings on GitHub.com, and the rest of this page is about that.
 
 :::note
 Copilot's code completion doesn't use MCP servers.
@@ -46,7 +46,7 @@ The command has saved your API URL in `~/.copilot/mcp-config.json`, with the API
 
 If it says that no API key was saved, set `AUTOMEM_API_KEY` to your API token and run it again.
 
-**VS Code** gets the hooks and memory rules from the same command, but add the server to `.vscode/mcp.json` yourself. The [install guide](https://github.com/verygoodplugins/mcp-automem/blob/c10f916435d9a94f86b56510189dc34cdb61fed0/INSTALLATION.md#github-copilot-cli-and-vs-code) has the entry.
+**VS Code** gets the hooks and memory rules from the same command, but add the server to `.vscode/mcp.json` yourself. The [install guide](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/INSTALLATION.md#github-copilot-cli-and-vs-code) has the entry.
 
 ### Find your API token
 
@@ -54,7 +54,7 @@ It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the *
 
 - **Railway:** open the `automem` service, then **Variables**.
 - **Docker, set up by the installer:** look in `~/.automem/server/.env`.
-- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **Downloaded Compose file:** use the key you set in `.env` beside `compose.yaml`. Only the source checkout defaults to `test-token`.
 - **InstaPods:** it is the key in the email you got.
 
 Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
@@ -88,7 +88,9 @@ GitHub Copilot Coding Agent supports three MCP server types: `"local"`, `"http"`
 
 ### Repository-Level Configuration
 
-Add the MCP server configuration through the GitHub.com repository settings interface (Settings → Copilot → MCP Servers), or use a configuration file in your repository.
+In your GitHub repository, open **Settings → Copilot → MCP servers**. Save the JSON below under **MCP configuration** and add an Agents secret named `COPILOT_MCP_AUTOMEM_API_KEY` with your AutoMem API key. Keep the variable reference in the JSON.
+
+[GitHub’s cloud agent](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/extend-coding-agent-with-mcp) can call enabled tools without asking first. These examples enable recall and health checks only. Add specific write tools to `tools` if you want the agent to store memories.
 
 **MCP server configuration:**
 
@@ -97,11 +99,12 @@ Add the MCP server configuration through the GitHub.com repository settings inte
   "mcpServers": {
     "memory": {
       "type": "local",
+      "tools": ["recall_memory", "check_database_health"],
       "command": "npx",
-      "args": ["-y", "@verygoodplugins/mcp-automem"],
+      "args": ["-y", "@verygoodplugins/mcp-automem@latest"],
       "env": {
         "AUTOMEM_API_URL": "https://your-automem-service.up.railway.app",
-        "AUTOMEM_API_KEY": "your-api-token-here"
+        "AUTOMEM_API_KEY": "$COPILOT_MCP_AUTOMEM_API_KEY"
       }
     }
   }
@@ -114,7 +117,7 @@ GitHub Copilot Coding Agent runs in a GitHub-hosted environment. `localhost` or 
 
 ### Using Remote MCP (HTTP/SSE)
 
-Alternatively, configure Copilot to use the MCP bridge directly via HTTP. The token goes in a header, never in the URL:
+The GitHub.com repository configuration supports header authentication for the MCP bridge. OAuth sign-in is available in [Copilot CLI](#mcp-bridge-with-oauth). The token goes in a header, never in the URL:
 
 ```json
 {
@@ -122,7 +125,7 @@ Alternatively, configure Copilot to use the MCP bridge directly via HTTP. The to
     "memory": {
       "type": "http",
       "url": "https://your-mcp-bridge.up.railway.app/mcp",
-      "tools": ["*"],
+      "tools": ["recall_memory", "check_database_health"],
       "headers": {
         "Authorization": "$COPILOT_MCP_AUTOMEM_AUTH_HEADER"
       }
@@ -139,7 +142,7 @@ Or via SSE:
     "memory": {
       "type": "sse",
       "url": "https://your-mcp-bridge.up.railway.app/mcp/sse",
-      "tools": ["*"],
+      "tools": ["recall_memory", "check_database_health"],
       "headers": {
         "Authorization": "$COPILOT_MCP_AUTOMEM_AUTH_HEADER"
       }
@@ -154,7 +157,7 @@ Add an Agents secret named `COPILOT_MCP_AUTOMEM_AUTH_HEADER` that holds the full
 
 ## Tool Naming
 
-With the server named `"memory"`, tools are prefixed as `mcp__memory__`:
+With the server named `"memory"`, tools are prefixed as `mcp__memory__`. The examples above enable only the recall and health tools. The complete list is shown below.
 - `mcp__memory__store_memory`
 - `mcp__memory__recall_memory`
 - `mcp__memory__associate_memories`
@@ -191,7 +194,7 @@ Unlike Cursor (which uses `.cursor/rules/automem.mdc`) or Claude Code (which use
 }
 ```
 
-Tags are bare strings: a category such as `decision` plus the repository slug. The shared mcp-automem memory policy (the source of the Cursor, Codex, and Claude rules) rules out platform tags (for example `copilot`), date-stamped tags (for example `YYYY-MM`), and namespace prefixes (for example `project/` or `lang/`). Those bans are spelled out in the Cursor, Codex, Grok, and Claude Desktop rules and in the Claude Code and OpenClaw plugins; the Copilot instructions template itself says `automem`, not `project/automem`, and not to author `entity:*:*` tags, and does not mention platform or date tags. Every memory already carries a `timestamp`, and for facts with a shelf life you set `t_valid` and `t_invalid` instead of adding a date tag.
+Tags are bare strings: a category such as `decision` plus the repository slug. The shared mcp-automem memory policy (the source of the Cursor, Codex, and Claude rules) rules out platform tags (for example `copilot`), date-stamped tags (for example `YYYY-MM`), and namespace prefixes (for example `project/` or `lang/`). The [Copilot instructions template](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/templates/COPILOT_INSTRUCTIONS_MEMORY_RULES.md) follows the same rules. Leave `entity:*:*` tags to the server. Every memory already carries a `timestamp`, and for facts with a shelf life you set `t_valid` and `t_invalid` instead of adding a date tag.
 
 **Repository-level memory patterns:**
 - Store decisions made during code review

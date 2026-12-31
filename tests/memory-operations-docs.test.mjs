@@ -76,6 +76,15 @@ test('the shared error envelope and tag policy reject stale examples', async () 
 
   assert.match(page, /\{\s*"status": "error",\s*"code": 400,\s*"message":/);
   assert.doesNotMatch(page, /"error": "Invalid memory at index/);
-  assert.match(page, /forbids platform and date-stamped tags/i);
+  assert.match(page, /forbids platform and date-stamped tags, including in the Claude Code `CLAUDE\.md` template and Copilot rules/i);
+  assert.doesNotMatch(page, /the Copilot rules do not mention them/i);
   assert.doesNotMatch(page, /"2025-01"/);
+});
+
+test('live recall events distinguish the result count from the capped list of IDs', async () => {
+  const page = await readPage();
+  const events = page.match(/## Live events[\s\S]*?(?=\n---\n)/)?.[0] ?? '';
+  assert.match(events, /`GET \/stream`/);
+  assert.match(events, /memory\.recall[\s\S]*data\.result_count[\s\S]*data\.result_ids[\s\S]*up to 25 IDs/);
+  assert.match(events, /`GET \/stream\/status`/);
 });

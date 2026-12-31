@@ -15,7 +15,7 @@ async function readPage() {
   return readFile(pagePath, 'utf8');
 }
 
-test('guided cloud setup is scoped to the validated 0.16 releases', async () => {
+test('guided cloud setup is scoped to the pinned releases', async () => {
   const page = await readPage();
 
   assert.match(page, new RegExp(mcpAutomemRelease, 'u'));

@@ -83,7 +83,7 @@ The FalkorDB service uses a persistent volume mounted at `/var/lib/falkordb/data
 
 **Limitations:**
 
-- Only covers FalkorDB (Qdrant not included)
+- A FalkorDB snapshot covers only that volume. Back up the Qdrant volume separately.
 - Cannot export or download backups
 - Platform-locked to Railway
 - Best for quick recovery from recent failures
@@ -229,7 +229,7 @@ sequenceDiagram
 The workflow is defined in [`.github/workflows/backup.yml`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/.github/workflows/backup.yml) and triggers every 6 hours or manually via `workflow_dispatch`.
 
 :::caution[TCP Proxy requirement]
-The workflow validates that `FALKORDB_HOST` is not a Railway internal hostname (`*.railway.internal`), as GitHub Actions runners cannot access internal Railway domains. The TCP proxy must be enabled to provide external connectivity.
+The workflow validates that `FALKORDB_HOST` is not a Railway internal hostname (`*.railway.internal`), as GitHub Actions runners cannot access internal Railway domains. External runners need a reachable endpoint for **both** databases. Before opening a TCP proxy, [verify FalkorDB requires a password](/docs/deployment/railway/#step-1-falkordb-service). If Qdrant is private on Railway, the hosted runner cannot reach it. Run the backup script within the private network or use an authenticated Qdrant endpoint reachable by the runner.
 :::
 
 ### Required GitHub Secrets
@@ -354,7 +354,7 @@ flowchart TD
 Inserts the memories that are missing from FalkorDB, using Qdrant's payloads. It doesn't clear the graph or change memories that are already there, and it can't restore relationships or entities, because Qdrant doesn't store them. If you have a FalkorDB backup, use [Method 2](#method-2-backup-file-restoration) for a full restore.
 
 :::caution[Before v0.17.0 the script clears the graph]
-The script in older releases deletes everything in FalkorDB before it rebuilds the memories, relationships included. Use the v0.17.0 script if any of your graph is worth keeping.
+The script in older releases deletes everything in FalkorDB before it rebuilds the memories, relationships included. Use the script from v0.17.0 or later if any of your graph is worth keeping.
 :::
 
 **When to use:**

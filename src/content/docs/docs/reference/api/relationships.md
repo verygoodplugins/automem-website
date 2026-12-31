@@ -6,13 +6,13 @@ sidebar:
 ---
 
 :::note[Source files]
-- [automem/api/memory.py#L1329-L1420](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/memory.py#L1329-L1420) — Flask blueprint `/associate` endpoint
-- [automem/api/memory.py#L288-L396](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/memory.py#L288-L396) — Batch `/associate` helper (`_create_association_batch`)
-- [automem/config.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py) — `AUTHORABLE_RELATIONS` set
-- [automem/stores/graph_store.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/graph_store.py) — FalkorDB edge operations
-- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/mcp-surface.ts) — MCP `associate_memories` tool
-- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts) — HTTP client
-- [src/types.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/types.ts) — Relationship type definitions
+- [automem/api/memory.py#L1385-L1476](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/memory.py#L1385-L1476) — Flask blueprint `/associate` endpoint
+- [automem/api/memory.py#L334-L442](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/memory.py#L334-L442) — Batch `/associate` helper (`_create_association_batch`)
+- [automem/config.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/config.py) — `AUTHORABLE_RELATIONS` set
+- [automem/stores/graph_store.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/stores/graph_store.py) — FalkorDB edge operations
+- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/mcp-surface.ts) — MCP `associate_memories` tool
+- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/automem-client.ts) — HTTP client
+- [src/types.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/types.ts) — Relationship type definitions
 :::
 
 The `/associate` endpoint creates typed relationships between memories to build a knowledge graph in FalkorDB. These associations enable graph traversal during recall, allowing multi-hop reasoning and discovery of related context beyond direct semantic similarity.
@@ -411,6 +411,8 @@ graph LR
 | Query Cost | O(1) for direct edge lookup, O(k) for k-hop traversal |
 
 :::note[Qdrant not affected]
+From v0.18.0 [`GET /graph/snapshot` and `GET /graph/neighbors/:id`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/graph.py#L62-L115) return the same visual fields on memory nodes (`color`, `radius`, `opacity`). For each edge, `strength` uses the first numeric value among `strength`, `score`, `confidence` and `similarity`, bounded to 0–1. Otherwise a positive `count` gives `count / (count + 1)`, and the default is 0.5. The original edge properties remain in `properties`.
+
 Unlike `store_memory` which writes to both databases, `associate_memories` only modifies FalkorDB. The vector embeddings in Qdrant remain unchanged — associations are purely graph relationships.
 :::
 

@@ -9,15 +9,16 @@ Grok is more than one product, and each connects to AutoMem its own way.
 
 | Product | How it connects | Credentials | Tools |
 |---|---|---|---|
-| [Grok Build](#grok-build), xAI's CLI | Local stdio server, or the MCP bridge. Both are registered in `~/.grok/config.toml` | API key in the config file, or OAuth sign-in | All six, or two with **Read only** |
-| [Grok Bot](#grok-bot), desktop and mobile | The AutoMem plugin, which runs the same server on the cloud Bot computer | API key in the plugin's form | Five, and [maybe `delete_memory`](#delete_memory-on-grok-bot) |
-| [grok.com, or Grok Bot again](#remote-mcp-bridge) | The remote MCP bridge at `/mcp` | OAuth sign-in | All six, or two with **Read only** |
+| [Grok Build desktop app](/docs/platforms/cursor/) (formerly Cursor) | Guided installer (`--clients cursor`) or marketplace | API key or OAuth | Six, or two with **Read only** |
+| [Grok Build](#grok-build) CLI (`grok`) | Native entry in `~/.grok/config.toml` (`--clients grok`) | API key or OAuth | Six, or two with **Read only** |
+| [Grok Bot](#grok-bot) | **AutoMem (remote)** syncs from the Grok Build desktop app | Separate OAuth sign-in in Grok Bot | Six, [including delete](#delete_memory-on-grok-bot), or two with **Read only** |
+| [grok.com](#remote-mcp-bridge) | Custom connector at `/mcp` | OAuth | Six, or two with **Read only** |
 
 ---
 
 ## Finish setup after the installer
 
-The installer sets up [Grok Build](#grok-build), xAI's CLI. For the other two, go to [Grok Bot](#grok-bot) or [grok.com](#remote-mcp-bridge).
+These steps are for the **Grok Build CLI**. For the editor, [finish setup in the desktop app](/docs/platforms/cursor/#finish-setup-after-the-installer). For Grok Bot, [sign in to the synced plugin](#sign-in-to-the-synced-plugin).
 
 ### MCP bridge with OAuth
 
@@ -46,7 +47,7 @@ It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the *
 
 - **Railway:** open the `automem` service, then **Variables**.
 - **Docker, set up by the installer:** look in `~/.automem/server/.env`.
-- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **Downloaded Compose file:** use the key you set in `.env` beside `compose.yaml`. Only the source checkout defaults to `test-token`.
 - **InstaPods:** it is the key in the email you got.
 
 Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
@@ -55,7 +56,9 @@ Never put the token in a URL. If you don't know which connection you have, see [
 
 ## Grok Build
 
-Grok Build loads MCP servers from `~/.grok/config.toml` first, then from any Claude and Cursor configs on the machine. AutoMem needs the native entry. An imported one can start the server without its `AUTOMEM_*` environment. The server then falls back to `http://127.0.0.1:8001`, and every call fails with `Mcp error: -32603: fetch failed`.
+The optional [Grok Build CLI plugin](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/plugins/automem/README.md#codex-and-grok-build) adds the memory skill and commands only. Run the installer to connect the memory tools.
+
+The Grok Build CLI loads MCP servers from `~/.grok/config.toml` first, then from any Claude and Cursor configs on the machine. AutoMem needs the native entry. An imported one can start the server without its `AUTOMEM_*` environment. The server then falls back to `http://127.0.0.1:8001`, and every call fails with `Mcp error: -32603: fetch failed`.
 
 ### Install
 
@@ -69,7 +72,7 @@ npx @verygoodplugins/mcp-automem@latest grok \
   --endpoint https://your-automem.up.railway.app --api-key "$AUTOMEM_API_KEY"
 ```
 
-Without `--target existing` the guided installer asks where AutoMem should run, and its first choice is a new hosted service. Without `--clients` it lists every agent and ticks the ones it finds, Grok included when `~/.grok` exists.
+The interactive installer offers **On this computer** (Docker) first. Without `--clients` it asks about each tool it detects, including the Grok Build CLI when `~/.grok` exists. For an unattended install, include `--clients grok` explicitly.
 
 The `grok` command sets up a local connection only. Both commands above write two things:
 
@@ -90,7 +93,7 @@ Pass the key that belongs to the endpoint you pass. A key given with `--api-key`
 
 The installer edits only the `[mcp_servers.memory]` table, so the rest of `config.toml` keeps its comments and formatting. If it can't edit the table in place it says so and rewrites the whole file. Each change saves a backup first. It won't replace a `memory` server that isn't AutoMem's.
 
-To set it up by hand, copy [`templates/grok/config.toml`](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/templates/grok/config.toml).
+To set it up by hand, copy [`templates/grok/config.toml`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/templates/grok/config.toml).
 
 :::caution
 If `disabled_mcp_servers` in `config.toml` lists `"memory"`, Grok ignores the entry. The installer warns when it sees that. Take the name out of the list.
@@ -128,27 +131,32 @@ This removes the AutoMem-owned `mcp_servers.memory` entry and the rules block fr
 
 ## Grok Bot
 
-Grok Bot is a separate product from Grok Build. Its desktop and mobile apps share account-level connections and one cloud Bot computer. A command-based MCP server runs on that computer, not on your phone or your Mac, so one install gives you memory on every device.
+### Sign in to the synced plugin
 
-`localhost` on the Bot computer isn't your machine. Use an HTTPS AutoMem URL that the cloud can reach, such as a Railway deployment.
+Install **AutoMem (remote)** once in the **Grok Build desktop app**. The plugin syncs automatically to Grok Bot as an HTTP connector. Your OAuth sign-in stays in Grok Build.
 
-### Install the plugin
+1. [Import the marketplace in Grok Build](/docs/platforms/cursor/#install-from-the-marketplace), enter the bridge URL ending in `/mcp`, leave the token field blank and sign in. If you've already done this, skip to step 2.
+2. Open Grok Bot with the same account. On the AutoMem connect card, click to sign in again.
+3. On [your bridge's sign-in page](/docs/getting-started/choose-your-connection/#read-only-or-read-and-write), choose **Read and write** to save memories or **Read only** to recall them. Paste your [AutoMem API token](#find-your-api-token) and choose **Connect**. Keep the token out of chat.
+4. In a new conversation, ask Grok Bot to recall a memory. Check that `recall_memory` succeeds. An empty result is fine. A health check alone can't verify your key.
 
-1. Open **Settings → Plugins** on desktop or mobile, search for **AutoMem** and choose **Add**. The plugin installs for the whole account.
-2. In its form, enter **AutoMem API URL** and **AutoMem API key**. The URL is the base URL of the AutoMem API, such as `https://your-automem.up.railway.app`. It is not the bridge's `/mcp` URL. The key is the `AUTOMEM_API_TOKEN` of your memory service. From v0.17.0 the API refuses every memory request without it.
-3. In a new conversation, ask the Bot to check AutoMem database health and to recall a memory. The health check passes without a key, so the recall is what proves the key works. An installed badge proves neither.
+When the card says **Connected**, you can skip **Add account**. Use **Manage** to review the existing connection.
 
-The plugin also adds a memory skill, an always-on memory rule and a session-start hook. The Bot computer needs Node.js to run the server.
+<img src="/img/docs/grok-bot-connected.png" width="422" height="131" loading="lazy" alt="AutoMem card in Grok Bot after authorization, showing Connected · 1 account, Add account and Manage" />
 
-These labels were checked against Grok Bot's docs on 2026-11-03. The mobile form hasn't been checked in a signed-in account.
+This route was verified on desktop with OAuth. Mobile setup, header authentication and the plugin's hooks in Grok Bot haven't been verified.
+
+### Other ways to connect
+
+If you don't have an MCP bridge, the **AutoMem** plugin uses a command-based server. This route hasn't been verified since the marketplace split into two plugins. Look under **Connect apps**. The Bot computer needs Node.js and access to your HTTPS API. `localhost` on the Bot computer isn't your machine.
+
+Enter the base address, such as `https://your-automem.up.railway.app`, in **AutoMem API URL**. It is not the bridge's `/mcp` URL. The key is the `AUTOMEM_API_TOKEN` of your memory service. Enter it in **AutoMem API key**.
 
 <span id="five-tools-not-six"></span>
 
 ### `delete_memory` on Grok Bot
 
-The plugin's tool list [leaves out `delete_memory`](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/plugins/automem/.cursor-plugin/plugin.json#L55-L61). A Bot that reads mail and web pages can be steered by what it reads, and deleting by tag has no dry run.
-
-That list is a request, not a block. Cursor's desktop app reads the same list and shows the tool anyway, and nobody has checked what Grok Bot does. If you see `delete_memory` there, switch it off or keep its permission prompt on. Fix a wrong memory with `update_memory`.
+Each plugin's tool list ([local](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/plugins/automem/.cursor-plugin/plugin.json#L53-L59), [remote](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/plugins/automem-remote/.cursor-plugin/plugin.json#L47-L53)) leaves out `delete_memory`. That list is a request, not a block. Grok Bot exposes `delete_memory` with **Read and write**. Keep its permission prompt on or switch the tool off. Deleting by tag has no dry run. Fix a wrong memory with `update_memory`.
 
 ### If AutoMem isn't in the catalog
 
@@ -164,11 +172,11 @@ me to paste the key into chat.
 
 Then ask it to recall a memory. Database health passes without a key, so the recall is the real test.
 
-That connects the memory tools without the plugin's skill, rule and hook. A custom server also exposes `delete_memory`.
+A custom server also exposes `delete_memory` when it runs with your API key.
 
 ### An entry that says "Deprecated Claude Code plugin"
 
-That's an older copy of the plugin's metadata, which Grok Bot can keep after the plugin itself was updated. Reinstalling the same copy changes nothing. Use a catalog refresh or update if your app has one. Before you replace the plugin with a custom server, remove it through **Your plugins → AutoMem → … → Uninstall**, so the server isn't registered twice. Uninstalling removes the connection, not your memories.
+That's an older copy of the plugin's metadata, which Grok Bot can keep after the plugin itself was updated. Reinstalling the same copy changes nothing. Use a catalog refresh or update if your app has one. Avoid registering the same server twice. If you already have the synced connector, use [its connect card](#sign-in-to-the-synced-plugin) before trying a custom server.
 
 ---
 
@@ -176,16 +184,14 @@ That's an older copy of the plugin's metadata, which Grok Bot can keep after the
 
 ## Remote MCP bridge
 
-grok.com and Grok Bot can both connect to the [remote MCP bridge](/docs/architecture/mcp-bridge/) instead. Neither has a field for a request header, so they sign in with OAuth. That takes a bridge on [AutoMem v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0) or later, with OAuth turned on.
+For a custom connector on grok.com or Grok Bot, use the [remote MCP bridge](/docs/architecture/mcp-bridge/). With the setup below they sign in with OAuth. That takes a bridge on [AutoMem v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0) or later, with OAuth turned on.
 
-Grok Bot OAuth through the `automem-remote` Cursor marketplace plugin has been confirmed: install **AutoMem (remote)** in Cursor with its bridge URL and a blank token, sign in with OAuth there, and the plugin syncs to Grok Bot as an HTTP connector. Grok Bot then needs its own OAuth sign-in on its connect card. `delete_memory` is exposed on Grok Bot (the plugin's tool list is not enforced there). Header auth on Grok Bot remains unverified.
-
-The steps below cover adding the bridge as a custom connector directly on grok.com or as a custom MCP server on Grok Bot. That approach has not been separately verified.
+For Grok Bot, OAuth is confirmed through [the synced marketplace plugin](#sign-in-to-the-synced-plugin). The custom connector steps below haven't been verified separately.
 
 1. Turn on OAuth. It stays off until the bridge has `MCP_OAUTH_SECRET` and a public address. The steps are in [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth).
 2. Add the server.
    - **grok.com:** open **Connectors**, select **New Connector**, then **Custom**, and enter `https://your-mcp-bridge.up.railway.app/mcp`.
-   - **Grok Bot:** ask the bot to add a custom MCP server with that URL. It shows a connect card. Open it.
+   - **Grok Bot:** in **Connect apps**, choose **Add a custom connector**. Enter a name, choose **Remote HTTPS**, enter your bridge URL ending in `/mcp` as **Server URL** and select **Add plugin**. For the verified route, use the [synced plugin](#sign-in-to-the-synced-plugin) instead.
 3. On the AutoMem page that opens, choose **Read and write** or **Read only**, paste your AutoMem API token and select **Connect**.
 
 Your own bridge serves that page. Grok gets tokens the bridge issued and never sees the API token.
@@ -193,7 +199,7 @@ Your own bridge serves that page. Grok gets tokens the bridge issued and never s
 **Read only** leaves Grok with `recall_memory` and `check_database_health`. There's no setting in between. **Read and write** includes `delete_memory`. To change the choice, remove the connector and sign in again. To end a connection from the bridge's side, see [OAuth sign-in](/docs/architecture/mcp-bridge/#oauth-sign-in).
 
 :::caution
-If Grok connects without sending you to a sign-in page, stop. The bridge is answering requests that carry no token. [Close it](/docs/reference/authentication/#close-an-open-mcp-bridge) first.
+Grok can reuse an existing sign-in. If the connection is unexpected, [check that your bridge rejects requests without a token](/docs/reference/authentication/#close-an-open-mcp-bridge).
 :::
 
 Two URLs are easy to mix up. The plugin's **AutoMem API URL** field takes the base URL of the AutoMem API. A connector takes the bridge's URL, which ends in `/mcp`.
@@ -224,4 +230,4 @@ Then ask what it remembers about you, and check that it called `recall_memory`.
 - [ChatGPT](/docs/platforms/chatgpt/) signs in to the same bridge with OAuth
 - [Claude.ai and mobile](/docs/platforms/claude-web/) can use OAuth or a request header
 - [Authentication](/docs/reference/authentication/) covers the API token and how to rotate it
-- The [guided installer](/docs/getting-started/quick-start/) sets up Grok Build next to your other agents
+- The [guided installer](/docs/getting-started/quick-start/) sets up the Grok Build CLI and desktop app separately

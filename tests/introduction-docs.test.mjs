@@ -11,7 +11,7 @@ async function readPage() {
   return readFile(pagePath, 'utf8');
 }
 
-test('introduction documents the audited AutoMem 0.16.2 storage and recall behavior', async () => {
+test('introduction documents the released AutoMem storage and recall behavior', async () => {
   const page = await readPage();
 
   assert.match(
@@ -25,7 +25,7 @@ test('introduction documents the audited AutoMem 0.16.2 storage and recall behav
   assert.doesNotMatch(page, /LLM-based classification/i);
   assert.doesNotMatch(page, /falls back to `Memory` with confidence `0\.3` only when the LLM fails/i);
 
-  assert.match(page, /`app\.py` is a ~526-line orchestration file/i);
+  assert.match(page, /`app\.py` starts the service and wires together the modules in the `automem\/` Python package/i);
   assert.doesNotMatch(page, /`app\.py` is a ~506-line orchestration file/i);
 
   assert.match(

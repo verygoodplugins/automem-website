@@ -8,7 +8,7 @@ sidebar:
 This page covers installing the `@verygoodplugins/mcp-automem` package and running the guided installer to configure your connection to the AutoMem service. For information about deploying the AutoMem backend service itself, see [Prerequisites](#prerequisites). For detailed configuration options and environment variable resolution, see [Configuration Tools](/docs/cli/config-tools/).
 
 :::tip[The guided installer does all of this for you]
-`npx @verygoodplugins/mcp-automem install` (or `curl -fsSL get.automem.ai | sh`) runs an interactive installer that provisions a backend, verifies it, and wires the MCP server into each agent — reviewing every change first. `setup` is an alias of `install` as of 0.17.0. The [Quick Start](/docs/getting-started/quick-start/) takes you to your first recall. The [prompt walkthrough](#walk-through-the-installer-prompt-by-prompt) below explains each installer choice. The manual steps below are for building a setup by hand or scripting individual pieces. Print config snippets with `npx @verygoodplugins/mcp-automem config`.
+`npx @verygoodplugins/mcp-automem@latest install` (or `curl -fsSL get.automem.ai | sh`) runs an interactive installer that provisions a backend, verifies it, and wires the MCP server into each agent — reviewing every change first. `setup` is an alias of `install` as of 0.17.0. The [Quick Start](/docs/getting-started/quick-start/) takes you to your first recall. The [prompt walkthrough](#walk-through-the-installer-prompt-by-prompt) below explains each installer choice. The manual steps below are for building a setup by hand or scripting individual pieces. Print config snippets with `npx @verygoodplugins/mcp-automem config`.
 :::
 
 ## Prerequisites
@@ -40,7 +40,7 @@ node --version
 
 ### AutoMem Service Requirement
 
-The MCP server **cannot function without a running AutoMem service**. You must choose one deployment option before installing:
+The guided installer offers **On this computer** first. Choose it to set up Docker and generate a local token automatically. You can also deploy in the cloud or connect to a server you already run. You don't need a running service before starting the installer.
 
 **Why separate services?**
 
@@ -49,21 +49,17 @@ The MCP server **cannot function without a running AutoMem service**. You must c
 - **Scaling independence**: Scale memory storage separately from MCP protocol handling
 - **Technology separation**: Backend uses Python/Flask while client uses TypeScript
 
-**Option 1: Local Development**
+**Option 1: Local Docker**
 
 Best for: development, testing, single-machine use, privacy-focused setups.
 
 Requirements: Docker and Docker Compose, plus Git for the guided local installer. Resource use depends on the embedding model. The [prebuilt image path](/docs/getting-started/docker/#prebuilt-image) needs Docker Compose and publishes only the API on localhost.
 
 ```bash
-git clone https://github.com/verygoodplugins/automem
-cd automem
-make dev
+npx @verygoodplugins/mcp-automem@latest install --target local
 ```
 
-This launches: Flask service on `:8001`, FalkorDB on `:6379`, Qdrant on `:6333`, FalkorDB graph browser on `:3000`.
-
-Endpoint configuration: `AUTOMEM_API_URL=http://127.0.0.1:8001` and `AUTOMEM_API_KEY=test-token`. The Compose stack uses `test-token` unless you set `AUTOMEM_API_TOKEN`.
+The installer starts AutoMem on port `8001` by default, with FalkorDB and Qdrant. It can reuse a running AutoMem server or ask for free ports when there's a conflict. For a fresh install, find the generated `AUTOMEM_API_TOKEN` in `~/.automem/server/.env`. Only [manual Docker Compose](/docs/getting-started/docker/#starting-the-stack) uses `test-token` as a fallback.
 
 **Option 2: InstaPods Hosted**
 
@@ -113,14 +109,14 @@ Best for: enterprise deployments, custom infrastructure, air-gapped environments
 
 ### Platform-Specific Config Paths
 
-Before installation, determine where these files will be located:
+The guided installer manages these paths. For a manual setup, use the paths that match your installation method.
 
 | File | Purpose | Typical Location | Required When |
 |---|---|---|---|
-| `.env` | AutoMem endpoint and API key | Current directory or home | Setup wizard |
+| `.env` | AutoMem endpoint and API key | Current directory | Local MCP or API connection |
 | `claude_desktop_config.json` | Claude Desktop MCP config | OS-specific config directory | Claude Desktop |
-| `~/.cursor/mcp.json` | Cursor MCP server config | User home directory | Cursor IDE |
-| `~/.claude.json` | Claude Code MCP config | User home directory | Claude Code |
+| `~/.cursor/mcp.json` | Cursor MCP server config | User home directory | Grok Build desktop app (formerly Cursor), files mode |
+| `~/.claude.json` | Claude Code MCP config | User home directory | Claude Code, settings mode |
 | `~/.codex/config.toml` | Codex MCP config | User home directory | OpenAI Codex |
 
 **Claude Desktop**:
@@ -128,11 +124,11 @@ Before installation, determine where these files will be located:
 - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 - Linux: `~/.config/Claude/claude_desktop_config.json`
 
-**Cursor IDE**:
+The **Grok Build desktop app** uses `~/.cursor/plugins/local/automem` in the default plugin mode. In files mode it uses these paths.
 - All platforms: `~/.cursor/mcp.json` (MCP server config)
 - Project-specific: `.cursor/rules/automem.mdc` (memory rules)
 
-**Claude Code**:
+**Claude Code, settings mode**
 - All platforms: `~/.claude.json` (MCP server config)
 - All platforms: `~/.claude/settings.json` (permissions)
 - All platforms: `~/.claude/CLAUDE.md` (memory rules)
@@ -144,7 +140,7 @@ Before installation, determine where these files will be located:
 - npm available (`npm --version`)
 - Terminal access with write permissions
 
-**AutoMem Service**
+**For an existing AutoMem API**
 - AutoMem service deployed (local, InstaPods, Railway, or self-hosted)
 - Service is running and accessible
 - Health endpoint responds: `curl http://your-endpoint/health`
@@ -188,7 +184,7 @@ graph TB
 
     subgraph "Runtime"
         INDEX["src/index.ts"]
-        SETUP["src/cli/setup.ts"]
+        SETUP["Guided setup: src/cli/install.ts"]
         MCP["MCP Server<br/>(stdio transport)"]
     end
 
@@ -212,10 +208,10 @@ graph TB
 
 ### Method 1: NPX (Recommended)
 
-The recommended installation method uses `npx` to run the package without installing it globally. This ensures you always use the latest version and avoids version conflicts.
+The recommended installation method uses `npx` to run the package without installing it globally. Use `@latest` to avoid picking up an older local or global copy.
 
 ```bash
-npx @verygoodplugins/mcp-automem install
+npx @verygoodplugins/mcp-automem@latest install
 ```
 
 **How it works:**
@@ -252,18 +248,25 @@ node dist/index.js install
 The built server is available at `dist/index.js`.
 
 **Build process:**
-- `npm run prebuild` — Regenerates the memory-policy artifacts first, then syncs template versions (audited against `mcp-automem` 0.20.0 at [`c10f916`](https://github.com/verygoodplugins/mcp-automem/blob/c10f916435d9a94f86b56510189dc34cdb61fed0/scripts/sync-template-versions.mjs))
+- `npm run prebuild` — Regenerates the memory-policy artifacts and plugin packages, then syncs template versions (audited against `mcp-automem` 0.21.0 at [`371bbef`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/scripts/sync-template-versions.mjs))
 - `npm run build` — Compiles TypeScript from `src/` to `dist/`
 - `npm run postbuild` — Builds the OpenClaw plugin package (`node scripts/build-openclaw-plugin-package.mjs`; the script sets the executable bit on `dist/index.js` via Node, not a shell `chmod`)
 - `npm run dev` — Runs the TypeScript source directly via `tsx watch src/index.ts` for development
 
 ## Guided installer
 
-`install` is the guided installer. It asks where AutoMem runs, verifies the endpoint, writes `.env`, and configures the agents you select. Pass `--dry-run` to preview and `--yes` to apply without prompts. Host commands such as `claude-code` and `cursor` remain scriptable writers for one platform.
+`install` is the guided installer. It asks where AutoMem runs, checks the connection and configures the agents you select. Pass `--dry-run` to preview and `--yes` to apply without prompts. Host commands such as `claude-code` and `cursor` remain scriptable writers for one platform.
 
 `setup` is an alias of `install` as of 0.17.0. The older `setup` flags (`--env`, `--claude-code`, `--claude-dir`, `--claude-dry-run`) are no longer accepted; they error with a pointer to `install`, `config`, or the relevant host writer.
 
-The installer writes `.env` in the current directory after it verifies the endpoint:
+**Already have an MCP bridge?** Pass its HTTPS address ending in `/mcp`. The installer checks the bridge and prints the sign-in step for each client. With OAuth, enter your API token on your bridge's page when the client asks you to sign in.
+
+```bash
+npx @verygoodplugins/mcp-automem@latest install --target existing \
+  --clients claude-code,codex --mcp-url https://your-bridge.example/mcp
+```
+
+If all selected tools use the bridge, the installer skips the project `.env`. If a tool needs the AutoMem API, the installer checks `/health` and a recall before writing `.env` in the current directory. For example, a local connection looks like this.
 
 ```
 AUTOMEM_API_URL=http://localhost:8001
@@ -284,7 +287,7 @@ Print the current configuration for other platforms (Claude Desktop JSON, Claude
 npx @verygoodplugins/mcp-automem config
 ```
 
-Use `config` when you want the CLI to reprint your current configuration later. This command prints human-readable output for the supported surfaces, including Claude Desktop JSON, Claude Code env export lines with the `your-auto-mem-api-key` placeholder, and the Hermes `mcp_servers` YAML snippet. For Hermes provider mode, run `npx @verygoodplugins/mcp-automem hermes`.
+Use `config` for templates you can fill in by hand. This command prints human-readable output for the supported surfaces, including Claude Desktop JSON, Claude Code env export lines with the `your-auto-mem-api-key` placeholder, and the Hermes `mcp_servers` YAML snippet. For Hermes provider mode, run `npx @verygoodplugins/mcp-automem hermes`.
 
 If you need machine-readable output instead, add `--format=json` (or `--json`):
 
@@ -292,7 +295,7 @@ If you need machine-readable output instead, add `--format=json` (or `--json`):
 npx @verygoodplugins/mcp-automem config --format=json
 ```
 
-That JSON mode emits the raw MCP configuration object. It is useful for scripting. The default text output is the human-readable snippets.
+That JSON mode emits the raw MCP configuration object. It can print the actual `AUTOMEM_API_KEY` from your environment. Keep the output out of logs, chat and screenshots.
 
 ## Welcome Conversation
 
@@ -302,8 +305,8 @@ The recording shows a whole install, with the welcome question at the end:
 
 <video controls muted playsinline preload="none" width="1200" height="960" style="width: 100%; height: auto" poster="/img/docs/installer-finish-still.png" src="/img/docs/installer-finish.mp4" aria-label="Recording of the guided installer. It connects Codex and Cursor to an existing AutoMem server, then asks whether to start the welcome conversation. Not now is chosen, and the installer prints the command to start it later"></video>
 
-- **Cursor** — opens with the message prefilled for your review before you send it
-- **Claude Code, Codex, Grok, OpenClaw** — starts an interactive conversation when the CLI is on your PATH
+- **Grok Build desktop app (formerly Cursor)** — opens with the message prefilled for your review before you send it
+- **Claude Code, Codex, Grok Build CLI, OpenClaw** — starts an interactive conversation when the CLI is on your PATH
 - **Any other host** — copies the prompt to your clipboard (or prints it) so you can paste it in yourself
 
 To start the welcome conversation later, run:
@@ -352,11 +355,11 @@ your-project/
             └── package.json
 ```
 
-**Templates:** In the audited `mcp-automem` 0.20.0 release (`c10f916435d9a94f86b56510189dc34cdb61fed0`), the published `templates/` package surface includes `antigravity`, `claude-code`, `codex`, `copilot`, `cursor`, `grok`, `hermes`, and `openclaw`. See [Platform Installers](/docs/cli/platform-installers/) for how each template is used.
+**Templates:** In the audited `mcp-automem` 0.21.0 release (`371bbefa84935daced05c380583f017fc7fd6e98`), the published `templates/` package surface includes `antigravity`, `claude-code`, `codex`, `copilot`, `cursor`, `grok`, `hermes`, and `openclaw`. See [Platform Installers](/docs/cli/platform-installers/) for how each template is used.
 
 ## Verification
 
-After installation, verify the setup works by checking the database health:
+For an API connection, check the database health and [verify the key with a recall](#verify-it-worked). For a bridge, complete the sign-in step and ask the client to recall a memory.
 
 ```bash
 curl http://your-endpoint/health
@@ -423,11 +426,9 @@ AUTOMEM_LOG_LEVEL=debug npx @verygoodplugins/mcp-automem
 
 **Symptom**: Local AutoMem service fails to start on port 8001
 
-The installer (0.19.2+) automatically detects Docker port collisions and retries with a different port — it will warn "Port X became unavailable while Docker was starting" and try up to 5 times before giving up. If it still can't start:
+During interactive setup the installer can reuse a running AutoMem server or ask for an available replacement port. If a port becomes unavailable during startup, it can retry up to five times. With `--yes` it reports a conflict instead of choosing a replacement.
 
-1. Check what's using the port: `lsof -i :8001` (macOS/Linux) or `netstat -ano | findstr :8001` (Windows)
-2. Stop conflicting service or reconfigure AutoMem to use different port
-3. Update `AUTOMEM_API_URL` accordingly
+Check the occupied port with `lsof -i :8001` on macOS/Linux or `netstat -ano | findstr :8001` on Windows. Set `AUTOMEM_API_HOST_PORT` to an available port before retrying unattended. The installer uses your choice in the agent configuration.
 
 ## Next Steps
 
@@ -441,16 +442,12 @@ After completing installation:
 
 ```mermaid
 graph LR
-    A["1 · Detect<br/>OS, Node, Docker,<br/>Git, agent roots"] --> B["2 · Choose<br/>Hosted, Local,<br/>or Existing"]
-    B --> C["3 · Provision<br/>Deploy + health-check<br/>your AutoMem server"]
-    C --> D["4 · Wire agents<br/>Review the plan,<br/>then connect Codex,<br/>Claude Code, Cursor…"]
+    A["1 · Detect<br/>OS, Node, Docker,<br/>Git and clients"] --> B["2 · Choose<br/>Local Docker, cloud<br/>or existing server"]
+    B --> C["3 · Review<br/>Check the plan and<br/>approve changes"]
+    C --> D["4 · Connect<br/>Set up the server,<br/>verify and connect clients"]
 ```
 
-It is safe to run, and safe to re-run:
-
-- **Nothing is written until you approve a plan.** The installer prints a full review — endpoint, API key status, and every file it will touch — and waits for a yes.
-- **Every changed file keeps a `.bak` copy**, so you can always roll back.
-- **Re-running is idempotent.** Local server tokens are reused (not rotated), so a second run never invalidates agents you already connected.
+Interactive setup asks before applying the plan. On the local path, it can offer to install or start Docker earlier. On a repeat run it reuses existing local server tokens. Look for backup paths in the final report. Some files, such as the Hermes provider’s `.env`, are edited in place.
 
 ### Prerequisites
 
@@ -518,7 +515,7 @@ Next, the installer asks one yes/no question for each AI tool it finds on your m
 
 ![The AutoMem installer after its questions about Codex, Claude Code and Cursor, each answered Yes, now asking "Connect any other AI tools too?"](/img/docs/installer-agent-select.png)
 
-It finds tools by their folders: `~/.codex`, `~/.claude`, `~/.cursor`, `~/.openclaw`, `~/.hermes` (override with `$HERMES_HOME`), and `~/.grok` (override with `$GROK_HOME`).
+It checks these folders for installed tools: `~/.codex` (override with `$CODEX_HOME`), `~/.claude`, `~/.cursor`, `~/.openclaw`, `~/.hermes` (override with `$HERMES_HOME`), and `~/.grok` (override with `$GROK_HOME`).
 
 For a tool it didn't find, answer **y** to "Connect any other AI tools too?" and pick it from the list. If it finds none, you go straight to that list.
 
@@ -529,6 +526,8 @@ If you select **Claude Code**, it uses the plugin. Add `--claude-code-mode setti
 - **Plugin** *(default)* — adds the AutoMem marketplace and installs the plugin, which bundles the MCP server, hooks, and skill. Auto-update is off until you [turn it on](/docs/platforms/claude-code/#update-the-plugin). If the `claude` binary is on your PATH the installer runs `claude plugin install` for you; otherwise it prints the two `/plugin` commands to run inside Claude Code.
 - **Settings-level** — writes `~/.claude` hooks and permissions directly. Scriptable, but you update it yourself.
 
+For the editor, choose **Grok Build desktop app (formerly Cursor)**. It installs a local plugin copy by default. Choose **Grok Build CLI** for the `grok` command. To sync to Grok Bot, [use the desktop marketplace instead](/docs/platforms/cursor/#install-from-the-marketplace).
+
 Selecting **Hermes** asks for a mode: **MCP tools only** (recommended — works beside Hermes' built-in memory), **Native memory provider** (replaces Hermes' built-in memory), or **Both**. Before `mcp-automem` 0.21.0, the list starts on **Native memory provider**.
 
 ### Review the plan, then approve
@@ -537,14 +536,12 @@ Before changing anything, the installer prints the full plan and waits for a yes
 
 ![The installer's review plan: setup, endpoint, redacted API key, and the stages that verify the endpoint, write the environment file and install Codex, Claude Code and Cursor, ending with "Apply this AutoMem install plan?"](/img/docs/installer-review-plan.png)
 
-The plan lists the **setup** and **endpoint**, whether an **API key** is set (always shown redacted), and every **stage** it will run — verify the endpoint, write `.env`, and configure each agent — with the exact file paths it will touch. Every changed file keeps a `.bak` copy. Add `--dry-run` to print the plan and stop there.
+The plan lists the connection and the steps for each tool. It hides the key. Add `--dry-run` to print the plan and stop there.
 
-Approve, and a live checklist ticks through each step — verify endpoint, write `.env`, configure each agent — finishing with a success card and your endpoint. If an individual agent needs a manual step (for example the OpenClaw CLI isn't installed), that one is flagged with a copy-paste fix and the rest still complete.
+After you approve, follow the checklist and complete any sign-in or manual steps it prints. A client that needs attention doesn't prevent the others from being set up.
 
 :::note[What gets written]
-The installer writes `AUTOMEM_API_URL` and the API key you gave it (as `AUTOMEM_API_KEY`) to a `.env` in the **current directory**, then delegates to each agent's installer to register the MCP server. Agent config files are backed up first.
-
-If you left the key blank, it isn't written. The install can still finish, because the `/health` check passes without a key, but memory calls then fail with `401`. Add the server's `AUTOMEM_API_TOKEN` as the key and run the installer again.
+For a local MCP server, the installer writes `AUTOMEM_API_URL` and `AUTOMEM_API_KEY` to `.env` in the **current directory**. If the key is blank, it isn't written. A current API refuses the installer's recall with `401`, so setup needs the key before it can finish. For a bridge-only install the project `.env` stays untouched.
 :::
 
 ---
@@ -554,7 +551,7 @@ If you left the key blank, it isn't written. The install can still finish, becau
 The installer is fully scriptable. Every prompt has a flag and an environment variable, so you can pre-answer some questions, automate the whole thing in CI, or preview a run without touching disk. Set environment variables before the pipe, or pass flags when calling the npm package directly.
 
 ```bash
-# Hosted cloud, fully interactive (default)
+# Interactive setup with local Docker selected by default
 curl -fsSL get.automem.ai | sh
 
 # Local Docker, no questions asked
@@ -564,7 +561,7 @@ curl -fsSL get.automem.ai | AUTOMEM_INSTALL_TARGET=local AUTOMEM_YES=1 sh
 curl -fsSL get.automem.ai | \
   AUTOMEM_INSTALL_TARGET=existing \
   AUTOMEM_API_URL=https://memory.example \
-  AUTOMEM_API_KEY=sk-... \
+  AUTOMEM_API_KEY="$AUTOMEM_API_KEY" \
   AUTOMEM_CLIENTS=codex,cursor \
   AUTOMEM_YES=1 sh
 
@@ -572,7 +569,7 @@ curl -fsSL get.automem.ai | \
 curl -fsSL get.automem.ai | AUTOMEM_DRY_RUN=1 sh
 ```
 
-The equivalent flags work on the npm package: `npx @verygoodplugins/mcp-automem install --target existing --endpoint https://memory.example --clients codex,cursor --yes`.
+With your key already exported as `AUTOMEM_API_KEY`, the equivalent flags work on the npm package: `npx @verygoodplugins/mcp-automem@latest install --target existing --endpoint https://memory.example --clients codex,cursor --yes`.
 
 | Flag | Environment variable | Purpose |
 |---|---|---|
@@ -581,6 +578,9 @@ The equivalent flags work on the npm package: `npx @verygoodplugins/mcp-automem 
 | `--clients` | `AUTOMEM_CLIENTS` | Comma-separated agents: `codex,claude-code,cursor,openclaw,hermes,grok` |
 | `--endpoint` | `AUTOMEM_API_URL` | AutoMem HTTP API endpoint |
 | `--api-key` | `AUTOMEM_API_KEY` | The server's `AUTOMEM_API_TOKEN` |
+| `--mcp-url` | `AUTOMEM_MCP_URL` | Bridge URL ending in `/mcp`. With only the environment variable, add `--transport remote` to select the bridge unattended |
+| `--transport` | — | `stdio` for a local MCP server or `remote` for the bridge |
+| `--auth` | — | `oauth` (bridge default) or `header` with `AUTOMEM_MCP_TOKEN` |
 | `--local-dir` | `AUTOMEM_LOCAL_DIR` | Local backend checkout path (default `~/.automem/server`) |
 | `--claude-code-mode` | `AUTOMEM_CLAUDE_CODE_MODE` | `plugin` (default) or `settings` |
 | `--cursor-mode` | `AUTOMEM_CURSOR_MODE` | `plugin` (default) or `files` |
@@ -591,6 +591,8 @@ The equivalent flags work on the npm package: `npx @verygoodplugins/mcp-automem 
 | `--no-welcome` | `AUTOMEM_NO_WELCOME=1` | Skip the optional welcome conversation after install |
 
 :::note[Headless and CI]
+From 0.21.0, `--yes` skips setup questions even in a terminal. Without `--clients`, it sets up only detected copies of Codex, Claude Code, Grok Build desktop and OpenClaw. Name Hermes (`hermes`) and Grok Build CLI (`grok`) explicitly. Without `--target`, an unattended run uses an existing server when given an endpoint or a remote connection flag, and local Docker otherwise. Cloud providers may still require sign-in and payment confirmation.
+
 `CI`, `CODEX`, and `CLAUDE_CODE` suppress animation only; they do not approve the plan. Without a TTY, the installer prints the plan and stops unless you explicitly pass `--yes` or set `AUTOMEM_YES=1`, so an unattended pipe can never make unreviewed changes.
 :::
 
@@ -615,7 +617,7 @@ AutoMem defaults to port `8001`. A platform-set non-`8001` `PORT` can conflict w
 The guided installer can connect to a server you deployed manually. `setup` is an alias of `install`:
 
 ```bash
-npx @verygoodplugins/mcp-automem install --target existing
+npx @verygoodplugins/mcp-automem@latest install --target existing
 ```
 
 For a manual MCP entry — for example Claude Desktop's `claude_desktop_config.json`:
@@ -623,7 +625,7 @@ For a manual MCP entry — for example Claude Desktop's `claude_desktop_config.j
 ```json
 {
   "mcpServers": {
-    "mcp-automem": {
+    "memory": {
       "command": "npx",
       "args": ["-y", "@verygoodplugins/mcp-automem"],
       "env": {
@@ -644,6 +646,8 @@ Provide the API key as-is — no `Bearer` prefix. The client adds `Bearer ` to t
 ---
 
 ## Authentication
+
+For a remote MCP bridge, use [OAuth or a header](/docs/getting-started/choose-your-connection/). Never put the key in a bridge URL. The examples below are for the REST API only.
 
 AutoMem accepts a token three ways, in order of preference:
 
@@ -676,7 +680,7 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 |---|---|---|
 | `node is required` from the launcher | Node/npm not installed | Install Node 20.19+ (`nvm install 20`), then re-run |
 | Installer says the package has no `install` | Old npm cache | The guided installer ships in `@verygoodplugins/mcp-automem` 0.15.0+; clear the npx cache or pin `@latest` |
-| Local server won't start | Port in use (`:8001`, `:6379`, `:6333`) | The installer retries automatically on port collisions during Docker startup (0.19.2+). If it fails after retries, stop the conflicting container (`docker ps`) or free the port, then re-run |
+| Local server won't start | Port in use (`:8001`, `:6379`, `:6333`) | Choose another port in interactive setup or [set the host port](#issue-port-conflicts) before retrying |
 | `503` with "API token not configured" | The server has no `AUTOMEM_API_TOKEN` (v0.17.0 or later) | Set it on the server and restart. See [Authentication](/docs/reference/authentication/#503-api-token-not-configured) |
 | `503 Service Unavailable` | FalkorDB unreachable | Check `FALKORDB_HOST` / `FALKORDB_PORT` |
 | `"qdrant": "disconnected"` | Qdrant not configured | Expected — set `QDRANT_URL` to enable vector search |

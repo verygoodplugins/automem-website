@@ -11,18 +11,20 @@ Key GitHub sources:
 - [mcp-sse-server/oauth.js](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/oauth.js): OAuth sign-in
 - [docs/MCP_SSE.md](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/docs/MCP_SSE.md): client setup and transport documentation
 - [mcp-sse-server/README.md](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/README.md): endpoints and environment variables
-- [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/index.ts) — mcp-automem package entry point (mode detection, CLI routing, stdio transport wiring)
-- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/mcp-surface.ts) — tool definitions, server instructions, and `createAutoMemMcpServer()` (server construction and the `CallToolRequestSchema` handler)
-- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/automem-client.ts) — HTTP client implementation
+- [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/index.ts) — mcp-automem package entry point (mode detection, CLI routing, stdio transport wiring)
+- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/mcp-surface.ts) — tool definitions, server instructions, and `createAutoMemMcpServer()` (server construction and the `CallToolRequestSchema` handler)
+- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/automem-client.ts) — HTTP client implementation
 :::
 
 AI platforms reach AutoMem's memory service through one of two MCP servers, which serve different integration scenarios:
 
 1. **Remote MCP bridge** (`mcp-sse-server/` in the `automem` repo) — A Node.js/Express service that exposes AutoMem's HTTP API as an MCP server over Streamable HTTP or SSE transports, enabling **cloud-hosted AI platforms** (ChatGPT, Claude.ai, ElevenLabs) to access memory over the network.
 
-2. **mcp-automem** (separate npm package) — A TypeScript package that runs as a **local stdio MCP server**, spawned directly by AI platforms on the developer's machine (Claude Desktop, Cursor, Claude Code, OpenAI Codex).
+2. **mcp-automem** (separate npm package) — A TypeScript package that runs as a **local stdio MCP server**, spawned directly by AI platforms on the developer's machine (Claude Desktop, Grok Build desktop (formerly Cursor), Claude Code, OpenAI Codex).
 
-Both approaches implement the same six MCP tools and use the same `AutoMemClient` HTTP client to call the AutoMem API, but they differ in their transport mechanism, deployment model, and target use case.
+Desktop apps can also use a remote bridge, for example through the **AutoMem (remote)** plugin. [Choose Your Connection](/docs/getting-started/choose-your-connection/) lists the modes available in each app.
+
+From AutoMem v0.18.0 the bridge serves all six tools from the same package as the local server. Its [lockfile](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/package-lock.json#L732-L734) selects `mcp-automem` 0.19.3. Updating the local package to 0.21.0 does not update a deployed bridge. The bridge extends `AutoMemClient` with its own timeouts and retry rules.
 
 ---
 
@@ -31,11 +33,11 @@ Both approaches implement the same six MCP tools and use the same `AutoMemClient
 ```mermaid
 graph TB
     subgraph "Cloud AI Platforms"
-        ChatGPT["ChatGPT / Claude.ai<br/>ElevenLabs"]
+        ChatGPT["ChatGPT / Claude.ai<br/>Grok Bot / ElevenLabs"]
     end
 
     subgraph "Local AI Platforms"
-        LocalAI["Claude Desktop<br/>Cursor IDE / Claude Code<br/>OpenAI Codex"]
+        LocalAI["Claude Desktop<br/>Grok Build / Claude Code<br/>OpenAI Codex"]
     end
 
     subgraph "Remote MCP bridge"
@@ -54,6 +56,7 @@ graph TB
     end
 
     ChatGPT -->|"HTTPS MCP<br/>Streamable HTTP / SSE"| Express
+    LocalAI -->|"Remote MCP over HTTPS"| Express
     Express --> AutoMemClientSSE
     AutoMemClientSSE -->|"HTTP REST"| Flask
 
@@ -87,20 +90,20 @@ The `mcp-automem` npm package operates as a local MCP server using stdio transpo
 graph LR
     START["npx @verygoodplugins/mcp-automem"]
 
-    subgraph Detection["Mode Detection<br/>src/index.ts:30-31"]
+    subgraph Detection["Mode Detection<br/>src/index.ts:44-45"]
         CHECK{"process.argv[2]<br/>exists?"}
     end
 
     subgraph Server_Mode["Server Mode"]
-        STDIO_GUARD["installStdioErrorGuards()<br/>src/index.ts:102-112"]
-        MCP_SERVER["new Server()<br/>src/mcp-surface.ts:1026"]
-        STDIO_TRANSPORT["StdioServerTransport<br/>src/index.ts:448"]
-        TOOL_HANDLER["CallToolRequestSchema<br/>handler<br/>src/mcp-surface.ts:1038"]
+        STDIO_GUARD["installStdioErrorGuards()<br/>src/index.ts:127-137"]
+        MCP_SERVER["new Server()<br/>src/mcp-surface.ts:881"]
+        STDIO_TRANSPORT["StdioServerTransport<br/>src/index.ts:561"]
+        TOOL_HANDLER["CallToolRequestSchema<br/>handler<br/>src/mcp-surface.ts:893"]
     end
 
     subgraph CLI_Mode["CLI Mode"]
         INSTALL["runInstallCommand()<br/>src/cli/install.ts"]
-        SETUP["runSetup()<br/>src/cli/setup.ts"]
+        WELCOME["runWelcomeCommand()<br/>src/cli/welcome.ts"]
         CONFIG["runConfig()<br/>src/cli/setup.ts"]
         CURSOR["runCursorSetup()<br/>src/cli/cursor.ts"]
         CLAUDE_CODE["runClaudeCodeSetup()<br/>src/cli/claude-code.ts"]
@@ -117,13 +120,13 @@ graph LR
 
     START --> CHECK
     CHECK -->|"No args"| STDIO_GUARD
-    CHECK -->|"Command"| INSTALL
+    CHECK -->|"install or setup"| INSTALL
 
     STDIO_GUARD --> MCP_SERVER
     MCP_SERVER --> STDIO_TRANSPORT
     MCP_SERVER --> TOOL_HANDLER
 
-    CHECK --> SETUP
+    CHECK --> WELCOME
     CHECK --> CONFIG
     CHECK --> CURSOR
     CHECK --> CLAUDE_CODE
@@ -138,42 +141,29 @@ graph LR
     CHECK --> RECALL
 ```
 
-**Server Mode** (no arguments): Launches an MCP server using stdio transport. AI platforms (Claude Desktop, Cursor, etc.) spawn this process as an MCP server. Console output is redirected to stderr to avoid corrupting the stdio protocol stream.
+**Server Mode** (no arguments): Launches an MCP server using stdio transport. AI platforms (Claude Desktop, Grok Build desktop, etc.) spawn this process as an MCP server. Console output is redirected to stderr to avoid corrupting the stdio protocol stream.
 
 **CLI Mode** (with arguments): Provides interactive commands for setup, configuration, platform installation, and memory operations.
 
 ### Standard MCP Integration Pattern
 
+The [guided installer](/docs/cli/setup/) can register a plugin where supported or write a manual MCP entry. A local plugin or MCP entry launches the npm package. A remote plugin gives the app the bridge URL. The app applies any memory rules or skills.
+
 ```mermaid
 graph LR
-    subgraph Platform_Config["Platform Configuration"]
-        CD_JSON["claude_desktop_config.json<br/>~/.config/Claude/"]
-        CURSOR_MCP["mcp.json<br/>~/.cursor/"]
-        CODEX_TOML["config.toml<br/>~/.codex/"]
-        COPILOT_JSON["MCP configuration<br/>GitHub repo settings"]
-    end
+    Host["AI app"]
+    Plugin["Local plugin or MCP entry"]
+    Remote["Remote plugin or connector"]
+    Package["Local mcp-automem process"]
+    Bridge["MCP bridge"]
+    API["AutoMem API"]
 
-    subgraph Rule_Files["Memory-First Rules"]
-        CURSOR_MDC["automem.mdc<br/>.cursor/rules/"]
-        CLAUDE_MD["CLAUDE.md<br/>~/.claude/"]
-        AGENTS_MD["AGENTS.md<br/>project root"]
-    end
-
-    subgraph MCP_Server["MCP Server Process"]
-        NPX["npx -y<br/>@verygoodplugins/mcp-automem"]
-        SERVER_PROC["Server Mode<br/>stdio transport"]
-    end
-
-    CD_JSON -->|"Launch command"| NPX
-    CURSOR_MCP -->|"Launch command"| NPX
-    CODEX_TOML -->|"Launch command"| NPX
-    COPILOT_JSON -->|"Launch command"| NPX
-
-    NPX --> SERVER_PROC
-
-    CURSOR_MDC -.->|"Guides behavior"| SERVER_PROC
-    CLAUDE_MD -.->|"Guides behavior"| SERVER_PROC
-    AGENTS_MD -.->|"Guides behavior"| SERVER_PROC
+    Host --> Plugin
+    Host --> Remote
+    Plugin -->|"stdio"| Package
+    Remote -->|"HTTPS /mcp"| Bridge
+    Package -->|"API key"| API
+    Bridge -->|"API key"| API
 ```
 
 ---
@@ -276,12 +266,12 @@ graph LR
 sequenceDiagram
     participant Handler as "Tool Handler"
     participant Client as "AutoMemClient"
-    participant Request as "_request(method, path, body)"
+    participant Request as "makeRequest(method, path, body)"
     participant API as "Flask API :8001"
 
     Handler->>Client: client.storeMemory({content, tags, ...})
     Client->>Client: Build request body with all fields
-    Client->>Request: _request('POST', 'memory', body)
+    Client->>Request: makeRequest('POST', 'memory', body)
     Request->>Request: Construct URL:<br/>endpoint + '/' + path
     Request->>Request: Add headers:<br/>Content-Type: application/json<br/>Authorization: Bearer ${apiKey}
     Request->>API: fetch(url, {method, headers, body})
@@ -300,22 +290,22 @@ sequenceDiagram
 
 | Method | HTTP Method | Endpoint Pattern | Request Body |
 |---|---|---|---|
-| `storeMemory()` | POST | `/memory` | All Memory fields |
+| `storeMemory()` | POST | `/memory` or `/memory/batch` | A single memory or a `memories` array |
 | `recallMemory()` | GET | `/recall?{params}`, `/memory/{id}` or `/memory/by-tag?{params}` | URLSearchParams encoding |
 | `associateMemories()` | POST | `/associate` | Two IDs + type/strength, or an `associations` array (1-500 entries) for batch |
 | `updateMemory()` | PATCH | `/memory/{id}` | Partial updates |
-| `deleteMemory()` | DELETE | `/memory/{id}` | ID in URL |
+| `deleteMemory()` | DELETE | `/memory/{id}` or `/memory/by-tag` | ID or tags in URL |
 | `checkHealth()` | GET | `/health` | No body |
 
-**Batch associations:** [`associateMemories()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L713-L720) sends `{ associations }` as the request body when `associations` is an array, and otherwise sends the single `memory1_id`/`memory2_id`/`type`/`strength` pair. The [`associate_memories` tool schema](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1602-L1650) requires either that single pair or `associations`, with 1-500 entries per batch, and each entry needs `memory1_id`, `memory2_id`, `type`, and `strength`.
+**Batch associations:** [`associateMemories()`](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/automem-client.ts#L862-L927) sends `{ associations }` as the request body when `associations` is an array, and otherwise sends the single `memory1_id`/`memory2_id`/`type`/`strength` pair. The [`associate_memories` tool schema](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/mcp-surface.ts#L566-L670) requires either that single pair or `associations`, with 1-500 entries per batch, and each entry needs `memory1_id`, `memory2_id`, `type`, and `strength`.
 
-**Error Handling:** [server.js:160-289](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L160-L289) wraps fetch failures and non-OK responses into Error objects. Timeouts, network errors and `408`, `429`, `502`, `503` and `504` responses are retried twice first.
+**Error Handling:** [upstream.js:113-279](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/upstream.js#L113-L279) retries eligible timeouts, network errors and `408`, `429`, `502`, `503` and `504` responses up to twice by default. It retries a `POST` only after a `429` or when no connection opened. It never retries a bulk delete by tag or a health probe. If a store times out, check whether it succeeded before sending it again.
 
 ---
 
 ## Authentication
 
-The MCP bridge and the local MCP server both support multiple authentication methods for flexibility across different client platforms.
+The bridge supports OAuth sign-in or a static header. The local MCP package uses the memory service’s API key.
 
 ### Authentication Flow
 
@@ -357,7 +347,7 @@ graph TB
 1. `Authorization: Bearer` header (preferred)
 2. `X-API-Key` or `X-API-Token` header
 
-From v0.17.0 the bridge ignores a token in the URL. A request with no token in a header gets `401`, and if its URL has a token parameter such as `?api_token=`, the message says to send the token in a header instead. The bridge does not read `AUTOMEM_API_TOKEN` from its own environment. It doesn't check a plain API token either. It passes the token on, and AutoMem accepts or rejects it. (Source: [getAuthToken()](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1936-L1943), [resolveCaller()](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1963-L1979))
+From v0.17.0 the bridge ignores a token in the URL. A request with no token in a header gets `401`, and if its URL has a token parameter such as `?api_token=`, the message says to send the token in a header instead. The bridge does not read `AUTOMEM_API_TOKEN` from its own environment. It doesn't check a plain API token either. It passes the token on, and AutoMem accepts or rejects it. (Source: [getAuthToken()](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L364-L371), [resolveCaller()](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L391-L406))
 
 :::danger[Leave AUTOMEM_API_TOKEN off the MCP bridge]
 A bridge older than v0.17.0 falls back to `AUTOMEM_API_TOKEN` from its own environment, so a request with no token at all is served with the bridge's own token. The bridge has a public domain, so the URL alone is then enough to read and write memories. Those versions also accept a token in the URL, where it lands in logs. Update the bridge, keep the variable on the memory service only, and send the client's token in a header. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
@@ -370,15 +360,15 @@ A bridge older than v0.17.0 falls back to `AUTOMEM_API_TOKEN` from its own envir
 3. `CLAUDE_PLUGIN_OPTION_API_KEY` (or the lowercase-suffix spelling `CLAUDE_PLUGIN_OPTION_api_key`)
 4. `CLAUDE_PLUGIN_OPTION_API_TOKEN` (or `CLAUDE_PLUGIN_OPTION_api_token`)
 
-The first non-blank value wins. [`readAutoMemApiKeyFromEnv()`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/env.ts#L12-L24) in `src/env.ts` implements this priority chain. Entries 3 and 4 carry the Claude Code plugin's `userConfig` answers, which Claude Code exports to plugin subprocesses as `CLAUDE_PLUGIN_OPTION_*` variables; both key spellings are accepted because the exported casing is not pinned.
+The first non-blank value wins among [eligible keys](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/env.ts#L375-L389). The local package withholds a plugin key if it was saved with a different URL. An installer-provided connection file takes priority over these variables. See [configuration resolution](/docs/reference/configuration/#configuration-resolution-priority).
 
 ### OAuth sign-in
 
-From v0.17.0 the bridge can sign clients in with OAuth. ChatGPT needs it, because it has no field for a request header. Claude.ai can use either method. OAuth is off until you set `MCP_OAUTH_SECRET` on the bridge: see [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth).
+From v0.17.0 the bridge can sign clients in with OAuth. ChatGPT and grok.com need it because they have no documented field for a request header. Claude.ai can use either method. OAuth needs `MCP_OAUTH_SECRET` and a public HTTPS address on the bridge. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth).
 
 - **Endpoint:** OAuth works on `/mcp` only. `/mcp/sse` takes a static header
-- **What the client holds:** an access token that lasts 1 hour and a refresh token that lasts 90 days and is renewed on each use. The bridge issues both, with your API token encrypted inside. The client can't read it
-- **What the bridge stores:** nothing. Connections survive a redeploy as long as `MCP_OAUTH_SECRET` stays the same
+- **What the client holds:** by default, an access token that lasts 1 hour and a refresh token that lasts 90 days and is renewed on each use. The bridge issues both, with your API token encrypted inside. The client can't read it
+- **What the bridge stores:** no persistent client credentials. Connections survive a redeploy as long as `MCP_OAUTH_SECRET` stays the same
 - **Read only:** a client signed in with **Read only** gets `recall_memory` and `check_database_health`. The other four tools aren't listed for it, and a call to one is refused before it reaches AutoMem. A static header always has full access
 
 | To end | Do this |
@@ -386,7 +376,7 @@ From v0.17.0 the bridge can sign clients in with OAuth. ChatGPT needs it, becaus
 | One connection | Add its grant id to `MCP_OAUTH_REVOKED_GRANTS`. Each sign-in logs `oauth_grant_issued` with the id and the app's name |
 | Every sign-in before a date | Set `MCP_OAUTH_NOT_BEFORE` to an ISO time such as `2027-01-31T00:00:00Z` |
 | Every OAuth connection | Change `MCP_OAUTH_SECRET` |
-| Every connection of any kind | Rotate `AUTOMEM_API_TOKEN` on the memory service. OAuth clients have to sign in again within the hour |
+| Every connection of any kind | Rotate `AUTOMEM_API_TOKEN` on the memory service. OAuth clients must sign in again at the next refresh |
 
 A client can also end its own connection when you remove the connector. The bridge remembers that only until it restarts, so add the grant id to make it permanent.
 
@@ -398,11 +388,15 @@ The MCP bridge and the local MCP server both expose six MCP tools with JSON sche
 
 ### Detailed Tool Specifications
 
-**`store_memory`** ([server.js:1577-1600](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1577-L1600))
+**`store_memory`** ([mcp-surface.ts:86-247](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/mcp-surface.ts#L86-L247))
 
 | Parameter | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `content` | string | Yes | — | Memory text content |
+| `content` | string | Single mode | Up to 2,000 characters | Memory text content |
+| `memories` | object[] | Batch mode | 1–500 entries | Supply each memory's fields inside the array |
+| `supersedes_memory_id` | string | No | Single mode | Replace an earlier memory |
+| `supersede_relation` | string | No | `INVALIDATED_BY` or `EVOLVED_INTO` | Link the old memory to its replacement |
+| `supersede_reason` | string | No | Single mode | Record why the old memory changed |
 | `tags` | string[] | No | — | Classification tags |
 | `importance` | number | No | 0.0-1.0 | Relevance score |
 | `embedding` | number[] | No | — | Pre-computed vector |
@@ -410,13 +404,14 @@ The MCP bridge and the local MCP server both expose six MCP tools with JSON sche
 | `timestamp` | string | No | ISO 8601 | Creation time |
 | `type` | string | No | One of the 7 memory types | Memory classification |
 | `confidence` | number | No | 0.0-1.0 | Classification confidence |
-| `id` | string | No | UUID | Custom memory ID |
 | `t_valid` | string | No | ISO 8601 | When the memory becomes valid |
 | `t_invalid` | string | No | ISO 8601 | When the memory expires |
 | `updated_at` | string | No | ISO 8601 | Last update time |
 | `last_accessed` | string | No | ISO 8601 | Last access time |
 
-**`recall_memory`** ([server.js:1252-1557](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1252-L1557))
+AutoMem assigns the ID. Send either `content` or `memories`. See [Direct API vs MCP Tools](/docs/reference/api/direct-vs-mcp/) for batch restrictions and the extra requests the client makes to supersede a memory.
+
+**`recall_memory`** ([mcp-surface.ts:250-564](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/mcp-surface.ts#L250-L564))
 
 From v0.17.0 the bridge takes the same parameters as the `mcp-automem` package. They select one of three modes:
 
@@ -424,7 +419,7 @@ From v0.17.0 the bridge takes the same parameters as the `mcp-automem` package. 
 |---|---|---|
 | ID fetch | `memory_id` | That memory in full. Every other parameter except `format` is ignored |
 | Tag enumeration | `tags` with `exhaustive: true` | Every memory with any of the tags, up to 200 a page. Continue at `next_offset` with `offset`. Parameters that only apply to ranked recall are rejected |
-| Ranked (default) | Anything else | The best matches. `offset` is rejected, so raise `limit` for more |
+| Ranked (default) | Anything else | The best matches. A positive `offset` is rejected, so raise `limit` for more |
 
 Filters for ranked recall:
 - `exclude_tags` (string[]): Drop memories with any of these tags
@@ -453,7 +448,7 @@ Context hints:
 - `context_types` (string[]): Priority memory types
 - `priority_ids` (string[]): Specific IDs to boost
 
-**Output Formats** ([server.js:1085-1170](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1085-L1170)):
+**Output Formats** ([recall-memory.ts:428-528](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/recall-memory.ts#L428-L528)):
 - `text` (default): Single-block text with all results
 - `items`: One MCP content item per memory, plus a last item for notes when there are any
 - `detailed`: Single-block text that adds type, confidence, dates and score
@@ -461,15 +456,15 @@ Context hints:
 
 ### Result Formatting
 
-[`buildRecallMemoryResponse()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1171-L1249) turns the AutoMem API response into an MCP result. Every format also returns the results as `structuredContent`, for clients that read it.
+[`buildRecallMemoryResponse()`](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/recall-memory.ts#L530-L621) turns the AutoMem API response into an MCP result. Every format also returns the results as `structuredContent`, for clients that read it.
 
-**Compact (`text` and `items`):** `text` lists each memory with its tags, importance, score and match type, then a line with the `ID:` and a line with `Created:` and `Updated:`. The `Created:` date tells a reader whether relative language in the recalled memory still refers to the current moment. It is the memory's `timestamp`, or `created_at` when there is no `timestamp`. `items` shows only the ID and the content. ([server.js:1008-1023](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1008-L1023))
+**Compact (`text` and `items`):** `text` lists each memory with its tags, importance, score and match type, then a line with the `ID:` and a line with `Created:` and `Updated:`. The `Created:` date tells a reader whether relative language in the recalled memory still refers to the current moment. It is the memory's `timestamp`, or `created_at` when there is no `timestamp`. `items` shows only the ID and the content. ([recall-memory.ts:333-353](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/recall-memory.ts#L333-L353))
 
-**Detailed (`detailed`):** One line per field: ID, type, `Created:`, `Updated:`, last access, importance, confidence, tags, score and match type. Metadata keys and up to 3 relations are in `structuredContent`. ([server.js:1024-1050](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1024-L1050))
+**Detailed (`detailed`):** One line per field: ID, type, `Created:`, `Updated:`, last access, importance, confidence, tags, score and match type. Metadata keys and up to 3 relations are in `structuredContent`. ([recall-memory.ts:355-376](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/recall-memory.ts#L355-L376))
 
-**Full (`json`):** Returns each result with its full content, metadata, relations and score components. If even the first result is too large for the response budget, it comes back as a preview and `truncation.compacted_results` is `1`. Fetch the full memory with `memory_id`. ([server.js:1227-1242](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1227-L1242))
+**Full (`json`):** Returns each result with its full content, metadata, relations and score components. If even the first result is too large for the response budget, it comes back as a preview and `truncation.compacted_results` is `1`. Fetch the full memory with `memory_id`. ([recall-memory.ts:596-610](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/recall-memory.ts#L596-L610))
 
-**Previews:** `text`, `items` and `detailed` cut content off after 400 characters and say so. Fetch the full memory with `memory_id`. ([server.js:796-806](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L796-L806))
+**Previews:** `text`, `items` and `detailed` cut content off after 400 characters and say so. Fetch the full memory with `memory_id`. ([recall-memory.ts:149-168](https://github.com/verygoodplugins/mcp-automem/blob/da55f06c1d10b063ee688f6c715770cd04edb945/src/recall-memory.ts#L149-L168))
 
 **Response budget:** Except for an ID fetch, a response stays within about 18,000 tokens in every format. Results that don't fit are left out from the bottom of the ranking, and `truncation` in `structuredContent` says how many. Change the budget with `AUTOMEM_RECALL_TOKEN_BUDGET`.
 
@@ -481,30 +476,30 @@ Bridges older than v0.17.0 return the API's own response for `json`, and don't s
 
 ## Session Management (remote bridge)
 
-The remote bridge maintains stateful sessions for the legacy SSE transport only. The Streamable HTTP endpoint is request-scoped at AutoMem v0.17.0: it ignores incoming session IDs and creates a fresh MCP server/transport per request.
+The remote bridge maintains stateful sessions for the legacy SSE transport only. The Streamable HTTP endpoint is request-scoped at AutoMem v0.18.0: it ignores incoming session IDs and creates a fresh MCP server/transport per request.
 
 ### Session State Structure
 
 **Session Creation:**
 
-Streamable HTTP: [server.js:1982-2033](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1982-L2033) (fresh request-scoped transport; no stored session)
+Streamable HTTP: [server.js:410-467](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L410-L467) (fresh request-scoped transport; no stored session)
 
-SSE: [server.js:2036-2083](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2036-L2083). The bridge holds up to 100 streams at once (`MAX_SSE_SESSIONS`) and answers `503` beyond that.
+SSE: [server.js:470-516](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L470-L516). The bridge holds up to 100 streams at once (`MAX_SSE_SESSIONS`) and answers `503` beyond that.
 
 **Session Cleanup:**
 
 | Transport | Cleanup Strategy | TTL | Implementation |
 |---|---|---|---|
-| Streamable HTTP | Response close closes the per-request transport | Request lifetime | [server.js:2012-2014](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2012-L2014) |
-| SSE | Connection close, plus a sweep for sessions whose connection is gone | Until disconnect. The sweep removes disconnected sessions after 1 hour | [server.js:1813-1837](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1813-L1837), [server.js:2063-2066](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L2063-L2066) |
+| Streamable HTTP | Response close closes the per-request transport | Request lifetime | [server.js:445-447](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L445-L447) |
+| SSE | Connection close, plus a sweep for sessions whose connection is gone | Until disconnect. The sweep removes disconnected sessions after 1 hour | [server.js:241-259](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L241-L259), [server.js:497-500](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L497-L500) |
 
 A quiet stream stays open while the client is connected. Bridges older than v0.17.0 also close connected streams after 1 hour without a message.
 
 ### Event Store Implementation
 
-**Purpose:** Provide event buffering primitives for resumable streams. At AutoMem v0.17.0, the class is present but not instantiated by the current Streamable HTTP or SSE handlers.
+**Purpose:** Provide event buffering primitives for resumable streams. At AutoMem v0.18.0, the class is present but not instantiated by the current Streamable HTTP or SSE handlers.
 
-[server.js:292-331](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L292-L331) `InMemoryEventStore` class:
+[server.js:111-150](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L111-L150) `InMemoryEventStore` class:
 
 | Method | Parameters | Return | Description |
 |---|---|---|---|
@@ -513,9 +508,9 @@ A quiet stream stays open while the client is connected. Bridges older than v0.1
 | `removeStream()` | streamId | void | Delete all events for stream |
 | `stopCleanup()` | — | void | Stop TTL sweep timer |
 
-**Event ID Format:** [server.js:312-313](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L312-L313): `${streamId}-${Date.now()}-${randomUUID().slice(0, 8)}`
+**Event ID Format:** [server.js:130-131](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L130-L131): `${streamId}-${Date.now()}-${randomUUID().slice(0, 8)}`
 
-**TTL Sweep:** [server.js:293-305](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L293-L305). Runs every 5 minutes by default and removes streams idle > 1 hour when the helper is instantiated.
+**TTL Sweep:** [server.js:112-124](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L112-L124). Runs every 5 minutes by default and removes streams idle > 1 hour when the helper is instantiated.
 
 ---
 
@@ -523,11 +518,11 @@ A quiet stream stays open while the client is connected. Bridges older than v0.1
 
 ### Health Endpoint
 
-**Route:** `GET /health` ([server.js:1909-1915](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1909-L1915))
+**Route:** `GET /health` ([server.js:337-343](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L337-L343))
 
 **Purpose:** Railway health checks and monitoring. It returns `200` whenever the bridge is running. The body is `{"status": "ok"}` when the bridge's last check found AutoMem healthy, and `{"status": "degraded"}` otherwise. The reason is in the bridge's log. Before v0.17.0 the body also had details about AutoMem.
 
-`GET /ready` ([server.js:1919-1928](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/mcp-sse-server/server.js#L1919-L1928)) returns `503` unless AutoMem is healthy. Don't use it as Railway's health check: the bridge's deploy would then fail whenever AutoMem is down.
+`GET /ready` ([server.js:347-356](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server/server.js#L347-L356)) returns `503` unless AutoMem is healthy. Don't use it as Railway's health check: the bridge's deploy would then fail whenever AutoMem is down.
 
 ### Host and Origin Checks
 
@@ -545,17 +540,20 @@ Browser-based clients send an `Origin` header. By default the bridge accepts an 
 
 The MCP Bridge deploys as a separate service alongside the AutoMem API service.
 
-**Required Environment Variables:**
+**Connection settings:**
 
 | Variable | Example | Purpose |
 |---|---|---|
-| `PORT` | `8080` | Express listener port (Railway requires) |
+| `PORT` | `8080` | Express listener port, defaults to `8080` when unset |
 | `AUTOMEM_API_URL` | `http://automem.railway.internal:8001` | Internal AutoMem API endpoint. `automem` is the API service's name on Railway, so use yours if it differs |
 
-**Optional Environment Variables** (all new in v0.17.0):
+**Optional Environment Variables:**
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `UPSTREAM_TIMEOUT_MS` | `15000` | Timeout for a request to AutoMem |
+| `UPSTREAM_MAX_RETRIES` | `2` | Maximum retries on eligible failures |
+| `HEALTH_TIMEOUT_MS` | `5000` | Timeout for an upstream health probe |
 | `MCP_OAUTH_SECRET` | None | Turns on [OAuth sign-in](#oauth-sign-in). At least 32 characters, or the bridge doesn't start |
 | `MCP_PUBLIC_URL` | The Railway domain | Public `https://` address. Set it when you use a custom domain with OAuth |
 | `MCP_OAUTH_REVOKED_GRANTS` | None | Grant ids to refuse, comma-separated |
@@ -577,7 +575,7 @@ The MCP Bridge deploys as a separate service alongside the AutoMem API service.
 
 Don't set `AUTOMEM_API_TOKEN` on the bridge. See the warning under [Authentication Flow](#authentication-flow).
 
-**Railway Template Setup:** [docs/RAILWAY_DEPLOYMENT.md](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/RAILWAY_DEPLOYMENT.md). One-click deployment includes the bridge by default.
+**Railway Template Setup:** [docs/RAILWAY_DEPLOYMENT.md](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/docs/RAILWAY_DEPLOYMENT.md). One-click deployment includes the bridge by default.
 
 **Manual Setup:** Add service with root directory `mcp-sse-server`, auto-detects Dockerfile.
 
@@ -591,7 +589,7 @@ Don't set `AUTOMEM_API_TOKEN` on the bridge. See the warning under [Authenticati
 - FalkorDB: Internal `:6379` (Redis protocol, no public access)
 
 :::caution[Common Issue: PORT Mismatch]
-The AutoMem API listens on `PORT` and falls back to `8001` only when it is unset ([`run_default_server()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py#L82-L84)). `ECONNREFUSED` errors from the MCP bridge usually mean the port in the bridge's `AUTOMEM_API_URL` does not match the port the memory service is actually listening on. Keep the memory service's `PORT` and the port in `AUTOMEM_API_URL` identical (the examples above use `8001`), and set `PORT=8001` explicitly on the memory service rather than relying on the fallback.
+The AutoMem API listens on `PORT` and falls back to `8001` only when it is unset ([`run_default_server()`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/runtime_wiring.py#L82-L84)). `ECONNREFUSED` errors from the MCP bridge usually mean the port in the bridge's `AUTOMEM_API_URL` does not match the port the memory service is actually listening on. Keep the memory service's `PORT` and the port in `AUTOMEM_API_URL` identical (the examples above use `8001`), and set `PORT=8001` explicitly on the memory service rather than relying on the fallback.
 :::
 
 ### Cost Optimization
@@ -615,15 +613,15 @@ You can delete the bridge service to save $2-3/month only if every app you use c
 **Token Exposure:**
 - Never put the token in a URL. Query parameter auth (`?api_token=`) ends up in logs, and the bridge rejects it from v0.17.0
 - Send the token in a header (`Authorization: Bearer`)
-- Railway internal logs capture all request URLs
+- Proxies can log request URLs
 
 **Network Isolation:**
 - MCP bridge has public domain (required for cloud AI platforms)
-- AutoMem API should remain internal (`*.railway.internal`)
+- Keep the API internal when all clients use the bridge. Local MCP packages and direct API consumers need a route to the API
 - FalkorDB never exposed publicly
 
 **Token Rotation:**
-- Update `AUTOMEM_API_TOKEN` on the memory service, then update the header value in every cloud client. OAuth clients have to sign in again within the hour
+- Update `AUTOMEM_API_TOKEN` on the memory service, then update the key in local clients and static headers. OAuth clients must sign in again at the next refresh (within an hour by default)
 - The bridge service shouldn't hold a copy of the token (see the warning under Authentication), so there is nothing to rotate on it
 
 ---
@@ -633,8 +631,8 @@ You can delete the bridge service to save $2-3/month only if every app you use c
 | Scenario | Mode | What it uses |
 |---|---|---|
 | AutoMem in Docker on your own machine | Local | The `mcp-automem` npm package |
-| Hosted AutoMem, with Claude Code, Claude Desktop, Cursor, Codex and other apps that can sign in | Remote, OAuth. Local if the bridge has OAuth off | The MCP bridge, or the npm package for Local |
-| ChatGPT, Claude.ai, ElevenLabs, any cloud AI | Remote, OAuth. ElevenLabs can't sign in and uses Remote, header | The MCP bridge |
+| Hosted AutoMem, with Claude Code, Claude Desktop, Grok Build desktop, Codex and other apps that can sign in | Remote, OAuth. Local if the bridge has OAuth off | The MCP bridge, or the npm package for Local |
+| ChatGPT, Claude.ai, ElevenLabs, any cloud AI with remote MCP support (including Grok Bot) | Remote, OAuth. ElevenLabs can't sign in and uses Remote, header | The MCP bridge |
 | Unattended runs, such as CI | Local, or Remote, header | The npm package, or the MCP bridge |
 
 [Choose Your Connection](/docs/getting-started/choose-your-connection/) explains the modes and lists [what each host supports](/docs/getting-started/choose-your-connection/#what-each-host-supports).

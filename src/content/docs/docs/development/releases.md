@@ -62,7 +62,7 @@ All commits must follow the [Conventional Commits](https://www.conventionalcommi
 |---|---|---|
 | `feat:` | Minor (0.x.0) | `feat: add cursor setup command` |
 | `fix:` | Patch (0.0.x) | `fix: prevent stdout corruption in stdio mode` |
-| `feat!:` or `BREAKING CHANGE:` | Major (x.0.0) | `feat!: remove search_by_tag tool` |
+| `feat!:` or `BREAKING CHANGE:` | Minor while on 0.x, major from 1.0 | `feat!: remove search_by_tag tool` |
 | `chore:`, `docs:`, `test:`, `ci:` | None | `chore: update dependencies` |
 
 **Accepted types**: `fix`, `feat`, `chore`, `docs`, `refactor`, `test`, `ci`, `build`, `perf`, `revert`
@@ -81,7 +81,7 @@ Because PRs are squash-merged, the PR title becomes the commit message on main. 
 
 ## CI Workflow (`ci.yml`)
 
-Runs on every pull request and push to `main`.
+Runs on every pull request, merge group and push to `main`. See [Testing](/docs/development/testing/#cicd-integration) for the service integration and Windows hook jobs.
 
 ### Job: Link Checker
 
@@ -90,10 +90,10 @@ Validates all URLs in documentation files to prevent broken links.
 | Configuration | Value |
 |---|---|
 | Runner | `ubuntu-latest` |
-| Action | `lycheeverse/lychee-action@v2` |
+| Action | `lycheeverse/lychee-action (pinned to v2.9.0)` |
 | Target Files | README.md, INSTALLATION.md, CHANGELOG.md |
-| Accepted Status Codes | 200, 204, 301, 302, 403 |
-| Exclusions | localhost, 127.0.0.1, x.com/i/communities, GitHub compare URLs |
+| Accepted Status Codes | 200, 204, 301, 302, 403, 429 |
+| Exclusions | localhost, 127.0.0.1, x.com/i/communities, GitHub compare and latest download URLs, img.shields.io |
 
 ### Job: Test
 
@@ -101,10 +101,14 @@ Comprehensive quality checks:
 
 | Step | Command | Fail Behavior |
 |---|---|---|
+| Format | `npm run format:check` | Fails build |
 | Lint | `npm run lint` | Fails build |
 | Build | `npm run build` | Fails build |
+| Check generated files | `git status --porcelain --untracked-files=all` | Fails on changes |
+| Desktop bundle | `npm run build:extension` and `npm run test:extension` | Fails build |
 | Test | `npm test` | Fails build |
 | Coverage | `npm run test:coverage` | Continue on error |
+| Installer | `npm run test:e2e` | Fails build |
 
 The coverage step uses `continue-on-error: true` to prevent flaky coverage thresholds from blocking merges.
 
@@ -155,42 +159,43 @@ sequenceDiagram
 
     par Parallel Publishing
         RP->>NPM: Job: npm-publish\nnpm ci, build, test, publish
-        RP->>GH: Job: build-extension\nnpm ci, build, mcpb pack
+        RP->>GH: Job: build-extension\nBuild and verify bundle and checksum
     end
 
     NPM-->>RP: Package published with provenance
     GH-->>RP: .mcpb file uploaded to release
 ```
 
-### Three-Job Structure
+### Release Jobs
 
 | Job | Trigger | Purpose | Outputs |
 |---|---|---|---|
 | `release-please` | Every push to `main` | Analyze commits, manage Release PR | `release_created`, `tag_name` |
 | `npm-publish` | `release_created == true` | Publish to npm registry | Package on npm |
-| `build-extension` | `release_created == true` | Build and upload `.mcpb` file | Attachment on GitHub Release |
+| `build-extension` | `release_created == true` | Build and upload `.mcpb` file | Bundle and checksum on GitHub Release |
+| `docs-dispatch` | After npm and extension jobs succeed on a release | Notify automem-website | Documentation update request |
 
 ### Version Synchronization
 
-Release Please automatically updates version numbers across five files using the `extra-files` configuration in `release-please-config.json`:
+Release Please synchronizes the package version and the [extra files in its configuration](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/release-please-config.json).
 
-| File | Field Updated | Purpose |
-|---|---|---|
-| `package.json` | `version` | npm package version |
-| `server.json` | `version` | MCP server metadata |
-| `manifest.json` | `version` | Claude Desktop extension manifest |
-| `plugins/automem/.claude-plugin/plugin.json` | `version` | Claude Plugin marketplace metadata |
-| `.claude-plugin/marketplace.json` | `version` | Marketplace listing version |
+| File | Version fields |
+|---|---|
+| `package.json` | npm version |
+| `server.json` | Server and package versions |
+| `manifest.json` | Claude Desktop extension version |
+| `plugins/automem/` | Claude, Cursor, Codex and Grok plugin manifest versions |
+| `plugins/automem-remote/` | Claude, Cursor and Grok plugin manifest versions |
+| `.claude-plugin/marketplace.json` | Versions of both marketplace entries |
+| Templates, rules and skills | Version markers managed by the generic updater |
 
-:::caution[Never manually bump versions]
-Never manually edit version numbers in any of these five files. Release Please keeps them synchronized. Manual edits will cause drift and break the release automation.
-:::
+Let Release Please bump these versions. Run `npm run build` locally and check for regenerated plugin or template files before sending a change for review.
 
 ### Version Bump Decision Logic
 
 Release Please analyzes all commits since the last release tag and determines the version bump based on the highest-priority change:
 
-1. **Major bump** (x.0.0): Any commit with `!` after type (e.g., `feat!:`) or `BREAKING CHANGE:` in footer
+1. **Breaking change** — A `!` after the type or `BREAKING CHANGE:` in the footer triggers a minor bump on 0.x because `bump-minor-pre-major` is enabled. From 1.0 it triggers a major bump.
 2. **Minor bump** (0.x.0): Any `feat:` commit without breaking change marker
 3. **Patch bump** (0.0.x): Any `fix:` commit
 4. **No release**: Only `chore:`, `docs:`, `test:`, `ci:` commits
@@ -212,13 +217,9 @@ The OIDC token proves the publish request originates from the authorized GitHub 
 
 ### Extension Building
 
-The `build-extension` job creates the Claude Desktop `.mcpb` extension file:
+The `build-extension` job calls [`desktop-extension.yml`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/.github/workflows/desktop-extension.yml). It checks that the tag matches the package version and commit and that the GitHub release exists. It builds and tests the extension, verifies the SHA-256 checksum, uploads both files and verifies the downloads.
 
-1. **Build phase**: Check out code, install dependencies (`npm ci`), compile TypeScript (`npm run build`)
-2. **Pack phase**: Run `npx @anthropic-ai/mcpb pack` — bundles compiled server code from `dist/`, `manifest.json`, `server.json`, and dependencies
-3. **Upload phase**: Attach all `*.mcpb` files to the GitHub Release identified by the `tag_name` output from the `release-please` job
-
-**Local testing:** Build the extension locally with `npm run build:extension`.
+To reproduce the build and tests locally, run `npm ci`, `npm run build:extension` and `npm run test:extension`. The output is `artifacts/mcp-automem.mcpb` and `artifacts/mcp-automem.mcpb.sha256`.
 
 ## Quality Gates Summary
 
@@ -246,17 +247,19 @@ Each workflow uses the principle of least privilege:
 | npm-publish | `contents: read`, `id-token: write` |
 | build-extension | `contents: write` |
 
-No stored secrets (like `NPM_TOKEN`) are required due to Trusted Publishing.
+Trusted Publishing removes the need for `NPM_TOKEN`. Release Please uses `RELEASE_PLEASE_TOKEN` to trigger checks on its PR and falls back to the built-in GitHub token. In that case the checks may require approval.
 
 ## Dependabot Configuration
 
-Automated dependency updates via GitHub Dependabot run weekly and are grouped into four categories:
+Dependabot checks npm dependencies weekly in five groups. GitHub Actions updates have separate groups for major and non-major updates.
 
-**production-dependencies**: All production dependencies (minor and patch updates)
+**production-dependencies**: All production dependencies
 
 **dev-dependencies**: All development dependencies (minor and patch updates)
 
-**dev-toolchain-majors**: Major-version updates for `@eslint/*`, `@types/*`, `@vitest/*`, `eslint`, `typescript`, `typescript-eslint`, `vitest`
+**dev-vitest-majors** — Major updates for `vitest` and `@vitest/*`
+
+**dev-toolchain-majors** — Major updates for `@eslint/*`, `@types/*`, `eslint`, `typescript` and `typescript-eslint`
 
 **dev-other-majors**: Major-version updates for all other dependencies
 
@@ -268,6 +271,8 @@ This grouping prevents excessive PRs by batching related updates and isolating m
 |---|---|---|---|
 | npm Registry | `@verygoodplugins/mcp-automem` | `.tgz` package | CLI users, programmatic integrations |
 | GitHub Releases | `github.com/verygoodplugins/mcp-automem/releases` | `.mcpb` file | Claude Desktop one-click install |
+
+The [plugin marketplaces](/docs/development/structure/#plugins-directory-plugins) use the repository’s host-specific catalogs. Updates depend on the host’s marketplace settings.
 
 **npm install:**
 
@@ -281,7 +286,7 @@ npm install -g @verygoodplugins/mcp-automem
 
 1. Download `.mcpb` file from GitHub Release
 2. Double-click to install (macOS/Windows)
-3. Extension installed to Claude Desktop automatically
+3. Confirm installation in Claude Desktop and supply the API URL and key.
 
 ## Typical Release Timeline
 
@@ -297,10 +302,10 @@ Releases can be created as frequently as needed by merging the Release PR.
 |---|---|---|
 | **Commit rejected locally** | `commitlint` fails on commit | Fix commit message format: `type: description` |
 | **PR blocked in CI** | semantic-pr-title fails | Edit PR title to use conventional format |
-| **Release PR not created** | No PR after pushing to `main` | Check commits — only `feat:`, `fix:`, `feat!:` trigger releases |
+| **Release PR not created** | No PR after pushing to `main` | Check the commit types and the Release Please workflow logs |
 | **npm publish fails** | Authentication error | Verify Trusted Publishing configured in npm package settings |
 | **Extension build fails** | `.mcpb` file not created | Check `manifest.json` and `server.json` exist and are valid JSON |
-| **Version out of sync** | Different versions across files | Manually update `.release-please-manifest.json`, delete Release PR, push again |
+| **Version out of sync** | Different versions across files | Check `release-please-config.json` and the generated files after `npm run build` |
 
 ### Manual Intervention
 

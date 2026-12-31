@@ -174,3 +174,15 @@ test('template file type table matches the real templates', async () => {
   assert.doesNotMatch(table, /All platforms/);
   assert.doesNotMatch(table, /Filter Configs/);
 });
+
+test('both desktop catalogs list the local and remote plugins, and the CLI catalog lists one', async () => {
+  const page = await readPage();
+  const plugins = between(page, '### Plugins Directory', '### Configuration Files');
+  for (const host of ['claude', 'cursor', 'grok']) {
+    const row = plugins.split('\n').find((line) => line.includes('.' + host + '-plugin/marketplace.json'));
+    assert.ok(row?.includes('`automem`'), host);
+    assert.equal(row.includes('`automem-remote`'), host !== 'grok', host);
+  }
+  assert.ok(page.includes('`src/mcp-surface.ts` (schema + handler)'));
+  assert.doesNotMatch(page, /AUTOMEM_URL|chmod \+x dist/);
+});

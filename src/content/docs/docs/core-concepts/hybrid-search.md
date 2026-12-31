@@ -38,13 +38,10 @@ sequenceDiagram
 
     Client->>API: "GET /recall?query=X&tags=Y"
 
-    par Vector Search
-        API->>Qdrant: "search(embedding, limit)"
-        Qdrant-->>API: "Similar vectors with scores"
-    and Keyword Search
-        API->>Falkor: "MATCH WHERE content CONTAINS X"
-        Falkor-->>API: "Keyword matches with scores"
-    end
+    API->>Qdrant: "Search by vector when available"
+    Qdrant-->>API: "Similar vectors with scores"
+    API->>Falkor: "Search text, tags and metadata"
+    Falkor-->>API: "Matching memories with scores"
 
     API->>API: "Merge and deduplicate results"
 
@@ -113,7 +110,7 @@ The `_vector_search()` function handles both explicit embeddings (passed by clie
 - Returns empty list if no query text and no explicit embedding provided
 - Applies tag filters via `_build_qdrant_tag_filter()`
 - Deduplicates results using `seen_ids` set
-- Attaches relations by calling `fetch_relations()` for each hit
+- Loads relationships for selected vector results after trimming the candidate list
 
 ### Keyword Search (Lexical Matching)
 
@@ -134,7 +131,7 @@ The keyword scoring algorithm rewards both individual keyword matches and phrase
 
 Graph traversal leverages FalkorDB's typed relationship edges to find connected memories. This enables multi-hop reasoning and bridge discovery.
 
-The `fetch_relations()` helper queries all relationships for a given memory and returns a list of related memory summaries. Each relationship includes:
+The `fetch_relations()` helper returns a list of related memory summaries. For out-of-date neighbors, recall may return just the ID. Each relationship includes:
 
 - Target memory ID and summary
 - Relationship type (e.g., `"PREFERS_OVER"`)
@@ -144,20 +141,16 @@ The `fetch_relations()` helper queries all relationships for a given memory and 
 
 1. **Direct relations** — Single-hop from seed memory
 2. **Bridges** — Memories that connect two or more seed results
-3. **Entity expansion** — Following `entity:<type>:<slug>` tags to related memories
+3. **Entity expansion** — Following `entity:people:<slug>` tags to related memories
 
 ### Temporal Alignment
 
-Temporal scoring boosts memories that align with time-based query constraints. The system supports both absolute time ranges and relative expressions.
+Use `time_query` to **filter** by a relative window. AutoMem uses UTC for calendar boundaries. The [time parser](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/utils/time.py#L89-L161) recognizes these expressions.
 
-**Supported time expressions:**
+- Rolling windows include `last 24 hours`, `last 48 hours` and `last 30 days` (replace 30 with the number of days).
+- Calendar windows include `today`, `yesterday`, `this week`, `last week`, `this month`, `last month`, `this year` and `last year`.
 
-- Relative: `last hour`, `last day`, `last week`, `last month`, `last year`
-- Relative: `this hour`, `this day`, `this week`, `this month`, `this year`
-- Relative: `next hour`, `next day`, `next week`, `next month`, `next year`
-- Absolute: `before 2025-02-01`, `after 2025-01-15`
-- Range: `between 2025-01-15 and 2025-01-20`
-- Range: `2025-01-15 to 2025-01-20`
+For absolute dates, pass `start` or `end` separately, for example `start=2025-01-15&end=2025-01-20`. An unrecognized `time_query` leaves the time window unrestricted. To favor recent results while keeping older matches, use [recency bias](/docs/core-concepts/recall-tuning/) instead.
 
 ### Tag Matching
 
@@ -249,9 +242,9 @@ The context bonus is not a `SEARCH_WEIGHT_*` term. When a request yields a conte
 flowchart TD
     subgraph sources ["Data Source Scores"]
         VS["Vector Search<br/>Qdrant similarity<br/>0.0 - 1.0"]
-        KS["Keyword Search<br/>TF-IDF score<br/>Normalized"]
+        KS["Keyword Search<br/>Keyword and phrase hits<br/>Normalized"]
         MS["Metadata Search<br/>Field content match<br/>0.0 - 1.0"]
-        GS["Graph Score<br/>Importance fallback"]
+        GS["Graph expansion<br/>Edge and seed score"]
     end
 
     subgraph metadata ["Metadata Sources"]
@@ -337,7 +330,7 @@ Bridge discovery identifies memories that connect multiple seed results, reveali
 - `expand_min_importance` — Minimum target memory importance (0.0-1.0)
 - `RECALL_EXPANSION_LIMIT` — Maximum expanded results (default: 25)
 
-**Bridge scoring:** A bridge memory's score is the sum of its relationship strengths to all seed memories. Higher scores indicate stronger connections.
+**Bridge scoring:** A relation match gets the edge weight plus a quarter of the seed's score (with a floor of zero on that seed score). This [relation score](/docs/core-concepts/relationship-types/#relationship-scoring-and-weights) contributes to the final score. Edges from additional seeds do not stack.
 
 :::tip
 Bridge discovery is particularly effective for finding the "why" behind decisions. A memory about a problem and a memory about a solution may not be textually similar, but a bridge memory about the constraints that shaped the solution connects them.
@@ -349,12 +342,9 @@ Entity expansion follows entity tags to find related memories. This enables quer
 
 **How it works:**
 
-1. Execute initial recall to get seed results
-2. For each seed result, extract entity names from existing `entity:*` tags using `_extract_entities_from_results()`
-3. Convert extracted entity names to `entity:<type>:<slug>` search tags
-4. Query FalkorDB/Qdrant for memories with matching entity tags
-5. Merge entity-expanded results with seed results
-6. Apply expansion limits and filters
+1. Collect names from `metadata.entities` (people, places and organizations) and from `entity:people:*` tags in the seed results.
+2. For up to five names, [look up matching people tags in Qdrant](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/recall.py#L1551-L1583), such as `entity:people:sarah`. This step requires Qdrant.
+3. Score new matches, merge them with the seed results and apply the final limit.
 
 **Configuration:**
 
@@ -362,13 +352,7 @@ Entity expansion follows entity tags to find related memories. This enables quer
 - `entity_expansion=true` — Alias for `expand_entities`
 - Entity expansion applies the original tag filters only with `expand_respect_tags=true`
 
-**Entity types extracted:**
-
-- `entity:people:<name>` — People mentioned
-- `entity:tools:<name>` — Tools and technologies
-- `entity:projects:<name>` — Projects and repositories
-- `entity:concepts:<name>` — Concepts and ideas
-- `entity:organizations:<name>` — Organizations
+To find organizations, projects, tools or concepts by tag, use a [tag filter](#tag-matching) directly. Expansion searches only the people prefix, even when the name comes from another category.
 
 ---
 
@@ -416,10 +400,10 @@ Two more variables shape the recency component:
 
 | Variable | Default | Description |
 |---|---|---|
-| `RECALL_EXPANSION_LIMIT` | 25 | Maximum expanded results (bridges + entities) |
+| `RECALL_EXPANSION_LIMIT` | 25 | Candidate limit for each expansion method separately. The final `limit` includes both. |
 | `RECALL_RELATION_LIMIT` | 5 | Maximum relations fetched per memory |
 | `RECALL_VECTOR_OVERFETCH` | 4 | Vector candidate pool multiplier before hybrid re-rank (`1` = legacy) |
-| `RECALL_VECTOR_FETCH_CAP` | 200 | Absolute cap on over-fetched vector candidates |
+| `RECALL_VECTOR_FETCH_CAP` | 200 | Cap on over-fetching, never below the requested per-query limit |
 | `RECALL_EXCLUDED_TYPES` | `MetaPattern` | Comma-separated types excluded from recall and vector sync counts |
 | `RECALL_METADATA_SEARCH_ENABLED` | true | Admit bounded metadata-sidecar candidates during recall |
 
@@ -433,7 +417,7 @@ Two more variables shape the recency component:
 | `tag_mode` | enum | "any" | Match mode: `"any"` or `"all"` |
 | `tag_match` | enum | "prefix" | Match type: `"prefix"` or `"exact"` |
 | `exclude_tags` | string[] | — | Tags to exclude |
-| `time_query` | string | — | Temporal expression or ISO range |
+| `time_query` | string | — | Relative expression. Use `start` and `end` for ISO dates. |
 | `expand_relations` | boolean | false | Enable bridge discovery |
 | `expand_entities` | boolean | false | Enable entity expansion |
 | `expand_min_strength` | float | — | Minimum relation strength filter |
@@ -458,19 +442,11 @@ For category breakdowns, canary runs, exploratory signals, and reproduction link
 
 ### Query Response Times
 
-Typical response times for different query patterns:
-
-| Query Type | Typical Latency | Notes |
-|---|---|---|
-| Vector-only (Qdrant) | 20-50ms | Semantic similarity only |
-| Keyword-only (FalkorDB) | 30-80ms | Graph keyword search |
-| Hybrid (both stores) | 50-150ms | Combined vector + keyword |
-| With bridge expansion | 100-300ms | Includes multi-hop traversal |
-| With entity expansion | 150-400ms | Includes entity tag queries |
+Latency depends on the embedding provider, network and number of candidates. Compare the same queries with and without expansion on your own deployment.
 
 **Optimization tips:**
 
-- Use explicit `embedding` parameter to skip generation (saves 200-500ms)
+- Supply `embedding` to skip generation if you already have a compatible query vector
 - Set tight `expand_min_strength` filters to reduce expansion overhead
 - Use `limit` parameter to reduce result set size
-- Enable Qdrant for semantic search; fallback to keyword-only is slower but functional
+- Enable Qdrant to add semantic search to graph and keyword results

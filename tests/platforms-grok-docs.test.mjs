@@ -129,15 +129,15 @@ test('Grok page source links use a published mcp-automem release', async () => {
 
 test('the sidebar and both platform lists link the Grok page', async () => {
   const config = await readRepoFile('astro.config.mjs');
-  assert.match(config, /\{ label: 'Grok', slug: 'docs\/platforms\/grok' \}/u);
+  assert.match(config, /\{ label: 'Grok Bot, CLI & web', slug: 'docs\/platforms\/grok' \}/u);
 
   const introduction = await readDoc('getting-started/introduction.md');
-  assert.match(introduction, /^- \[Grok Build\]\(\/docs\/platforms\/grok\/\)$/mu);
-  assert.match(introduction, /\[Grok\]\(\/docs\/platforms\/grok\/#remote-mcp-bridge\)/u);
+  assert.match(introduction, /^- \[Grok Build CLI\]\(\/docs\/platforms\/grok\/#grok-build\)$/mu);
+  assert.match(introduction, /\[grok\.com\]\(\/docs\/platforms\/grok\/#remote-mcp-bridge\)/u);
 
   const overview = await readDoc('overview.md');
-  assert.match(overview, /- \*\*\[Grok Build\]\(\/docs\/platforms\/grok\/\)\*\*: `~\/\.grok\/config\.toml`/u);
-  assert.match(overview, /- \*\*\[Grok\]\(\/docs\/platforms\/grok\/#remote-mcp-bridge\)\*\*/u);
+  assert.match(overview, /- \*\*\[Grok Build CLI\]\(\/docs\/platforms\/grok\/#grok-build\)\*\*: `~\/\.grok\/config\.toml`/u);
+  assert.match(overview, /- \*\*\[grok\.com\]\(\/docs\/platforms\/grok\/#remote-mcp-bridge\)\*\*/u);
 });
 
 test('changes to the Grok installer, template and plugin manifest flag the Grok page', async () => {
@@ -152,6 +152,7 @@ test('changes to the Grok installer, template and plugin manifest flag the Grok 
     'templates/grok/config.toml',
     'templates/grok/memory-rules.md',
     'plugins/automem/.cursor-plugin/plugin.json',
+    'plugins/automem-remote/.cursor-plugin/plugin.json',
     // The Grok Bot steps come from the install guide and nowhere else.
     'INSTALLATION.md',
   ];

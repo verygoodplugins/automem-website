@@ -1,9 +1,9 @@
 ---
 title: Research & Motivation
-description: The academic research behind AutoMem's graph-vector hybrid architecture — how peer-reviewed findings from neuroscience, graph theory, and memory compression translate to production code.
+description: How research on graph retrieval, connected notes and long documents relates to AutoMem's memory system.
 ---
 
-AutoMem implements a graph-vector hybrid memory system validated by four major research papers published between 2024-2025. This page maps research findings to code constructs and explains why AutoMem's dual-database architecture outperforms traditional RAG systems.
+How do you find a decision when the question names only the problem it solved? AutoMem combines similarity search with explicit links between memories. Four papers explore related ideas. Their experiments evaluate their own systems. For measurements of AutoMem itself, see [Performance Validation](#performance-validation).
 
 For practical deployment guidance, see [Getting Started](/docs/getting-started/introduction/). For system architecture details, see [System Architecture](/docs/architecture/overview/).
 
@@ -79,11 +79,7 @@ graph TB
 
 ### HippoRAG 2: Graph-Vector Hybrid Architecture
 
-**Paper**: "HippoRAG 2: Bridging Vector Retrieval and Knowledge Graphs for Long-Context Understanding" (Ohio State, 2025)
-
-**Key Finding**: Graph-vector hybrid achieves **7% better associative memory** than pure vector RAG, approaching human long-term memory performance.
-
-**Core Insight**: The human hippocampus maintains both semantic similarity (vector) and relational structure (graph). RAG systems need the same dual representation.
+[From RAG to Memory](https://arxiv.org/abs/2502.14802) (2025) combines knowledge graphs, passage retrieval and Personalized PageRank. The authors report a 7% improvement over their embedding baseline on associative memory tasks. AutoMem uses typed graph edges and its own [weighted scoring model](/docs/core-concepts/hybrid-search/).
 
 **Relationship types as graph structure:**
 
@@ -91,7 +87,7 @@ graph TB
 |---|---|---|
 | Semantic similarity | Qdrant cosine distance | [`automem/search/runtime_recall_helpers.py:1131`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/search/runtime_recall_helpers.py#L1131) `_vector_search()` |
 | Causal edges | `LEADS_TO`, `DERIVED_FROM` | [`automem/config.py:275-399`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py#L275-L399) `RELATIONSHIP_TYPES` |
-| Temporal edges | `OCCURRED_BEFORE`, `PRECEDED_BY` | Enrichment pipeline temporal linking |
+| Temporal edges | `OCCURRED_BEFORE`, `PRECEDED_BY` | Authors can add the former. Enrichment creates the latter. |
 | Preference edges | `PREFERS_OVER` | [`automem/config.py:318-326`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py#L318-L326) |
 | Pattern reinforcement | `EXEMPLIFIES`, `REINFORCES` | [`automem/config.py:327-353`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py#L327-L353) |
 
@@ -99,11 +95,7 @@ graph TB
 
 ### A-MEM: Dynamic Memory Organization
 
-**Paper**: "A-MEM: Adaptive Memory Networks for Long-Context Language Models" (July 2025)
-
-**Key Finding**: Dynamic memory reorganization with **Zettelkasten-inspired principles** improves retrieval precision by 34% over static indexing.
-
-**Core Insight**: Memories should self-organize through bidirectional links, atomic notes, and emergent clustering — not fixed hierarchies.
+[A-MEM: Agentic Memory for LLM Agents](https://arxiv.org/abs/2502.12110) (2025) uses the Zettelkasten method to build a network of connected notes. Adding a note can change how previous notes are described and linked. In AutoMem, enrichment links new memories and consolidation looks for patterns across the store.
 
 **Pattern detection as emergent structure:**
 
@@ -111,39 +103,22 @@ graph TB
 |---|---|---|
 | Pattern recognition | [`automem/enrichment/runtime_orchestration.py:386-490`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment/runtime_orchestration.py#L386-L490) `enrich_memory()` | Creates `EXEMPLIFIES` edges |
 | Bottom-up clustering | [`consolidation.py:459`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L459) `cluster_similar_memories()` | Groups similar vectors into `MetaMemory` nodes |
-| Relevance decay | [`consolidation.py:229`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L229) `calculate_relevance_score()` | Exponential decay based on age, access count, relationships |
+| Relevance decay | [`consolidation.py:229`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L229) `calculate_relevance_score()` | Exponential decay based on age, time since access, relationships |
 | Memory pruning | [`consolidation.py:621`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L621) `apply_controlled_forgetting()` | Archives or deletes memories below `CONSOLIDATION_ARCHIVE_THRESHOLD` and `CONSOLIDATION_DELETE_THRESHOLD`, both 0.0 (off) by default |
 
 ---
 
 ### MELODI: Memory Compression
 
-**Paper**: "MELODI: Memory-Efficient Long-Context Inference via Dynamic Compression" (DeepMind, October 2024)
+[MELODI: Exploring Memory Compression for Long Contexts](https://arxiv.org/abs/2410.03156) (2024) compresses information within a neural network across layers and context windows. The authors measured an eightfold reduction in memory footprint compared with their Memorizing Transformer baseline.
 
-**Key Finding**: **8x memory compression** without quality loss through gist representations that preserve semantic meaning.
-
-**Core Insight**: Store compressed summaries instead of full content for old memories. Retrieve gists first, then expand if needed.
-
-**Summary generation strategy** — the `generate_summary()` function implements lightweight compression:
-
-| MELODI Technique | AutoMem Implementation | Trade-off |
-|---|---|---|
-| Gist extraction | First sentence (240 chars) | Fast, no LLM required |
-| Semantic preservation | Original embedding retained | Search quality unchanged |
-| Progressive detail | Full content still accessible | No multi-tier retrieval yet |
-| Compression ratio | ~4-8x (typical paragraph → sentence) | Lower than MELODI's 8x |
-
-**Future enhancement**: MELODI's hierarchical compression (gist → full content on demand) could replace the current single-tier summary approach.
+AutoMem operates on text records. During enrichment, `generate_summary()` creates a preview from the first sentence, capped at 240 characters. Separately, when AutoMem summarizes oversized content at write time, [original-text search](/docs/reference/api/recall-operations/#original-text-search) can still find details omitted from the summary.
 
 ---
 
 ### ReadAgent: Episodic Memory
 
-**Paper**: "ReadAgent: Efficient Long-Context Processing via Episodic Memory" (DeepMind, February 2024)
-
-**Key Finding**: **20x context extension** through episodic memory that organizes information by time and retrieves sequentially.
-
-**Core Insight**: Human memory uses temporal organization. Recent events are fresher; related events cluster in time.
+[A Human-Inspired Reading Agent with Gist Memory of Very Long Contexts](https://arxiv.org/abs/2402.09727) (2024) describes ReadAgent. It groups passages into episodes, summarizes them and looks up the original passages as needed. AutoMem lets you narrow a search to a time window and then retrieve a full memory by ID.
 
 **Temporal query support** — AutoMem's `_parse_time_expression()` enables episodic retrieval:
 
@@ -152,9 +127,9 @@ graph TB
 | Recent episodes | `time_query=last 24 hours` | [`automem/utils/time.py:89`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/time.py#L89) `_parse_time_expression()` |
 | Session boundaries | `time_query=yesterday` | [`automem/utils/time.py:89`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/time.py#L89) `_parse_time_expression()` |
 | Historical context | `time_query=last month` | [`automem/utils/time.py:89`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/time.py#L89) `_parse_time_expression()` |
-| Sequential ordering | `ORDER BY m.timestamp DESC` | [`automem/search/runtime_recall_helpers.py:524`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/search/runtime_recall_helpers.py#L524) `_graph_trending_results()` |
+| Sequential ordering | `sort=time_desc` | [`automem/search/runtime_recall_helpers.py:524`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/search/runtime_recall_helpers.py#L524) `_graph_trending_results()` |
 
-**Recency scoring** implements ReadAgent's concept that recent memories are more accessible, with exponential decay in relevance as time passes without reinforcement.
+AutoMem's [recency score](/docs/core-concepts/recall-tuning/) uses a linear age curve by default. You can choose exponential decay instead.
 
 ---
 
@@ -162,7 +137,7 @@ graph TB
 
 ### Dual Database Architecture
 
-The graph-vector hybrid is AutoMem's foundational design decision, directly implementing HippoRAG 2's core finding:
+AutoMem uses two databases for different parts of retrieval.
 
 | Database | Role | Failure Mode | Code Reference |
 |---|---|---|---|
@@ -173,7 +148,7 @@ FalkorDB stores the canonical memory record and all relationships. Qdrant is a p
 
 ### Memory Types and Classification
 
-A-MEM's atomic note principle requires each memory to have a single, clear type. AutoMem's `MemoryClassifier` ([automem/classification/memory_classifier.py:8-210](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/classification/memory_classifier.py#L8-L210)) implements this:
+AutoMem assigns each memory a type. Its `MemoryClassifier` ([automem/classification/memory_classifier.py:8-210](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/classification/memory_classifier.py#L8-L210)) can infer the type from patterns in the text.
 
 | Memory Type | Regex Patterns | Confidence | Example |
 |---|---|---|---|
@@ -184,20 +159,20 @@ A-MEM's atomic note principle requires each memory to have a single, clear type.
 
 ### Consolidation Engine: Dream-Inspired Processing
 
-ReadAgent and A-MEM both emphasize that memories must be reorganized over time. AutoMem's `ConsolidationScheduler` implements this through four tasks inspired by human sleep cycles:
+AutoMem's `ConsolidationScheduler` runs four core tasks. It can also synthesize entity identities when enabled.
 
-| Task | Research Basis | AutoMem Implementation | Interval |
+| Task | Purpose | AutoMem Implementation | Interval |
 |---|---|---|---|
-| `decay` | ReadAgent temporal decay | [`calculate_relevance_score()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L229) — age, access, relationships, importance | Daily |
-| `creative` | HippoRAG 2 associative memory | [`discover_creative_associations()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L336) — non-obvious connections via vectors | Weekly |
-| `cluster` | A-MEM emergent structure | [`cluster_similar_memories()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L459) — group similar embeddings, create `MetaMemory` nodes | Monthly |
-| `forget` | MELODI compression + pruning | [`apply_controlled_forgetting()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L621) — archive and delete below configured relevance thresholds, 0.0 (off) by default | Disabled by default |
+| `decay` | Relevance over time | [`calculate_relevance_score()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L229) — age, access, relationships, importance | Daily |
+| `creative` | Association discovery | [`discover_creative_associations()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L336) — non-obvious connections via vectors | Weekly |
+| `cluster` | Pattern discovery | [`cluster_similar_memories()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L459) — group similar embeddings, create `MetaMemory` nodes | Monthly |
+| `forget` | Pruning | [`apply_controlled_forgetting()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L621) — archive and delete below configured relevance thresholds, 0.0 (off) by default | Disabled by default |
 
-**Decay scoring formula** implements ReadAgent's finding that memories fade without reinforcement but are preserved through connections. Factors weighted: recency, access frequency, relationship count, and stored importance score.
+The [decay formula](/docs/core-concepts/consolidation/) considers age, time since access, relationship count, importance and confidence.
 
 ### Enrichment Pipeline: Automatic Knowledge Graph Construction
 
-HippoRAG 2 requires relational structure. AutoMem's enrichment pipeline automatically constructs this graph after each memory is stored.
+AutoMem's enrichment pipeline can add links after a memory is stored.
 
 **Auto-tagging strategy** — entity extraction creates a searchable taxonomy. Enrichment assembles each entity tag as `entity:{category}:{slug}` ([`automem/enrichment/runtime_orchestration.py:92-97`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment/runtime_orchestration.py#L92-L97)), where the category is one of the plural bucket keys that `extract_entities()` returns: `tools`, `projects`, `people`, `concepts`, or `organizations`. The table shows an example for the first four:
 
@@ -212,25 +187,25 @@ This creates a searchable taxonomy that enables queries like `tags=entity:tools&
 
 ### Hybrid Search: Parallel Retrieval Pathways
 
-HippoRAG 2's key innovation is parallel search across vector and graph spaces. AutoMem implements this in the `/recall` endpoint ([automem/api/recall.py:1828](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py#L1828) `handle_recall()`, routed from `create_recall_blueprint()` at [L2928-L2929](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py#L2928-L2929)).
+AutoMem combines results from multiple searches in the `/recall` endpoint ([automem/api/recall.py:1828](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py#L1828) `handle_recall()`, routed from `create_recall_blueprint()` at [L2928-L2929](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py#L2928-L2929)).
 
-**Score calculation** uses configurable weights combining: vector similarity score, keyword match score, graph traversal score, recency decay, and stored importance. This multi-factor scoring implements HippoRAG 2's finding that human memory uses multiple retrieval pathways, not just semantic similarity.
+The server combines ten weighted components and a context bonus. Server 0.18.0 returns the weights in `score_weights` so you can [inspect the ranking](/docs/core-concepts/recall-tuning/).
 
 ---
 
 ## Why Graph + Vector: The Core Architectural Decision
 
-Pure vector databases cannot represent these relationships:
+Two memories can be close in vector space for several reasons. Typed edges make the reason explicit.
 
-| Relationship | Vector Database | Graph Database |
+| Relationship | Similarity or metadata | AutoMem graph |
 |---|---|---|
-| Preference | Cosine similarity (0.87) | `PREFERS_OVER` edge with `strength` property |
-| Causality | Cosine similarity (0.72) | `LEADS_TO` edge with `reason` property |
-| Contradiction | Cannot represent | `CONTRADICTS` edge with `resolution` property |
+| Preference | Similar topics | `PREFERS_OVER` edge with `strength` property |
+| Causality | Similar topics | `LEADS_TO` edge |
+| Contradiction | Similar wording | `CONTRADICTS` edge with `resolution` property |
 | Temporal order | Timestamp field | `OCCURRED_BEFORE` edge |
 | Pattern membership | Cluster assignment | `EXEMPLIFIES` edge to pattern node |
 
-**Real-world example**: Two memories — "Chose PostgreSQL for reliability" and "Decided against MongoDB due to scaling issues" — have high cosine similarity (both about database selection). A vector-only system returns them as equivalent. A graph database can represent `CONTRADICTS` between the two decisions, `PREFERS_OVER` from PostgreSQL to MongoDB, and `DERIVED_FROM` linking the final choice to the rejected alternative.
+For example, “Use PostgreSQL” and “Use MongoDB” both refer to database selection. A `PREFERS_OVER` edge records the choice. If one decision replaces the other, link the earlier decision to the newer one with `INVALIDATED_BY` so [current-state recall](/docs/core-concepts/memory-model/#query-behavior) can surface the replacement.
 
 ---
 
@@ -268,7 +243,7 @@ The [blog post on benchmarking honesty](/blog/benchmarking-honesty/) walks throu
 |---|---|---|---|
 | **HippoRAG 2** | Graph-vector hybrid | FalkorDB + Qdrant dual storage | [`automem/stores/runtime_clients.py:13-122`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/runtime_clients.py#L13-L122) |
 | **A-MEM** | Dynamic organization | ConsolidationScheduler tasks | [`consolidation.py:1136-1155`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L1136-L1155) |
-| **MELODI** | 8x compression | `generate_summary()` for gist storage | [`automem/utils/entity_extraction.py:127-148`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/entity_extraction.py#L127-L148) |
+| **MELODI** | Hierarchical compression | Text previews via `generate_summary()` | [`automem/utils/entity_extraction.py:127-148`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/entity_extraction.py#L127-L148) |
 | **ReadAgent** | Episodic memory | Temporal queries + recency scoring | [`automem/utils/time.py:89-159`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/time.py#L89-L159) `_parse_time_expression()` |
 
-AutoMem is not a research prototype — it is a production system that implements peer-reviewed findings from neuroscience, graph theory, and memory compression research. The architecture choices are validated by academic papers, not engineering intuition.
+For a worked explanation of how these signals affect a search, see [Hybrid Search](/docs/core-concepts/hybrid-search/).

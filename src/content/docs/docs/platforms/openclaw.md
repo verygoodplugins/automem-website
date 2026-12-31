@@ -30,7 +30,7 @@ It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The installer asks for it 
 
 - **Railway:** open the `automem` service, then **Variables**.
 - **Docker, set up by the installer:** look in `~/.automem/server/.env`.
-- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **Downloaded Compose file:** use the key you set in `.env` beside `compose.yaml`. Only the source checkout defaults to `test-token`.
 - **InstaPods:** it is the key in the email you got.
 
 Never put the token in a URL.
@@ -128,7 +128,7 @@ npx @verygoodplugins/mcp-automem openclaw --dry-run  # Preview without writing
 | `--scope <workspace\|shared>` | Install scope for mcp/skill modes | `workspace` |
 | `--workspace <path>` | OpenClaw workspace directory | Auto-detected |
 | `--endpoint <url>` | AutoMem service endpoint | `$AUTOMEM_API_URL`, then `$AUTOMEM_ENDPOINT`, then `http://127.0.0.1:8001` |
-| `--api-key <key>` | AutoMem API key | `$AUTOMEM_API_KEY`, then `$AUTOMEM_API_TOKEN` (optional, see below) |
+| `--api-key <key>` | AutoMem API key | `$AUTOMEM_API_KEY`, then `$AUTOMEM_API_TOKEN` (or the saved key for this endpoint) |
 | `--plugin-source <spec>` | npm spec or local path for plugin installs | The package's bundled `dist/openclaw-plugin-package` when present, otherwise `@verygoodplugins/mcp-automem` |
 | `--name <name>` | Project name for memory tags | Auto-detected |
 | `--dry-run` | Preview changes without modifying files | Off |
@@ -376,13 +376,13 @@ OpenClaw uses four complementary memory layers:
 ### Legacy skill not connecting
 
 1. Verify endpoint: `curl "$AUTOMEM_API_URL/health"`
-2. Check API key if using an authenticated instance
+2. Check that the API key matches the server’s `AUTOMEM_API_TOKEN`, including for local Docker
 3. Check firewall/VPN for Railway endpoints
 4. Consider switching to `plugin` or `mcp` mode for a better experience
 
 ### Bot mentions "Memory Tools Disabled"
 
-This refers to OpenClaw's built-in `memory-lancedb` plugin, **not** AutoMem. The AutoMem skill explicitly instructs the bot to ignore this message — AutoMem handles embeddings server-side with no client API keys required.
+This refers to OpenClaw's built-in `memory-lancedb` plugin, **not** AutoMem. The AutoMem skill explicitly instructs the bot to ignore this message — AutoMem handles embeddings server-side. The client needs the AutoMem API key only.
 
 ### Quick verification commands
 

@@ -9,7 +9,7 @@ sidebar:
 This page is based on [`automem/`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/) module paths, [`app.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py), [`automem/embedding/runtime_pipeline.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_pipeline.py), [`consolidation.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py), and [`automem/api/recall.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py).
 :::
 
-This page describes AutoMem's performance optimization strategies, including embedding batching, relationship count caching, query time tracking, and structured logging. These optimizations reduce API costs by 40-50% and improve monitoring capabilities. For operational monitoring strategies, see [Health Monitoring](/docs/operations/health/).
+This page describes AutoMem's performance optimization strategies, including embedding batching, relationship count caching, query time tracking, and structured logging. For operational monitoring strategies, see [Health Monitoring](/docs/operations/health/).
 
 ## Overview
 
@@ -21,7 +21,7 @@ graph TB
         EmbedRequest["Memory POST requests<br/>automem/api/memory.py:/memory"]
         EmbedQueue["embedding_queue<br/>ServiceState.embedding_queue"]
         BatchCollect["Batch Collection<br/>Size: EMBEDDING_BATCH_SIZE=20<br/>Timeout: EMBEDDING_BATCH_TIMEOUT_SECONDS=2.0"]
-        BatchProcess["process_embedding_batch()<br/>Single API call for 20 items"]
+        BatchProcess["process_embedding_batch()<br/>Up to 20 items by default"]
 
         EmbedRequest --> EmbedQueue
         EmbedQueue --> BatchCollect
@@ -42,7 +42,7 @@ graph TB
         SyncWrite["FalkorDB write<br/>Immediate, blocking"]
         AsyncEmbed["Embedding generation<br/>Queued for background"]
         AsyncEnrich["Enrichment<br/>Queued for background"]
-        Return["Return 201 Created<br/>100-150ms total"]
+        Return["Return 201 Created"]
 
         MemoryPOST --> SyncWrite
         MemoryPOST --> AsyncEmbed
@@ -62,23 +62,17 @@ graph TB
     end
 ```
 
-These optimizations were implemented in version 0.6.0 with an estimated ROI of 200-300% in year 1.
-
 ---
 
 ## Embedding Batching
 
 ### Problem Statement
 
-Prior to optimization, embeddings were generated one-at-a-time via `generate_real_embedding()`, resulting in high API overhead. Each memory creation triggered a separate OpenAI API call, leading to:
-
-- 1000 API calls per 1000 memories
-- High request overhead (~50ms per call)
-- Annual cost of $20-30 for typical usage
+Sending one request per memory adds overhead during imports. When a provider supports batching, grouping requests can reduce that overhead. A single memory may wait longer for its embedding to become searchable.
 
 ### Implementation
 
-The embedding worker accumulates memories in a batch queue and processes them together using OpenAI's bulk embedding API. `generate_real_embedding()` still exists today as the fallback/legacy single-item path used when batch embedding isn't available — it wasn't removed by this optimization.
+The embedding worker collects queued memories and sends them to the [configured provider](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/embedding/runtime_helpers.py#L95-L132). The number of network requests depends on how that provider handles a batch.
 
 The worker uses a timeout-based accumulation strategy:
 
@@ -98,20 +92,16 @@ The worker uses a timeout-based accumulation strategy:
 
 ### Configuration Parameters
 
-| Variable | Default | Range | Description | Tuning Guidance |
+| Variable | Default | Suggested range | Description | Tuning Guidance |
 |---|---|---|---|---|
 | `EMBEDDING_BATCH_SIZE` | 20 | 1-2048 | Maximum items per batch | High-volume: 50-100; Low-latency: 10 |
-| `EMBEDDING_BATCH_TIMEOUT_SECONDS` | 2.0 | 0.1-60.0 | Max wait time for partial batch | Cost-optimized: 5-10s; Low-latency: 1s |
+| `EMBEDDING_BATCH_TIMEOUT_SECONDS` | 2.0 | 0.1-60.0 | Queue timeout for partial batches | Cost-optimized: 5-10s; Low-latency: 1s |
 
 These two batching variables are read in [`app.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py#L231-L232) and passed into `embedding_worker()`. The consolidation timing variables later in this page come from `automem/config.py`.
 
 ### Performance Impact
 
-| Metric | Before | After | Improvement |
-|---|---|---|---|
-| API calls per 1000 memories | 1000 | 50-100 | 40-50% decrease |
-| Annual embedding cost | $20-30 | $12-18 | $8-15 saved |
-| Request overhead | 50ms/memory | 2.5-5ms/memory | 90% decrease |
+For 1,000 queued memories with a batch size of 20, 50 full batches would replace 1,000 single-item requests if the provider sends one request per batch. Partial batches and retries increase the request count. If the provider charges by input tokens, batching the same text does not reduce the token count.
 
 ---
 
@@ -329,10 +319,10 @@ The `/health` endpoint includes enrichment queue metrics without requiring authe
 
 ### All Optimization Environment Variables
 
-| Variable | Default | Range | Purpose | Performance Impact |
+| Variable | Default | Suggested range | Purpose | Performance Impact |
 |---|---|---|---|---|
 | `EMBEDDING_BATCH_SIZE` | 20 | 1-2048 | Max items per embedding batch | Higher = fewer API calls, higher latency |
-| `EMBEDDING_BATCH_TIMEOUT_SECONDS` | 2.0 | 0.1-60.0 | Max wait time for partial batch | Higher = better batching, higher latency |
+| `EMBEDDING_BATCH_TIMEOUT_SECONDS` | 2.0 | 0.1-60.0 | Queue timeout for partial batches | Higher = better batching, higher latency |
 | `CONSOLIDATION_DECAY_INTERVAL_SECONDS` | 86400 | 60-86400 | Seconds between decay runs | Lower = fresher scores, more CPU |
 | `CONSOLIDATION_CREATIVE_INTERVAL_SECONDS` | 604800 | 600-604800 | Seconds between creative association discovery | Lower = more associations, more CPU |
 | `CONSOLIDATION_CLUSTER_INTERVAL_SECONDS` | 2592000 | 3600-2592000 | Seconds between clustering runs | Lower = fresher clusters, more CPU |
@@ -348,8 +338,8 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=7200
 ```
 
 **Trade-offs:**
-- Pros: Maximum cost efficiency, reduced API load
-- Cons: 5s max latency for embeddings, less frequent score updates
+- Pros: Fewer requests when batches fill
+- Cons: Partial batches can wait about 5 seconds, and decay runs more often than the daily default
 
 **Low-Latency Scenario (interactive applications):**
 
@@ -360,8 +350,8 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=1800
 ```
 
 **Trade-offs:**
-- Pros: 1s max latency, fresher relevance scores
-- Cons: Higher API costs, more frequent consolidation overhead
+- Pros: Shorter batching delay, fresher relevance scores
+- Cons: More requests and more frequent consolidation
 
 **Cost-Optimized Scenario (can tolerate delays):**
 
@@ -372,21 +362,14 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=86400
 ```
 
 **Trade-offs:**
-- Pros: Minimum API costs, lowest overhead
-- Cons: 10s max latency, stale scores possible
+- Pros: Fewer partial batches during slow imports
+- Cons: A partial batch can wait about 10 seconds before processing
 
 ---
 
 ## Performance Metrics
 
-### Cost Analysis (1000 memories/day)
-
-| Metric | Before v0.6.0 | After v0.6.0 | Improvement |
-|---|---|---|---|
-| OpenAI API calls/day | 1000 | 50-100 | 40-50% decrease |
-| API request overhead | 50s/day | 5-10s/day | 80-90% decrease |
-| Annual embedding cost | $20-30 | $12-18 | $8-15 saved |
-| `/memory` POST latency | 250-400ms | 100-150ms | 60% faster |
+Compare the same workload before and after a change. Record the time from storing a memory until it appears in search, and monitor `embedding.queue_depth` and `embedding.inflight` in `/health`. The time reported by `POST /memory` excludes work that happens later in the background.
 
 ---
 
@@ -394,11 +377,11 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=86400
 
 ### Embedding Batch Latency
 
-**Trade-off**: Batching introduces latency (up to `EMBEDDING_BATCH_TIMEOUT_SECONDS`) for partial batches.
+**Trade-off**: A partial batch may wait for a queue timeout. `EMBEDDING_BATCH_TIMEOUT_SECONDS` does not cap total latency, which also includes time waiting behind other jobs, provider requests and retries.
 
 **Mitigation**:
 - Set timeout based on use case (1-2s for interactive, 5-10s for batch processing)
-- Monitoring: Track `queue_depth` in `/health` endpoint
+- Monitoring: Track `embedding.queue_depth` in `/health`
 - Alert threshold: Queue depth > 50 indicates batching may be too aggressive
 
 ### Cache Freshness
@@ -411,15 +394,7 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=86400
 
 ### Memory Overhead
 
-**Embedding Queue**: Each queued memory holds ~1KB (content + metadata)
-- Max queue depth: ~1000 items
-- Max memory: ~1MB
-
-**LRU Cache**: Each cached count holds ~100 bytes (memory_id + count + hour_key)
-- Max cache size: 10,000 entries
-- Max memory: ~1MB
-
-**Total overhead**: <5MB for typical deployments
+The [embedding queue](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/embedding/runtime_pipeline.py#L29) has no fixed item limit. Memory use depends on queued content and the number of items awaiting processing. The relationship cache holds at most 10,000 entries.
 
 ### Monitoring Overhead
 
@@ -433,13 +408,9 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=86400
 
 ## Future Optimization Opportunities
 
-### Dimension Reduction (Not Implemented)
+### Dimension Reduction
 
-**Potential**: Reduce embedding dimensions below the default `VECTOR_SIZE=1024` (e.g. to 512) for additional cost and storage reduction
-
-**Implementation**: Lower `VECTOR_SIZE` and rebuild the collection; or, for OpenAI, pass `dimensions=<n>` to truncate the vector before storage
-
-**Trade-off**: Slightly lower semantic search accuracy (~1-2% reduction)
+Some providers can produce shorter vectors. Check [provider support](/docs/architecture/embeddings/) before changing `VECTOR_SIZE`. An existing collection still has its original dimension. Test retrieval quality and [plan to re-embed](/docs/operations/troubleshooting/#solution-reconfigure-or-reset-collection) before changing providers or dimensions.
 
 ### Batch Graph Queries (Not Implemented)
 
@@ -463,21 +434,19 @@ CONSOLIDATION_DECAY_INTERVAL_SECONDS=86400
 
 ### Disable Embedding Batching
 
-Set batch size to 1 to revert to synchronous-equivalent behavior:
+Set the batch size to 1 to process each queued item individually.
 
 ```bash
 EMBEDDING_BATCH_SIZE=1
 EMBEDDING_BATCH_TIMEOUT_SECONDS=0.1
 ```
 
-**Effect**: Each embedding is processed immediately (pre-v0.6.0 behavior).
+The worker still runs in the background. It no longer waits for other items to fill the batch.
 
 ### Disable Relationship Caching
 
-To disable caching without code changes, set a very short cache lifetime:
-
-The LRU cache uses `hour_key` for invalidation — this cannot be fully disabled without code changes, but setting `CONSOLIDATION_DECAY_INTERVAL_SECONDS` to a high value minimizes consolidation frequency.
+The LRU cache uses `hour_key` for invalidation. There is no configuration switch to disable it. `CONSOLIDATION_DECAY_INTERVAL_SECONDS` controls how often decay runs and does not change the cache lifetime.
 
 ### Remove Health Enrichment Stats
 
-Remove the enrichment section from the health response by modifying [`automem/api/health.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/health.py#L114-L121) to exclude the full `enrichment` key from the response JSON.
+Remove the enrichment section from the health response by modifying [`automem/api/health.py`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/health.py#L162-L169) to exclude the full `enrichment` key from the response JSON.

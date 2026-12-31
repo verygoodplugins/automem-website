@@ -6,13 +6,13 @@ sidebar:
 ---
 
 :::note[Source files]
-- [automem/api/consolidation.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/consolidation.py#L22-L69) — Consolidation API endpoints
-- [consolidation.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L836-L1058) — Consolidation engine implementation
-- [automem/consolidation/runtime_scheduler.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation/runtime_scheduler.py#L21-L27) — Scheduled consolidation runs
-- [automem/config.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py#L51-L87) — Decay threshold, identity synthesis, and consolidation control settings
-- [app.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py#L280-L296) — API-token guard for all endpoints
-- [automem/api/auth_helpers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/auth_helpers.py#L76-L78) — `/health` exemption
-- [app.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py#L490-L499) — HTTP error response envelope
+- [automem/api/consolidation.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/consolidation.py#L22-L69) — Consolidation API endpoints
+- [consolidation.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/consolidation.py#L836-L1122) — Consolidation engine implementation
+- [automem/consolidation/runtime_scheduler.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/consolidation/runtime_scheduler.py#L21-L86) — Scheduled consolidation runs
+- [automem/config.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/config.py#L51-L87) — Decay threshold, identity synthesis, and consolidation control settings
+- [app.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/app.py#L280-L296) — API-token guard for all endpoints
+- [automem/api/auth_helpers.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/auth_helpers.py#L76-L78) — `/health` exemption
+- [app.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/app.py#L490-L499) — HTTP error response envelope
 :::
 
 This page documents the HTTP API endpoints for triggering and monitoring memory consolidation tasks. Consolidation is AutoMem's background maintenance system that mimics biological memory processes — decay, creative association, clustering, and forgetting. An `identity` task also merges duplicate entities and synthesizes identity definitions for Entity nodes.
@@ -82,7 +82,7 @@ Manually trigger one or more consolidation tasks.
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `mode` | string | No | `"full"` | Task type to execute: `decay`, `creative`, `cluster`, `forget`, `identity`, or `full` |
-| `dry_run` | boolean | No | `true` | If `true`, `creative`, `cluster`, `forget`, and `identity` report what they would do without writing. `decay` has no dry-run guard and always updates relevance scores, so `mode="decay"` and `mode="full"` write even with the default `dry_run: true` |
+| `dry_run` | boolean | No | `true` | If `true`, preview the run without writing changes. From v0.18.0 this includes decay scores in both `decay` and `full` runs. Earlier releases wrote those scores even during a dry run. |
 
 ### Task Types
 
@@ -113,7 +113,7 @@ sequenceDiagram
     API->>Consolidator: "consolidate(mode=mode, dry_run=dry_run)"
 
     alt dry_run=true
-        Consolidator-->>API: "Results (no writes, except decay scores)"
+        Consolidator-->>API: "Simulated results (no writes)"
         API-->>Client: "200 {status: 'success', consolidation: {...}}"
     else dry_run=false
         Consolidator->>FalkorDB: "Read Memory nodes"
@@ -270,6 +270,8 @@ The number of history records returned is controlled server-side by `CONSOLIDATI
 | `history[].result` | string | The full `consolidation` result object, serialized as a JSON string. Parse it to read per-task statistics under `steps` |
 | `thread_alive` | boolean | Whether the background scheduler thread is active |
 | `tick_seconds` | integer | Polling interval for the scheduler loop |
+
+From v0.18.0 each scheduled run also emits a `consolidation.run` event on [`/stream`](/docs/reference/api/memory-operations/#live-events). Its `elapsed_ms` measures that task, even when several tasks run in one scheduler tick. It can be `null` if the duration is unknown. For `forget`, `affected_count` includes both archived and deleted memories.
 
 ### Usage Examples
 

@@ -6,16 +6,16 @@ sidebar:
 ---
 
 :::note[Source files]
-- [automem/api/memory.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/memory.py) — Flask API endpoints
+- [automem/api/memory.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/memory.py) — Flask API endpoints
 - [app.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py) — shared HTTP error envelope
-- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/mcp-surface.ts) — MCP tool definitions and handlers
-- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts) — MCP request validation and HTTP transport
-- [src/memory-policy/shared.ts](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/memory-policy/shared.ts) — platform and date-tag policy
+- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/mcp-surface.ts) — MCP tool definitions and handlers
+- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/automem-client.ts) — MCP request validation and HTTP transport
+- [src/memory-policy/shared.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/memory-policy/shared.ts) — platform and date-tag policy
 :::
 
 Memory operations provide the primary interface for storing and retrieving contextual information. The system maintains dual storage: FalkorDB serves as the source of truth for graph data, while Qdrant provides semantic search capabilities.
 
-All operations except `/health` require authentication via `AUTOMEM_API_TOKEN`. Authentication tokens can be passed via:
+All memory operations on this page require `AUTOMEM_API_TOKEN`. Authentication tokens can be passed via:
 
 1. `Authorization: Bearer <token>` header (recommended)
 2. `X-API-Key: <token>` header
@@ -33,6 +33,8 @@ All operations except `/health` require authentication via `AUTOMEM_API_TOKEN`. 
 | `/memory/:id` | DELETE | Remove memory | API Token |
 | `/memory/by-tag` | GET | Filter by tags (paginated) | API Token |
 | `/memory/by-tag` | DELETE | Bulk delete by tag | API Token |
+| [`/stream`](#live-events) | GET | Watch live events | API Token |
+| `/stream/status` | GET | Count current subscribers | API Token |
 
 ---
 
@@ -195,7 +197,7 @@ This enables prefix matching queries like `tags=slack` to match `slack:channel:g
 
 **Tagging Conventions (from platform templates):**
 
-Tags are bare strings. The memory policy shipped for Codex, Cursor, Grok, Claude Desktop, the Claude Code plugin, and the OpenClaw plugin forbids platform and date-stamped tags (the Claude Code `CLAUDE.md` rules template and the Copilot rules do not mention them); use a project/domain tag plus a category instead, and use `t_valid` / `t_invalid` for facts with a shelf life.
+Tags are bare strings. The shared memory policy forbids platform and date-stamped tags, including in the Claude Code `CLAUDE.md` template and Copilot rules. Use a project tag plus a category, put source details in `metadata`, and use `t_valid` and `t_invalid` for facts with a shelf life.
 
 | Memory Type | Tag Pattern | Example |
 |-------------|-------------|--------|
@@ -258,10 +260,10 @@ For a single store, `qdrant` is `stored`, `failed`, `queued`, `unconfigured`, or
 
 ### MCP Tool: `store_memory`
 
-When using AutoMem via MCP, the `store_memory` tool corresponds to `POST /memory`:
+For a single memory, `store_memory` calls `POST /memory`. For a batch, supply `memories` instead of `content` to call `POST /memory/batch`. See [the full MCP input schema](/docs/reference/api/direct-vs-mcp/#store_memory-vs-post-memory).
 
 **Required Parameters:**
-- `content` (string): The memory content. Must be under 2000 characters (hard limit).
+- `content` (string): The memory content. Up to 2,000 characters in single mode.
 
 **Optional Parameters:**
 
@@ -318,12 +320,14 @@ When using AutoMem via MCP, the `store_memory` tool corresponds to `POST /memory
 - Temporary file contents or debug output
 - Sensitive credentials or API keys
 
-**Client retry logic:**
+**Local MCP client retry logic:**
 - Network errors: Retried up to 3 times (500ms, 1s, 2s delays)
 - 5xx server errors: Retried up to 3 times
 - 4xx client errors: Not retried (auth/validation issues)
 - Truncated/invalid JSON on 2xx or 5xx: retried for `GET` requests only; `POST`, `PATCH`, and `DELETE` are not retried on JSON parse failures to prevent duplicate stores
-- Timeout: 25 seconds (to fit within Claude Desktop's 30s MCP timeout)
+- Timeout: 25 seconds per attempt
+
+The [remote bridge](/docs/architecture/mcp-bridge/#automemclient-http-request-flow) uses a separate retry policy. Check whether a timed-out store succeeded before sending it again. Each successful request creates a new memory.
 
 ---
 
@@ -514,6 +518,8 @@ sequenceDiagram
 6. **Enrichment**: From v0.17.0 a content change queues the memory for enrichment again
 7. **Response**: Return the successful update after the synchronous graph write; Qdrant upsert failures are logged
 
+From v0.18.0 a content edit [checks the graph again](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/memory.py#L104-L183) before writing the new vector. It skips that write if the memory was deleted or its text changed again. If enrichment finishes during the write, the service checks for derived tags and metadata that still need to reach Qdrant.
+
 Because the old derived data describes the old text, a content change also removes it: the summary, `metadata.entities`, `metadata.enrichment`, and the `entity:` tags that enrichment added. If you send `tags` in the same request, they are stored as sent.
 
 ### Metadata Replace Behavior
@@ -559,6 +565,7 @@ The MCP client validates `memory_id` values before making any request: IDs are c
 | `importance` | number | No | 0–1 | New importance score |
 | `metadata` | object | No | — | Metadata (replaces existing; omit to preserve current value) |
 | `timestamp` | string | No | ISO format | Override creation timestamp |
+| `t_valid`, `t_invalid` | string | No | ISO format | Set validity start or expiry |
 | `updated_at` | string | No | ISO format | Explicit update timestamp |
 | `last_accessed` | string | No | ISO format | Last access timestamp |
 | `type` | string | No | — | Memory type classification |
@@ -715,6 +722,20 @@ curl -X DELETE "https://your-automem-instance/memory/by-tag?tags=scratch&tags=te
 ### Implementation
 
 The handler pages through matching memories in batches of 200, deletes each batch from both FalkorDB (graph + relations) and Qdrant (vector points), then repeats until no memories remain for the tag set. `deleted_count` reflects the total across all batches.
+
+---
+
+## Live events
+
+Use [`GET /stream`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/stream.py) on the memory service to observe memory operations, enrichment and scheduled consolidation. This is separate from the MCP bridge's legacy `/mcp/sse` transport.
+
+```bash
+curl -N -H "Authorization: Bearer $AUTOMEM_API_TOKEN" http://127.0.0.1:8001/stream
+```
+
+From v0.18.0 the server immediately sends `: connected`. Run a recall in another terminal. Each `data:` line contains JSON with `type`, `timestamp` and `data`. For `memory.recall`, `data.result_count` counts all returned results and [`data.result_ids`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/recall.py#L2857-L2869) lists up to 25 IDs in result order.
+
+An idle connection gets a keepalive comment every 30 seconds. `GET /stream/status` returns the number of subscribers on that process. Each subscriber has room for 100 queued events. Slow readers can miss events, and reconnecting does not replay them.
 
 ---
 

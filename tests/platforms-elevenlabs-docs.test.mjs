@@ -45,7 +45,7 @@ test('elevenlabs intro sends the token in a header and does not call that unique
   );
   assert.match(
     text,
-    /\[Claude\.ai \(Web\)\]\(\/docs\/platforms\/claude-web\/\) connects the same way/u,
+    /\[Claude\.ai \(Web\)\]\(\/docs\/platforms\/claude-web\/\) can use OAuth or a request header/u,
   );
   assert.match(
     text,

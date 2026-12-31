@@ -19,7 +19,10 @@ AutoMem is an open-source persistent memory layer for AI agents and MCP-compatib
 
 - Claude Desktop: https://automem.ai/docs/platforms/claude-desktop/
 - Claude Code: https://automem.ai/docs/platforms/claude-code/
-- Cursor IDE: https://automem.ai/docs/platforms/cursor/
+- Claude web and mobile: https://automem.ai/docs/platforms/claude-web/
+- Grok Bot, Grok Build CLI and grok.com: https://automem.ai/docs/platforms/grok/
+- Hermes: https://automem.ai/docs/platforms/hermes/
+- Grok Build desktop (formerly Cursor): https://automem.ai/docs/platforms/cursor/
 - OpenAI Codex: https://automem.ai/docs/platforms/codex/
 - ChatGPT: https://automem.ai/docs/platforms/chatgpt/
 - GitHub Copilot: https://automem.ai/docs/platforms/github-copilot/

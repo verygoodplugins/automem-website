@@ -324,7 +324,7 @@ assert points == ["mem_001"]
 
 #### Uncovered Components
 
-**MCP Bridge** — `make test` and AutoMem's CI `node-test` job skip the live parity tests in `parity.test.js`. They do run `recall-parity.test.js`, which compares `recall_memory` with the stdio package and needs no live stack. The full comparison runs through `make test-parity` or the `MCP Transport Parity Audit` workflow (`.github/workflows/mcp-parity.yml`). From v0.17.0 that workflow is started by hand only, because known gaps in the other five tools still fail it.
+**MCP Bridge** — `make test` and AutoMem's CI `node-test` job skip the live parity tests in `parity.test.js`. They do run `recall-parity.test.js`, which compares `recall_memory` with the stdio package and needs no live stack. The full comparison runs through `make test-parity` or the `MCP Transport Parity Audit` workflow (`.github/workflows/mcp-parity.yml`). From v0.17.0 that workflow is started by hand only. In [v0.18.0](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/.github/workflows/mcp-parity.yml) all six tools share the package implementation. Live recall output can still vary with enrichment timing and recency. CI checks the tool contracts without a live service.
 
 ### Performance Testing Procedures
 
@@ -380,6 +380,7 @@ The mcp-automem package uses Vitest as its test runner, providing fast ES module
 graph TB
     TESTS["Test Suite"]
 
+    TESTS --> EXTENSION["Built extension\n(vitest.extension.config.ts)"]
     TESTS --> UNIT["Unit Tests\n(vitest.config.ts)"]
     TESTS --> INTEGRATION["Integration Tests\n(vitest.integration.config.ts)"]
 
@@ -402,7 +403,9 @@ graph TB
 | `test:watch` | `vitest` | Watch mode for TDD |
 | `test:coverage` | `vitest run --coverage` | Generate coverage reports |
 | `test:integration` | `vitest run --config vitest.integration.config.ts` | Integration test suite |
-| `test:all` | Both unit and integration | Full test suite |
+| `test:all` | Both unit and integration | Excludes the extension and installer end-to-end suites |
+| `test:extension` | `vitest run --config vitest.extension.config.ts` | Verify the bundle after `npm run build:extension` |
+| `test:e2e` | `bash tests/e2e/run-matrix.sh` | Test installer scenarios against a mock |
 
 ### Coverage Requirements
 
@@ -454,13 +457,15 @@ const mockRecallResponse = {
 
 ### Integration Test Requirements
 
-Integration tests require a live AutoMem service. Set the following environment variable before running (the default is shown):
+Use a disposable AutoMem instance. For a test stack on the default port, set the API key to the value of that server’s `AUTOMEM_API_TOKEN` and run the suite.
 
 ```bash
-AUTOMEM_TEST_API_URL=http://localhost:8001
+export AUTOMEM_TEST_API_URL=http://localhost:8001
+export AUTOMEM_TEST_API_KEY=your-test-server-key
+AUTOMEM_REQUIRE_SERVICE=1 npm run test:integration
 ```
 
-`AUTOMEM_TEST_ENDPOINT` is the deprecated alias and is still read as a fallback. The suite builds its client from the endpoint alone and sends no API key.
+`AUTOMEM_TEST_ENDPOINT` is the deprecated alias for the URL. The suite reads `AUTOMEM_TEST_API_KEY` first and falls back to `AUTOMEM_TEST_API_TOKEN`. An unavailable or unhealthy service skips the local suite unless `AUTOMEM_REQUIRE_SERVICE=1` or `CI=true`, in which case the run fails.
 
 :::caution[Integration tests create real data]
 Integration tests store and recall actual memories in the AutoMem service. Use a dedicated test instance or clean up test memories after runs using tag-based deletion.
@@ -468,7 +473,7 @@ Integration tests store and recall actual memories in the AutoMem service. Use a
 
 ### CI/CD Integration
 
-The CI workflow ([`.github/workflows/ci.yml`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/.github/workflows/ci.yml)) runs on every PR and push to main, as three jobs.
+The CI workflow ([`.github/workflows/ci.yml`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/.github/workflows/ci.yml)) runs on every PR, merge group and push to main, as four jobs.
 
 **Check Links** (`links`) validates links in `README.md`, `INSTALLATION.md`, and `CHANGELOG.md` with lychee (fails build on broken links).
 
@@ -477,10 +482,12 @@ The CI workflow ([`.github/workflows/ci.yml`](https://github.com/verygoodplugins
 1. `npm run format:check` — Prettier (fails build on formatting differences)
 2. `npm run lint` — ESLint (fails build on errors)
 3. `npm run build` — TypeScript compilation (fails build on errors)
-4. `npm test` — Unit tests (fails build on failures)
-5. `npm run test:coverage` — Coverage report (non-blocking)
-6. `npm run test:e2e` — Headless installer end-to-end scenarios: it builds and packs a tarball and runs install and uninstall scenarios against an in-process mock (fails build on failures). A preceding step checks out `verygoodplugins/automem-website` so the harness can run its `public/install.sh` bootstrap scenario.
+4. Check for uncommitted changes after the build, including generated plugin files
+5. `npm run build:extension` and `npm run test:extension` — Build and verify the Claude Desktop bundle
+6. `npm test` — Unit tests (fails build on failures)
+7. `npm run test:coverage` — Coverage report (non-blocking)
+8. `npm run test:e2e` — Headless installer end-to-end scenarios: it builds and packs a tarball and runs install and uninstall scenarios against an in-process mock (fails build on failures). A preceding step checks out `verygoodplugins/automem-website` so the harness can run its `public/install.sh` bootstrap scenario.
 
 **Hook commands** (`hooks-windows`) runs on Windows. It builds the package, then runs `tests/installer/hook-commands.test.ts` with Vitest.
 
-Unit tests run in CI without an external AutoMem service. Integration tests are run manually or in dedicated integration environments.
+**AutoMem service integration** (`service-integration`) starts an isolated API on port 18011 with FalkorDB, Qdrant and placeholder embeddings. It runs `npm run test:integration` with `AUTOMEM_REQUIRE_SERVICE=1`.

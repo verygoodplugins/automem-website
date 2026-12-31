@@ -34,7 +34,7 @@ Dashed lines to Qdrant indicate optional vector search capabilities. The system 
 ```mermaid
 graph TB
     subgraph clients["External Clients"]
-        AITools["AI Tools<br/>Claude Desktop, Cursor"]
+        AITools["AI Tools<br/>Claude Desktop, Grok Build desktop"]
         CloudAI["Cloud AI Platforms<br/>ChatGPT, Claude.ai"]
         DirectAPI["Direct API Clients<br/>HTTP/REST"]
     end
@@ -89,14 +89,14 @@ graph TB
 
 ### MCP Bridge Position
 
-The mcp-automem package runs as a **local MCP server** between AI platforms and the AutoMem service. Standard MCP platforms (Claude Desktop, Cursor, Claude Code, Codex, GitHub Copilot, Antigravity, Grok) can connect to it via stdio transport, and most can use the MCP bridge instead. Cloud platforms (ChatGPT, Claude.ai, ElevenLabs) connect through the MCP bridge over HTTP. Direct API clients such as OpenClaw plugin mode can bypass the bridge entirely.
+The mcp-automem package runs as a **local MCP server** between AI platforms and the AutoMem service. Standard MCP platforms (Claude Desktop, Grok Build desktop, Claude Code, Codex, GitHub Copilot, Antigravity, Grok) can connect to it via stdio transport, and most can use the MCP bridge instead. Cloud platforms (ChatGPT, Claude.ai, ElevenLabs) connect through the MCP bridge over HTTP. Direct API clients such as OpenClaw plugin mode can bypass the bridge entirely.
 
 ```mermaid
 graph TB
     subgraph AI_Platforms["AI Platform Layer"]
         CD["Claude Desktop"]
         CC["Claude Code"]
-        CUR["Cursor IDE"]
+        CUR["Grok Build desktop"]
         COD["OpenAI Codex"]
         AG["Google Antigravity"]
         CGIT["GitHub Copilot"]
@@ -157,7 +157,7 @@ AutoMem's architecture separates concerns into distinct modules, each handling s
 | **Memory Classifier** | `automem/classification/` | Regex + LLM-based memory type classification | `MemoryClassifier`, `classify` |
 | **Health Monitor** | `scripts/health_monitor.py` | Drift detection, webhook alerts, optional auto-recovery | `HealthMonitor`, `check_consistency`, `send_alert`, `trigger_recovery` |
 
-The MCP bridge exposes six tools to AI platforms:
+The MCP bridge exposes six tools with full access. A read-only OAuth connection offers only `recall_memory` and `check_database_health`.
 
 | Tool | Purpose | Handler |
 |------|---------|---------|
@@ -204,7 +204,7 @@ graph TB
         Payload["Payload:<br/>Full memory properties<br/>for filtering"]
     end
 
-    StoreMemory -->|"1. Always succeeds"| GraphDB
+    StoreMemory -->|"1. Required graph write"| GraphDB
     StoreMemory -.->|"2. Best-effort"| VectorDB
 
     RecallMemory -->|"1. Keyword/Graph search"| GraphDB
@@ -227,9 +227,9 @@ graph TB
 
 **Key principles:**
 
-- **FalkorDB writes always succeed**: If Qdrant is unavailable, the memory is still persisted in the graph
+- **FalkorDB is required**. If Qdrant is unavailable, the memory is still persisted in the graph
 - **Qdrant operations are best-effort**: Failures are logged but don't block API responses
-- **Full redundancy**: Qdrant payloads contain complete memory properties, enabling recovery from either store
+- **Backups**. Keep [backups of your graph](/docs/operations/backup/). The vector index cannot restore the complete graph.
 - **Automatic sync repair**: `SyncWorker` monitors drift and queues missing embeddings for regeneration
 
 ---
@@ -321,12 +321,12 @@ AutoMem is designed to continue operating even when components fail. The most cr
 
 | Scenario | System Behavior | Code Reference |
 |----------|----------------|----------------|
-| **Qdrant unavailable at startup** | Logs warning, initializes with `state.qdrant = None`, graph operations continue normally | [`automem/api/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/api) |
-| **Qdrant fails during write** | Logs error, memory persists in FalkorDB, enrichment queued | [`automem/api/memory.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/memory.py) |
-| **Qdrant fails during recall** | Falls back to keyword/graph search only, returns results without vector scoring | [`automem/api/recall.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/recall.py) |
-| **Embedding provider unavailable** | A recall query falls back to a placeholder vector. The background worker retries instead, then leaves the memory for the sync worker. A `PATCH` that changes `content` and `POST /memory/batch` store a placeholder vector, which stays until you run `POST /admin/reembed` | [`automem/embedding/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding) |
-| **Enrichment worker crashes** | Failed jobs are logged, counted in `enrichment_stats`, and retried up to `ENRICHMENT_MAX_ATTEMPTS`; after that, `POST /enrichment/reprocess` re-queues memories that were not enriched | [`automem/enrichment/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment) |
-| **Consolidation scheduler fails** | Logs error, scheduler continues on next tick, control node tracks last successful runs | [`automem/consolidation/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation) |
+| **Qdrant unavailable at startup** | Logs warning, initializes with `state.qdrant = None`, graph operations continue normally | [`automem/api/`](https://github.com/verygoodplugins/automem/tree/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api) |
+| **Qdrant fails during write** | Logs error, memory persists in FalkorDB, enrichment queued | [`automem/api/memory.py`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/memory.py) |
+| **Qdrant fails during recall** | Falls back to keyword/graph search only, returns results without vector scoring | [`automem/api/recall.py`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/recall.py) |
+| **Embedding provider unavailable** | A recall query falls back to a placeholder vector. The background worker retries instead, then leaves the memory for the sync worker. A `PATCH` that changes `content` and `POST /memory/batch` store a placeholder vector, which stays until you run `POST /admin/reembed` | [`automem/embedding/`](https://github.com/verygoodplugins/automem/tree/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/embedding) |
+| **Enrichment worker crashes** | Failed jobs are logged, counted in `enrichment_stats`, and retried up to `ENRICHMENT_MAX_ATTEMPTS`; after that, `POST /enrichment/reprocess` re-queues memories that were not enriched | [`automem/enrichment/`](https://github.com/verygoodplugins/automem/tree/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/enrichment) |
+| **Consolidation scheduler fails** | Logs error, scheduler continues on next tick, control node tracks last successful runs | [`automem/consolidation/`](https://github.com/verygoodplugins/automem/tree/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/consolidation) |
 
 ---
 
@@ -388,7 +388,7 @@ graph TB
 **Worker responsibilities:**
 
 - **EnrichmentWorker**: Extracts entities (spaCy NER + regex), generates summaries, creates temporal/semantic links, detects patterns
-- **EmbeddingWorker**: Batches requests (20 items, 2-second timeout) to reduce API costs by 40-50%. If the batch call fails, the worker tries the items one at a time. If one of those fails too, the batch is retried up to `EMBEDDING_MAX_ATTEMPTS`, and no placeholder vector is stored
+- **EmbeddingWorker**: Batches requests (20 items, 2-second timeout) to reduce the number of provider calls. The [v0.6.0 changelog](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/CHANGELOG.md#L848-L858) reported 40-50% fewer API calls and less overhead. Savings depend on traffic and provider pricing. If the batch call fails, the worker tries the items one at a time. If one of those fails too, the batch is retried up to `EMBEDDING_MAX_ATTEMPTS`, and no placeholder vector is stored
 - **ConsolidationScheduler**: Runs five scheduled tasks on configurable intervals (Decay, Creative, Cluster, Forget, and Identity) using control node for persistence. Forget's interval defaults to 0, disabled, and Identity's interval defaults to 0, disabled, unless `IDENTITY_SYNTHESIS_ENABLED=true`
 - **SyncWorker**: Every `SYNC_CHECK_INTERVAL_SECONDS` (default one hour), compares memory IDs in FalkorDB and Qdrant, skipping memory types in `RECALL_EXCLUDED_TYPES`, and queues memories missing from Qdrant for embedding when they still have content. The 5% drift threshold belongs to the separate health monitor, not to this worker
 
@@ -482,12 +482,12 @@ AutoMem supports AI platforms through three integration strategies:
 These platforms can start the local MCP server themselves and talk to it over stdio. Most of them can also connect to the MCP bridge with OAuth or a header. [Choose Your Connection](/docs/getting-started/choose-your-connection/) says which to use. The paths below are where each one keeps its local setup:
 
 - **[Claude Desktop](/docs/platforms/claude-desktop/)**: JSON config in `claude_desktop_config.json`
-- **[Cursor IDE](/docs/platforms/cursor/)**: `.cursor/rules/automem.mdc` + `~/.cursor/mcp.json`
-- **[Claude Code](/docs/platforms/claude-code/)**: `~/.claude.json` MCP config
+- **[Grok Build desktop (formerly Cursor)](/docs/platforms/cursor/)** uses a plugin by default. Files mode writes `.cursor/rules/automem.mdc` and `~/.cursor/mcp.json`.
+- **[Claude Code](/docs/platforms/claude-code/)** uses the AutoMem marketplace plugin by default. [Enable auto-update](/docs/platforms/claude-code/#update-the-plugin) to keep it current.
 - **[OpenAI Codex](/docs/platforms/codex/)**: `~/.codex/config.toml` MCP config
 - **[Google Antigravity](/docs/platforms/antigravity/)**: MCP Store custom server config
 - **[GitHub Copilot](/docs/platforms/github-copilot/)**: Repository MCP configuration
-- **[Grok Build](/docs/platforms/grok/)**: `~/.grok/config.toml` MCP config
+- **[Grok Build CLI](/docs/platforms/grok/#grok-build)**: `~/.grok/config.toml` MCP config
 
 ### Remote MCP (Cloud Platforms)
 
@@ -495,7 +495,8 @@ These cloud platforms can't start a server on your machine, so they connect thro
 
 - **[ChatGPT](/docs/platforms/chatgpt/)** (Developer Mode)
 - **[Claude.ai & Mobile](/docs/platforms/claude-web/)** (web + iOS/Android)
-- **[Grok](/docs/platforms/grok/#remote-mcp-bridge)** (grok.com and Grok Bot)
+- **[grok.com](/docs/platforms/grok/#remote-mcp-bridge)**
+- **[Grok Bot](/docs/platforms/grok/#sign-in-to-the-synced-plugin)** uses the remote marketplace plugin from Grok Build desktop with a separate OAuth sign-in.
 - **[ElevenLabs Agents](/docs/platforms/elevenlabs/)**
 
 ### Direct API Integration
@@ -513,11 +514,13 @@ AutoMem implements two-tier authentication: standard API tokens for normal opera
 | `GET /health` | None (public) | - | `curl /health` |
 | `POST /memory` | `AUTOMEM_API_TOKEN` | `Authorization: Bearer <token>` | Standard operations |
 | `GET /recall` | `AUTOMEM_API_TOKEN` | `X-API-Key: <token>` | Alternative header |
-| `PATCH /memory/:id` | `AUTOMEM_API_TOKEN` | `?api_key=<token>` | Query param (discouraged) |
+| `PATCH /memory/:id` | `AUTOMEM_API_TOKEN` | `Authorization: Bearer <token>` | Standard operations |
 | `POST /admin/reembed` | Both tokens | `Authorization: Bearer <token>` + `X-Admin-Token: <admin_token>` | Admin operations |
 | `POST /enrichment/reprocess` | Both tokens | Same as above | Admin operations |
 
-Token validation is handled by `require_api_token()` in [`automem/api/`](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370/automem/api), which an `@app.before_request` hook calls and which checks headers and query parameters in order of preference. Admin endpoints additionally validate the `X-Admin-Token` (or `X-Admin-Api-Key`) header.
+Token validation is handled by `require_api_token()` in [`automem/api/`](https://github.com/verygoodplugins/automem/tree/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api), which an `@app.before_request` hook calls and which checks headers and query parameters in order of preference. Admin endpoints additionally validate the `X-Admin-Token` (or `X-Admin-Api-Key`) header.
+
+For remote MCP, the [OAuth sign-in page](/docs/getting-started/choose-your-connection/#read-only-or-read-and-write) lets each app request its own connection. Enter the API token only on your bridge. The app receives its own credentials.
 
 For full details, see [Authentication](/docs/reference/authentication/).
 
@@ -538,9 +541,9 @@ AutoMem's behavior is controlled through environment variables loaded from proce
 | `QDRANT_URL` | Vector database endpoint | _unset_ | Optional; enables semantic search |
 | `VECTOR_SIZE` | Embedding dimension | `1024` | Must match Qdrant collection |
 | `EMBEDDING_PROVIDER` | Provider selection mode | `auto` | `auto`, `voyage`, `openai`, `local`, `ollama`, `placeholder` |
-| `PORT` | Flask API port | `8001` | **Must be set explicitly on Railway** |
+| `PORT` | Flask API port | `8001` | On Railway, set it to match the port used by the bridge |
 
-The local MCP server reads two environment variables:
+For a local MCP connection, start with these two environment variables.
 
 | Variable | Purpose | Default |
 |----------|---------|---------|
@@ -559,8 +562,8 @@ AutoMem supports three deployment modes, each optimized for different use cases.
 
 | Environment | Use Case | Services | Networking | Data Persistence |
 |------------|----------|----------|------------|------------------|
-| **Local Docker** | Development, testing, privacy | `docker-compose.yml`: API, FalkorDB, Qdrant | Localhost ports | Named volumes: `falkordb_data`, `qdrant_data` |
-| **Railway Cloud** | Production, multi-device, team collaboration | Railway services with persistent volumes | IPv6 `*.railway.internal` DNS | 50GB volume per service, automated backups |
+| **Local Docker** | Development, testing, privacy | API, FalkorDB, Qdrant | [Prebuilt stack](/docs/getting-started/docker/#prebuilt-image) publishes only the API on loopback. Source Compose publishes the API on all interfaces by default | Named volumes: `falkordb_data`, `qdrant_data` |
+| **Railway Cloud** | Production, multi-device, team collaboration | Railway services with persistent volumes | IPv6 `*.railway.internal` DNS | Size volumes and configure backups for your deployment |
 | **Bare API** | Development without Docker | Manual Flask process | External FalkorDB required | Depends on external services |
 
 For detailed deployment guides, see [Railway Deployment](/docs/deployment/railway/) and [Docker Deployment](/docs/deployment/docker/).
@@ -572,7 +575,7 @@ For detailed deployment guides, see [Railway Deployment](/docs/deployment/railwa
 - **Installation**: [Getting Started](/docs/getting-started/introduction/) covers local development, Docker Compose, and Railway deployment
 - **Core Concepts**: [Memory Model](/docs/core-concepts/memory-model/), [Relationship Types](/docs/core-concepts/relationship-types/), [Hybrid Search](/docs/core-concepts/hybrid-search/)
 - **API Usage**: [Memory Operations](/docs/reference/api/memory-operations/), [Recall Operations](/docs/reference/api/recall-operations/), [Consolidation Operations](/docs/reference/api/consolidation/)
-- **Platform Guides**: [Claude Desktop](/docs/platforms/claude-desktop/), [Cursor IDE](/docs/platforms/cursor/), [Claude Code](/docs/platforms/claude-code/), [ChatGPT](/docs/platforms/chatgpt/)
+- **Platform Guides**: [Claude Desktop](/docs/platforms/claude-desktop/), [Grok Build desktop](/docs/platforms/cursor/), [Claude Code](/docs/platforms/claude-code/), [ChatGPT](/docs/platforms/chatgpt/)
 - **Operations**: [Health Monitoring](/docs/operations/health/), [Backup & Recovery](/docs/operations/backup/), [Performance Tuning](/docs/operations/performance/)
 - **CLI Reference**: [Setup & Installation](/docs/cli/setup/), [Platform Installers](/docs/cli/platform-installers/)
 - **Development**: [Project Structure](/docs/development/structure/), [Local Setup](/docs/development/local-setup/), [Testing](/docs/development/testing/)

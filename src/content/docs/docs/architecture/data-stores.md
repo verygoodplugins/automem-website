@@ -96,6 +96,8 @@ FalkorDB is a Redis-compatible graph database that stores memories as nodes with
 | `FALKORDB_PASSWORD` | _(none)_ | Authentication password |
 | `FALKORDB_GRAPH` | `memories` | Graph database name |
 
+From v0.18.0 [Docker Compose](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/docker-compose.yml#L20-L43) applies `FALKORDB_PASSWORD` to FalkorDB itself with `--requirepass` and passes it to AutoMem. Leave out spaces, tabs and line breaks. When upgrading, give any other clients of that database the same password.
+
 **Connection Initialization:** The Flask app establishes the connection at startup via `init_falkordb()` ([automem/stores/runtime_clients.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/stores/runtime_clients.py)).
 
 ### Persistence Configuration

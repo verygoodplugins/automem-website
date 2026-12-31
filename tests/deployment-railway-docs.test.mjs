@@ -68,8 +68,8 @@ test('one-click template section lists the template services and their prebuilt 
   assert.ok(section, 'expected the One-Click Template section before Manual Deployment');
   for (const [service, image] of [
     ['automem', 'ghcr.io/verygoodplugins/automem:stable'],
-    ['falkordb', 'falkordb/falkordb:latest'],
-    ['qdrant', 'qdrant/qdrant'],
+    ['falkordb', 'falkordb/falkordb:v4.20.7'],
+    ['qdrant', 'qdrant/qdrant:v1.11.3'],
     ['mcp-automem', 'ghcr.io/verygoodplugins/mcp-automem:stable'],
   ]) {
     assert.ok(section[1].includes(`| \`${service}\` | \`${image}\` |`), `table lists ${service}`);
@@ -111,4 +111,14 @@ test('Compose download pins FalkorDB and tells existing users to keep their imag
   assert.ok(page.includes(`The file now pins \`${image}\``), 'expected the page to name the pinned image');
   // A plain `docker compose pull` would also move older copies' `latest` FalkorDB image.
   assert.match(page, /run `docker compose pull automem`/);
+});
+
+test('Railway enforces the database password and keeps API and bridge settings distinct', async () => {
+  const page = await readRailwayPage();
+  assert.ok(page.includes('--requirepass ${{FALKOR_PASSWORD}}'));
+  assert.ok(page.includes('FALKORDB_PASSWORD=${{falkordb.FALKOR_PASSWORD}}'));
+  assert.match(page, /NOAUTH Authentication required/);
+  assert.doesNotMatch(page, /do not add .?--requirepass|only work in Railway templates/i);
+  assert.ok(page.includes('AUTOMEM_MCP_URL=https://memory.example.com/mcp'));
+  assert.match(page, /MCP_PUBLIC_URL.*https:\/\/memory\.example\.com/);
 });

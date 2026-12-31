@@ -10,12 +10,12 @@ sidebar:
 - [automem/search/runtime_recall_helpers.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/search/runtime_recall_helpers.py) — Vector/keyword/trending search helpers
 - [automem/utils/scoring.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/utils/scoring.py) — Scoring algorithm (`_compute_metadata_score`)
 - [automem/config.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/config.py) — Score weight and recall tuning configuration
-- [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/index.ts) — MCP `recall_memory` tool
-- [src/recall-memory.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/recall-memory.ts) — MCP recall response budgeting and formatting
-- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/automem-client.ts) — HTTP client and response normalization
+- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/mcp-surface.ts) — MCP `recall_memory` tool
+- [src/recall-memory.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/recall-memory.ts) — MCP recall response budgeting and formatting
+- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/automem-client.ts) — HTTP client and response normalization
 :::
 
-The recall system provides a single unified endpoint that supports multiple search strategies. It combines 10 scoring components into a hybrid ranking system and supports both basic retrieval and advanced graph expansion. Authentication is required via `Authorization: Bearer <token>` header or `X-API-Key` header.
+The recall system provides a single unified endpoint that supports multiple search strategies. It combines 10 scoring components into a hybrid ranking system and supports both basic retrieval and advanced graph expansion. Use an `Authorization: Bearer <token>` or `X-API-Key` header for [authentication](/docs/reference/authentication/).
 
 ## Endpoint Overview
 
@@ -69,7 +69,7 @@ Tag filtering uses pre-computed `tag_prefixes` stored in both FalkorDB and Qdran
 | `start` | string | — | ISO 8601 start timestamp |
 | `end` | string | — | ISO 8601 end timestamp |
 
-Time queries are parsed by `_parse_time_expression()` from `automem/utils/time.py`, which supports expressions like `"last 7 days"`, `"yesterday"`, `"last month"`. Explicit timestamps override natural language queries.
+Time queries are parsed by `_parse_time_expression()` from `automem/utils/time.py`, which supports expressions like `"last 7 days"`, `"yesterday"`, `"last month"`. Explicit timestamps override natural language queries. From v0.18.0, a negative or out-of-range day count in [`last N days`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/utils/time.py#L139-L147) leaves the time filter unset.
 
 ### Context Hint Parameters
 

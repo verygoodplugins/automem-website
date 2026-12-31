@@ -1,13 +1,33 @@
 ---
 title: Changelog
-description: Release history for AutoMem and MCP AutoMem.
+description: Release history for AutoMem, MCP AutoMem and the Graph Viewer.
 ---
 
-All notable releases for **AutoMem** (the memory server) and **MCP AutoMem** (the MCP client) are documented here.
+Selected releases of **AutoMem** (the memory server), **MCP AutoMem** (the client package) and the **Graph Viewer**.
 
 ---
 
 ## December 2026
+
+### MCP 0.21.0 · Grok Build and Claude connectors
+**2026-12-30**
+
+The [Grok Build desktop marketplace](/docs/platforms/cursor/) separates local and remote plugins. The installer distinguishes the desktop app (formerly Cursor) from the Grok Build CLI and points Grok Bot users to the [Grok guide](/docs/platforms/grok/). After OAuth setup, the installer can offer a link to add AutoMem to Claude. Hermes now gets memory rules in `SOUL.md`.
+
+### MCP 0.20.0 · Docker-first setup and remote plugins
+**2026-12-26**
+
+The [guided installer](/docs/cli/setup/) defaults to local Docker and can connect supported clients to a remote MCP bridge. Claude Code gains an `automem-remote` plugin for OAuth or header authentication. The package checks whether an endpoint is the API or the bridge before sending a key.
+
+### Graph Viewer 0.7.0 · Live recalls
+**2026-12-26**
+
+[Live Activity](/docs/graph-viewer/overview/#live-activity) highlights the memories returned by a recall on AutoMem 0.18.0 and later. You can choose how many memories to load and expand a neighborhood without moving the rest of a settled graph.
+
+### 0.18.0 · Remote tools and bridge discovery
+**2026-12-26**
+
+The remote bridge now uses the MCP package for all six tools. The API can advertise the bridge URL in `/health`, returns score weights in `/recall` and includes up to 25 result IDs in each recall event. Docker Compose now enforces `FALKORDB_PASSWORD` when set. Check [Railway password protection](/docs/deployment/railway/#step-1-falkordb-service) if you deployed an older template.
 
 ### 0.17.0 · OAuth Sign-In & Original-Text Search
 **2026-12-24**
@@ -86,7 +106,7 @@ Keyword scoring for vector results with a softer adaptive floor — recall quali
 ### MCP 0.14.0 · OpenClaw Plugin-First & Antigravity
 **2026-04-23**
 
-Plugin-first memory parity for OpenClaw with a shared policy module across plugin, MCP, and skill modes — all three installation paths now surface the same typed tools. Google Antigravity setup templates added as a first-class platform. The standalone Claude Code plugin is deprecated in favor of `npx @verygoodplugins/mcp-automem claude-code` (see [DEPRECATION.md](https://github.com/verygoodplugins/mcp-automem/blob/main/DEPRECATION.md)). Windows users get a `python-command.sh` wrapper so hooks resolve the correct interpreter. Hooks hardened with stdin parsing, truncation guards, and dedup checks.
+Plugin-first memory parity for OpenClaw with a shared policy module across plugin, MCP, and skill modes — all three installation paths now surface the same typed tools. Google Antigravity setup templates added as a first-class platform. This release deprecated the Claude Code plugin. The [June reversal](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/DEPRECATION.md) restored it as the recommended installation method. Windows users get a `python-command.sh` wrapper so hooks resolve the correct interpreter. Hooks hardened with stdin parsing, truncation guards, and dedup checks.
 
 ---
 

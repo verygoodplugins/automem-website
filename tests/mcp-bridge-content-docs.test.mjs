@@ -56,10 +56,10 @@ test('MCP bridge source notes cover index.ts, mcp-surface.ts, and automem-client
 test('MCP bridge links added or repinned for this change use recorded release pins', async () => {
   const page = await readPage();
   const touched = [
-    ['mcp-automem', 'src/env.ts#L12-L24'],
-    ['automem', 'mcp-sse-server/server.js#L713-L720'],
-    ['automem', 'mcp-sse-server/server.js#L1602-L1650'],
-    ['automem', 'mcp-sse-server/server.js#L1085-L1170'],
+    ['mcp-automem', 'src/env.ts#L375-L389'],
+    ['mcp-automem', 'src/automem-client.ts#L862-L927'],
+    ['mcp-automem', 'src/mcp-surface.ts#L566-L670'],
+    ['mcp-automem', 'src/recall-memory.ts#L428-L528'],
     ['automem', 'automem/runtime_wiring.py#L82-L84'],
   ];
 
@@ -84,11 +84,11 @@ test('MCP bridge links added or repinned for this change use recorded release pi
 test('MCP bridge entry-mode diagram anchors the server and tool handler in mcp-surface.ts', async () => {
   const diagram = await readEntryModeDiagram();
 
-  assert.match(diagram, /Mode Detection<br\/>src\/index\.ts:30-31/);
-  assert.match(diagram, /installStdioErrorGuards\(\)<br\/>src\/index\.ts:102-112/);
-  assert.match(diagram, /StdioServerTransport<br\/>src\/index\.ts:448"/);
-  assert.match(diagram, /new Server\(\)<br\/>src\/mcp-surface\.ts:1026"/);
-  assert.match(diagram, /CallToolRequestSchema<br\/>handler<br\/>src\/mcp-surface\.ts:1038"/);
+  assert.match(diagram, /Mode Detection<br\/>src\/index\.ts:44-45/);
+  assert.match(diagram, /installStdioErrorGuards\(\)<br\/>src\/index\.ts:127-137/);
+  assert.match(diagram, /StdioServerTransport<br\/>src\/index\.ts:561"/);
+  assert.match(diagram, /new Server\(\)<br\/>src\/mcp-surface\.ts:881"/);
+  assert.match(diagram, /CallToolRequestSchema<br\/>handler<br\/>src\/mcp-surface\.ts:893"/);
 });
 
 test('MCP bridge entry-mode diagram drops the pre-extraction index.ts anchors', async () => {
@@ -153,8 +153,8 @@ test('MCP bridge documents batch associations for the mcp-sse-server client', as
   assert.match(batch[1], /`\{ associations \}`/);
   assert.match(batch[1], /1-500 entries/);
   assert.match(batch[1], /`memory1_id`, `memory2_id`, `type`, and `strength`/);
-  assert.match(batch[1], /mcp-sse-server\/server\.js#L713-L720/);
-  assert.match(batch[1], /mcp-sse-server\/server\.js#L1602-L1650/);
+  assert.match(batch[1], /src\/automem-client\.ts#L862-L927/);
+  assert.match(batch[1], /src\/mcp-surface\.ts#L566-L670/);
 });
 
 test('MCP bridge PORT caution describes a port mismatch, not a Flask :5000 default', async () => {
@@ -171,4 +171,14 @@ test('MCP bridge PORT caution describes a port mismatch, not a Flask :5000 defau
 
   assert.doesNotMatch(page, /defaults to `:5000`/);
   assert.doesNotMatch(caution[1], /:5000|port 5000/);
+});
+
+test('bridge documents the shared tool modes and safe retry limits', async () => {
+  const page = await readPage();
+  assert.match(page, /AutoMem v0\.18\.0 the bridge serves all six tools/);
+  assert.match(page, /`memories` \| object\[\] \| Batch mode/);
+  assert.match(page, /`supersedes_memory_id`/);
+  assert.doesNotMatch(page, /Custom memory ID/);
+  assert.match(page, /retries a `POST` only after a `429` or when no connection opened/);
+  assert.match(page, /never retries a bulk delete by tag or a health probe/);
 });
