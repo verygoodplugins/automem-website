@@ -5,13 +5,15 @@ sidebar:
   order: 2
 ---
 
-This page covers deploying AutoMem using Docker Compose for local development and self-hosted production environments. Docker Compose provides a complete, isolated stack with FalkorDB, Qdrant, and the Flask API running in containers with persistent volumes.
+For a first install, use the [guided installer](/docs/getting-started/quick-start/). It defaults to local Docker and generates keys for a new server. Run the commands below from the server checkout, normally `~/.automem/server` after a guided install. Check that directory’s `.env` for `AUTOMEM_API_HOST_PORT` and `AUTOMEM_API_TOKEN` before connecting a client.
+
+This page describes the repository’s `docker-compose.yml`. If you downloaded the [prebuilt Compose file](/docs/getting-started/docker/#prebuilt-image), its API service is called `automem` and it requires your own keys. Docker Compose provides a complete, isolated stack with FalkorDB, Qdrant, and the Flask API running in containers with persistent volumes.
 
 For cloud deployment on Railway, see [Railway Deployment](/docs/deployment/railway/). For environment variable reference across all deployment types, see the [Configuration Reference](/docs/reference/configuration/).
 
 ## Service Architecture
 
-Docker Compose orchestrates three services defined in [`docker-compose.yml`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docker-compose.yml): the Flask API, FalkorDB graph database (which includes its own browser UI on port 3000 for local graph inspection), and the Qdrant vector store.
+Docker Compose orchestrates three services defined in [`docker-compose.yml`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/docker-compose.yml): the Flask API, FalkorDB graph database (which includes its own browser UI on port 3000 for local graph inspection), and the Qdrant vector store.
 
 ```mermaid
 graph TB
@@ -78,14 +80,14 @@ If FalkorDB won't start after an update, your data is still in the volume. Set t
 
 ## Volume Configuration
 
-Docker Compose defines three named volumes for persistent data and one bind mount for source code. This ensures data survives container restarts and makes source files available inside the API container for local iteration.
+Docker Compose defines three named volumes for persistent data and three bind mounts for source code and backup directories. This ensures data survives container restarts and makes source files available inside the API container for local iteration.
 
 ### Volume Persistence Strategy
 
 | Volume | Container Path | Purpose | Persistence Level | Backup Strategy |
 |---|---|---|---|---|
-| `falkordb_data` | `/data` | RDB snapshots + AOF (append-only file) | High (every 60s or 1 key change) | Export via `redis-cli SAVE` to `/backups` |
-| `qdrant_data` | `/qdrant/storage` | Vector collections + write-ahead log | High (write-ahead log) | Export via Qdrant API to `/backups` |
+| `falkordb_data` | `/data` | RDB snapshots + AOF (append-only file) | RDB after 60s with at least one change, AOF synced every second | `SAVE` writes to `/data`. Export a separate backup with `scripts/backup_automem.py` |
+| `qdrant_data` | `/qdrant/storage` | Vector collections + write-ahead log | High (write-ahead log) | Export with `scripts/backup_automem.py` |
 | `fastembed_models` | `/root/.config/automem/models` | Downloaded ONNX embedding models | Medium (cache, re-downloadable) | Not backed up (excluded in .gitignore) |
 | `.` (bind mount) | `/app` | Source code for local iteration | N/A (host filesystem) | Git repository |
 | `./backups/falkordb` | `/backups` | Manual RDB exports | N/A (host filesystem) | Excluded in .gitignore |
@@ -111,7 +113,7 @@ The Flask API service accepts environment variables for configuration. Most have
 
 | Variable | Docker Compose Default | Purpose | Notes |
 |---|---|---|---|
-| `PORT` | `8001` | Flask API port | Must match container port mapping |
+| `PORT` | `8001` | Flask API port | Set `AUTOMEM_API_HOST_PORT` to change the published port |
 | `AUTOMEM_API_TOKEN` | `${AUTOMEM_API_TOKEN:-test-token}` | Client authentication | Set via shell or `.env` |
 | `ADMIN_API_TOKEN` | `${ADMIN_API_TOKEN:-test-admin-token}` | Admin endpoint authentication | Set via shell or `.env` |
 | `FALKORDB_HOST` | `falkordb` | FalkorDB service name | Docker internal DNS resolution |
@@ -133,6 +135,7 @@ The Flask API service accepts environment variables for configuration. Most have
 | `AUTOMEM_MODELS_DIR` | `/root/.config/automem/models` | FastEmbed model cache | Must match volume mount path |
 | `MEMORY_CONTENT_HARD_LIMIT` | `2000` | Max memory content length (chars) | Content over this is rejected |
 | `MEMORY_AUTO_SUMMARIZE` | `true` | Auto-summarize oversized content | Set `false` to disable |
+| `AUTOMEM_MCP_URL` | Empty | Public bridge URL ending in `/mcp` | Advertised in `/health` when valid. The Compose stack itself does not include a bridge |
 | `QDRANT_TIMEOUT_SECONDS` | `${QDRANT_TIMEOUT_SECONDS:-}` | Qdrant client request timeout | Empty by default (client library default applies) |
 | `QDRANT_ENSURE_PAYLOAD_INDEXES` | `true` | Create Qdrant payload indexes at startup | Set `false` to skip |
 
@@ -198,7 +201,7 @@ The Makefile provides commands for common Docker Compose operations. These comma
 | `make dev` | `docker compose up --build` | Start all services, rebuild images if Dockerfile changed | None |
 | `make stop` | `docker compose down` | Stop containers, preserve volumes | None |
 | `make logs` | `docker compose logs -f flask-api` | Follow Flask API logs in real-time | None |
-| `make test-integration` | Start services, run `pytest -rs -m integration`, keep running | Run integration test suite against local Docker stack | None (uses test tokens) |
+| `make test-integration` | Start services, run `pytest -rs -m integration`, keep running | Run integration test suite against local Docker stack | Writes test data. Use a disposable stack |
 | `make clean` | `docker compose down -v` | Stop containers, remove volumes | **High** — deletes all memory data |
 
 ### Starting Services
@@ -298,5 +301,5 @@ Data can be migrated using backup/restore scripts:
    python scripts/backup_automem.py --backup-dir ./backups/
    ```
 2. **Import to Railway**:
-   - Use GitHub Actions backup workflow to populate Railway from exported snapshots
+   - Run `scripts/restore_from_backup.py` with the backup directory, timestamp and destination database settings. A restore replaces existing data, so verify the target first.
    - See [Backup & Recovery](/docs/operations/backup/) for full restore procedures

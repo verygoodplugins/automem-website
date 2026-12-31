@@ -47,11 +47,11 @@ All memories contain the following properties:
 |---|---|---|---|
 | `id` | string (UUID) | Yes | Unique identifier, always generated server-side (an `id` sent in the request is ignored) |
 | `content` | string | Yes | The actual memory text (minimum 1 character) |
-| `type` | string | Yes | Classification from the `MEMORY_TYPES` set, or the `Memory` fallback. An explicit `type` in the request is stored as sent |
+| `type` | string | Yes | Classification from the `MEMORY_TYPES` set, or the `Memory` fallback. The server normalizes known aliases and preserves custom type names |
 | `confidence` | float | Yes | Classification confidence score (0.0-1.0). Defaults to `0.9` when the request sets `type`; a `confidence` sent without `type` is ignored |
 | `importance` | float | Yes | User-specified importance (0.0-1.0, default: 0.5) |
 | `timestamp` | string (ISO 8601) | Yes | When the memory was created or occurred |
-| `tags` | array[string] | No | Hierarchical categorization tags (e.g., `["project:automem", "decision"]`) |
+| `tags` | array[string] | No | Category and project tags (e.g., `["automem", "decision"]`) |
 | `tag_prefixes` | array[string] | No | Pre-computed lowercase tag prefixes for fast filtering |
 | `metadata` | object | No | Flexible JSON object for custom fields |
 | `embedding` | array[float] | No | Vector for semantic search. Its length is the effective `VECTOR_SIZE` (default 1024); while `VECTOR_SIZE_AUTODETECT` is on (the default), an existing Qdrant collection's dimension is adopted instead |
@@ -120,7 +120,7 @@ graph TB
 | `Context` | Situational background, circumstances, what was happening | "During database migration sprint in Q3 2024" |
 
 :::caution
-`"Memory"` is the fallback type returned by the classifier when no regex pattern matches and the LLM is unavailable or returns nothing usable (confidence: 0.3). It is not one of the seven canonical types, and `POST /memory` stores it as returned: nothing in the store path maps it to `"Context"`. `TYPE_ALIASES` normalizes the types the LLM returns, but the store path does not apply it, so a stored memory can carry `"Memory"`, and an explicit `type` in the request is stored exactly as sent.
+`"Memory"` is the fallback type returned by the classifier when no regex pattern matches and the LLM is unavailable or returns nothing usable (confidence: 0.3). The server keeps that fallback as `"Memory"`. If you explicitly send lowercase `"memory"`, the server recognizes it as an alias for `"Context"`. See [Type Validation](#type-validation).
 :::
 
 ---
@@ -131,7 +131,7 @@ graph TB
 
 AutoMem employs a hybrid classification system that balances speed, cost, and accuracy:
 
-1. **Explicit Type** (preferred): Client provides `type` field in POST request. It is stored as sent, with confidence `0.9` unless the request sets `confidence`
+1. **Explicit Type** (preferred): Client provides `type` field in POST request. The server normalizes known aliases, with confidence `0.9` unless the request sets `confidence`
 2. **Regex Pattern Matching** (fast, free): Checks content against predefined patterns
 3. **LLM Fallback** (accurate): Uses the model in `CLASSIFICATION_MODEL` (default `gpt-4o-mini`) when patterns don't match
 
@@ -154,7 +154,7 @@ graph TB
 
     Start --> Explicit
 
-    Explicit -->|"Yes: stored as sent"| Decision
+    Explicit -->|"Yes: normalize known aliases"| Decision
     Explicit -->|No| Regex
 
     Regex --> Match
@@ -240,7 +240,7 @@ sequenceDiagram
     Client->>API: "POST /memory<br/>{content, type?}"
 
     alt type explicitly provided
-        API->>API: "Use provided type"
+        API->>API: "Normalize known type aliases"
     else type not provided
         API->>Classifier: "classify(content)"
 
@@ -273,7 +273,7 @@ Memories support optional temporal validity windows:
 | Property | Purpose | Use Case |
 |---|---|---|
 | `t_valid` | Earliest time this memory is valid | Future-dated reminders, scheduled knowledge |
-| `t_invalid` | Latest time this memory is valid | Expiring credentials, time-bound decisions |
+| `t_invalid` | Latest time this memory is valid | Limited-time offers, time-bound decisions |
 
 ### Query Behavior
 
@@ -288,8 +288,8 @@ By default, `/recall` excludes memories where:
 
 **Example Scenarios:**
 
-1. **Future-dated memory:** Set `t_valid` to a future date — the memory is not searchable until that date arrives.
-2. **Expiring credential:** Set `t_invalid` to an expiry date — the memory is automatically excluded from search after that date.
+1. **Future-dated memory:** Set `t_valid` to a future date — current-state recall skips the memory until that date.
+2. **Temporary policy:** Set `t_invalid` to an expiry date — current-state recall skips the memory from that date onward.
 
 ---
 
@@ -343,6 +343,7 @@ Memories are stored as nodes with the `Memory` label. Node properties directly m
 - Relationships connect memories (see [Relationship Types](/docs/core-concepts/relationship-types/))
 - Cypher queries enable graph traversal
 - AutoMem does not create FalkorDB indexes on `Memory` properties at startup or on write. `scripts/restore_from_backup.py` creates an `id` index on each restored node label, including `Memory`, and the index stays after the restore
+- A separate full-text index on the `MemoryOriginalText` label lets [recall search the original text](/docs/reference/api/recall-operations/#original-text-search) of summarized memories
 
 ### Qdrant (Vector Database)
 
@@ -459,7 +460,7 @@ sequenceDiagram
     C->>API: POST /memory<br/>{content, tags, importance}
 
     alt Type provided
-        API->>API: Use explicit type
+        API->>API: Normalize known type aliases
     else Auto-classify
         API->>CL: classify(content)
         CL->>CL: Try regex patterns
@@ -492,14 +493,14 @@ sequenceDiagram
 ### Content Validation
 
 - **Minimum length:** 1 character (empty strings rejected)
-- **Soft limit:** `MEMORY_CONTENT_SOFT_LIMIT` = 500 characters — content between 500–2000 chars triggers auto-summarization to a ~300 character target (when `MEMORY_AUTO_SUMMARIZE=true`)
+- **Soft limit:** `MEMORY_CONTENT_SOFT_LIMIT` = 500 characters — content over 500 characters and within the hard limit can be summarized to a target of 300 characters when `MEMORY_AUTO_SUMMARIZE=true` and an OpenAI client is available
 - **Hard limit:** `MEMORY_CONTENT_HARD_LIMIT` = 2000 characters — content exceeding this is rejected with `400 Bad Request`
 - **Encoding:** UTF-8
 
 ### Type Validation
 
 - The classifier assigns one of: `Decision`, `Pattern`, `Preference`, `Style`, `Habit`, `Insight`, `Context`, or the `Memory` fallback (confidence `0.3`) when no pattern matches and the LLM returns nothing usable
-- An explicit `type` is not checked: `POST /memory` and `POST /memory/batch` store whatever string the request sends, without rejecting unknown values or mapping them through `TYPE_ALIASES`, so send the canonical spelling
+- On `POST /memory`, `POST /memory/batch` and `PATCH /memory/:id`, [an explicit type](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/memory.py#L186-L195) must be a non-empty string. The server checks the trimmed value against [known names and aliases](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/config.py#L185-L243). For example, `decision` becomes `Decision` and `analysis` becomes `Insight`. Unknown strings are preserved as custom types
 
 ### Confidence Validation
 

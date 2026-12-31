@@ -129,7 +129,7 @@ sequenceDiagram
 | `vector_count` | integer \| null | Vector-sync-eligible points in Qdrant, excluding the same types (null if unavailable) |
 | `sync_status` | string | Drift status between FalkorDB and Qdrant: `"synced"`, `"drift_detected"`, `"orphaned_vectors"`, or `"unknown"` |
 | `original_text_index` | string | State of the FalkorDB index behind original-text search: `"ready"`, `"building"`, `"failed"`, `"unavailable"`, or `"unknown"` (from v0.17.0) |
-| `vector_dimensions` | object | Embedding dimension info: `configured` (from `VECTOR_SIZE`), `effective` (provider-reported), `collection` (Qdrant collection size), `mismatch` (boolean: `true` when `collection` differs from `configured`; `false` when Qdrant is unavailable; it does not change `status`) |
+| `vector_dimensions` | object | Embedding dimension info: `configured` (from `VECTOR_SIZE`), `effective` (dimension in use, which can follow an existing collection when autodetection is enabled), `collection` (Qdrant collection size), `mismatch` (boolean: `true` when `collection` differs from `configured`; `false` when Qdrant is unavailable; it does not change `status`) |
 | `enrichment` | object | Enrichment queue metrics (see below) |
 | `embedding` | object | Embedding worker metrics (see below), from v0.17.0 |
 | `graph` | string | FalkorDB graph name (`FALKORDB_GRAPH` env variable) |

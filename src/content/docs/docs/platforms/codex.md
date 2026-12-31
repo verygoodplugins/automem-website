@@ -5,13 +5,7 @@ sidebar:
   order: 4
 ---
 
-OpenAI Codex is an AI coding assistant that operates in three modes: CLI, IDE extensions, and cloud agent at [chatgpt.com/codex](https://chatgpt.com/codex). AutoMem integrates via MCP, providing persistent memory across all three modes.
-
-**Key characteristics:**
-- Configuration format: **TOML** (not JSON like other platforms)
-- Rule system: `AGENTS.md` file for memory-first instructions
-- Authentication: Requires ChatGPT Plus, Pro, Team, Edu, or Enterprise account
-- Memory persists across CLI, IDE, and cloud agent modes
+The guided installer connects Codex on this computer to AutoMem. Run `npx @verygoodplugins/mcp-automem@latest install --clients codex` from your project. The [marketplace plugin](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/plugins/automem/README.md#codex-and-grok-build) adds memory instructions and skills only. You still need a working MCP connection.
 
 The integration consists of two components:
 1. **MCP server configuration** in `~/.codex/config.toml`
@@ -53,7 +47,7 @@ It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the *
 
 - **Railway:** open the `automem` service, then **Variables**.
 - **Docker, set up by the installer:** look in `~/.automem/server/.env`.
-- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **Downloaded Compose file:** use the key you set in `.env` beside `compose.yaml`. Only the source checkout defaults to `test-token`.
 - **InstaPods:** it is the key in the email you got.
 
 Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
@@ -67,13 +61,12 @@ graph TB
     subgraph "Codex Execution Modes"
         CLI["Codex CLI — Terminal commands"]
         IDE["Codex IDE Extension — Editor integration"]
-        CLOUD["Codex Cloud Agent — chatgpt.com/codex"]
     end
 
     subgraph "Configuration Layer"
         TOML["~/.codex/config.toml — MCP server definition"]
         AGENTS["AGENTS.md — Memory rules template"]
-        ENV["Environment Variables — AUTOMEM_API_URL / AUTOMEM_API_KEY"]
+        ENV["~/.codex/automem/connection.json"]
     end
 
     subgraph "MCP Server Process"
@@ -89,12 +82,10 @@ graph TB
 
     CLI --> TOML
     IDE --> TOML
-    CLOUD --> TOML
 
     TOML --> NPX
     AGENTS -.->|"Instructions"| CLI
     AGENTS -.->|"Instructions"| IDE
-    AGENTS -.->|"Instructions"| CLOUD
     ENV -.->|"Read by"| NPX
 
     NPX --> STDIO
@@ -103,9 +94,9 @@ graph TB
     CLIENT --> API
 ```
 
-**Configuration resolution:**
+**Guided install with a local MCP server**
 1. Codex reads `~/.codex/config.toml` for MCP server definitions
-2. MCP server is spawned as a child process with environment variables
+2. Codex launches the MCP server with the saved connection file. With an MCP bridge, it connects directly to the configured URL and skips the local process.
 3. Server exposes tools via stdio transport
 4. Codex reads `AGENTS.md` for memory usage instructions
 5. AI follows instructions to call memory tools proactively
@@ -119,7 +110,7 @@ graph TB
 | Requirement | Details |
 |-------------|---------|
 | Codex CLI | `npm install -g @openai/codex` or `brew install codex` |
-| Authentication | ChatGPT Plus, Pro, Team, Edu, or Enterprise account |
+| Authentication | [ChatGPT sign-in or an OpenAI API key](https://developers.openai.com/codex/auth/) for local work, separate from your AutoMem credentials |
 | AutoMem service | Running at `http://127.0.0.1:8001` or cloud URL |
 | Node.js | Required if using `npx` invocation |
 
@@ -139,7 +130,7 @@ codex  # Opens browser for authentication
 
 ### Step 2: Configure MCP Server
 
-The installer does this for you, in Step 3. To do it by hand, edit or create `~/.codex/config.toml`:
+If you used the installer, skip to [Finish setup](#finish-setup-after-the-installer). The command in Step 3 also handles the local MCP entry for you. To do it by hand, edit or create `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.memory]
@@ -361,23 +352,16 @@ recall_memory(
 
 ### CLI Mode
 
-- Reads `AGENTS.md` from current working directory
-- Falls back to `~/.codex/AGENTS.md` if project-level file doesn't exist
-- Environment variables from shell or `.env` file
+- Reads global instructions and the project’s `AGENTS.md` files.
+- Uses the connection in the selected Codex home (`$CODEX_HOME` or `~/.codex`).
 
 ### IDE Mode
 
-- Detects project root from workspace
-- Reads `AGENTS.md` relative to project root
-- Environment variables from IDE configuration
+Start a new session in your workspace after the installer updates the MCP configuration. Ask Codex to call `recall_memory` to confirm that the connection is working.
 
 ### Cloud Agent Mode
 
-:::caution
-The cloud agent runs in a GitHub-hosted environment. `localhost` URLs will not work. You must provide a publicly accessible `AUTOMEM_API_URL` (Railway, Docker, etc.).
-:::
-
-Memories persist across all three modes — store in CLI, recall in IDE, or vice versa.
+Your local config and `localhost` server are specific to your machine. A separate environment needs its own connection to an AutoMem service it can reach. Memories are shared only when both connections use the same service.
 
 ---
 
@@ -434,6 +418,9 @@ Memories stored via Codex are accessible from Cursor, Claude Code, and Claude De
 
 | Flag | Description | Default |
 |------|-------------|---------|
+| `--dir <path>` | Codex home directory | `$CODEX_HOME` or `~/.codex` |
+| `--endpoint <url>` | AutoMem API URL for a local MCP server | Environment, saved connection or local default |
+| `--api-key <key>` | AutoMem API key | Environment or saved key for the same endpoint |
 | `--name <name>` | Project name | Detected from `package.json`, the git remote, or the directory name |
 | `--dry-run` | Preview without writing | `false` |
 | `--rules <path>` | Target rules file path | `./AGENTS.md` |

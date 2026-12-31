@@ -225,20 +225,23 @@ test('cluster rows are scoped to the graph-embedding fallback', async () => {
   assert.match(mockData, /at least `min_cluster_size` rows \(3 by default\)/);
 });
 
-test('mcp-automem CI section describes the three jobs and every test job step', async () => {
+test('mcp-automem CI section describes the four jobs and every test job step', async () => {
   const page = await readTestingPage();
   const ci = section(page, '### CI/CD Integration');
 
-  assert.match(ci, /as three jobs/);
+  assert.match(ci, /as four jobs/);
   assert.match(ci, /\*\*Check Links\*\* \(`links`\)/);
   assert.match(ci, /`README\.md`, `INSTALLATION\.md`, and `CHANGELOG\.md`/);
   assert.match(ci, /\*\*Hook commands\*\* \(`hooks-windows`\) runs on Windows/);
+  assert.ok(ci.includes('(`service-integration`)'));
   assert.match(ci, /tests\/installer\/hook-commands\.test\.ts/);
 
   const steps = [
     'npm run format:check',
     'npm run lint',
     'npm run build',
+    'npm run build:extension',
+    'npm run test:extension',
     'npm test',
     'npm run test:coverage',
     'npm run test:e2e',

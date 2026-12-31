@@ -52,7 +52,7 @@ It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the *
 
 - **Railway:** open the `automem` service, then **Variables**.
 - **Docker, set up by the installer:** look in `~/.automem/server/.env`.
-- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **Downloaded Compose file:** use the key you set in `.env` beside `compose.yaml`. Only the source checkout defaults to `test-token`.
 - **InstaPods:** it is the key in the email you got.
 
 Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
@@ -76,7 +76,7 @@ Hermes memory providers are **exclusive plugins** — they activate through `mem
 Run the installer for the mode you want:
 
 ```bash
-# MCP tools only (default): mcp_automem_recall_memory, mcp_automem_store_memory, …
+# MCP tools only (default): mcp__automem__recall_memory, mcp__automem__store_memory, …
 npx @verygoodplugins/mcp-automem hermes --mode mcp
 
 # Native memory provider: ambient recall via memory.provider
@@ -106,7 +106,9 @@ It starts on **MCP tools only**, the same default as the `hermes` command. Befor
 
 Of the flags above, only `--endpoint` and `--api-key` have environment-variable equivalents: when omitted, they fall back to `AUTOMEM_API_URL` (or `AUTOMEM_ENDPOINT`) and `AUTOMEM_API_KEY` (or `AUTOMEM_API_TOKEN`). `--mode`, `--dry-run`, and `--yes` are command-line flags only. `AUTOMEM_HERMES_MODE`, `AUTOMEM_DRY_RUN`, and `AUTOMEM_YES` are read by the [guided installer](/docs/getting-started/quick-start/) (`npx @verygoodplugins/mcp-automem install`), which takes the mode as `--hermes-mode`.
 
-Re-running is safe: existing AutoMem credentials are preserved (so switching `--mode` won't reset your endpoint or key), and when an existing `config.yaml`, rules file, or provider plugin file changes, the previous copy is saved next to it as `.bak` (`.bak.1`, `.bak.2`, … if one already exists). `$HERMES_HOME/.env` is the exception: it is edited in place with no backup.
+Switching to MCP-only mode removes the old provider settings from `$HERMES_HOME/.env` so they cannot override the MCP connection. Before the first change to an existing `$HERMES_HOME/.env` in a run, the installer creates an owner-only backup. Keep it private because it may contain keys.
+
+When an existing `config.yaml`, rules file, or provider plugin file changes, the previous copy is saved next to it as `.bak` (`.bak.1`, `.bak.2`, … if one already exists).
 
 ---
 
@@ -129,7 +131,7 @@ mcp_servers:
     command: npx
     args:
       - "-y"
-      - "@verygoodplugins/mcp-automem"
+      - "@verygoodplugins/mcp-automem@latest"
     env:
       AUTOMEM_API_URL: http://127.0.0.1:8001
       AUTOMEM_API_KEY: your-token
@@ -217,7 +219,7 @@ The smaller provider limits keep injected context compact while preserving the s
 
 The installed rules use **bare tags** (no namespace prefixes):
 
-- `automem`, `hermes` — system + platform
+- Skip platform tags such as `hermes` and date-stamped tags. Put source details in metadata.
 - a project slug (auto-detected from `package.json` or git)
 - a language (`typescript`, `python`, …) and a category (`bugfix`, `decision`, `preference`, `pattern`)
 

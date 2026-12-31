@@ -38,17 +38,18 @@ test('configuration reference matches the audited AutoMem and MCP release behavi
 
   assert.match(
     page,
-    /1\.\s*`AUTOMEM_API_KEY`[\s\S]*2\.\s*`AUTOMEM_API_TOKEN`[\s\S]*3\.\s*`CLAUDE_PLUGIN_OPTION_API_KEY` \(or `claude_plugin_option_api_key`\)[\s\S]*4\.\s*`CLAUDE_PLUGIN_OPTION_API_TOKEN` \(or `claude_plugin_option_api_token`\)/i,
+    /1\.\s*`AUTOMEM_API_KEY`[\s\S]*2\.\s*`AUTOMEM_API_TOKEN`[\s\S]*3\.\s*`CLAUDE_PLUGIN_OPTION_API_KEY` \(or `CLAUDE_PLUGIN_OPTION_api_key`\)[\s\S]*4\.\s*`CLAUDE_PLUGIN_OPTION_API_TOKEN` \(or `CLAUDE_PLUGIN_OPTION_api_token`\)/i,
   );
-  assert.match(
-    page,
-    /KEY_PRIORITY\["Priority:<br\/>1\. AUTOMEM_API_KEY<br\/>2\. AUTOMEM_API_TOKEN<br\/>3\. CLAUDE_PLUGIN_OPTION_API_KEY \/ claude_plugin_option_api_key<br\/>4\. CLAUDE_PLUGIN_OPTION_API_TOKEN \/ claude_plugin_option_api_token"\]/,
-  );
-  assert.doesNotMatch(
-    page,
-    /KEY_PRIORITY\["Priority:<br\/>1\. AUTOMEM_API_KEY<br\/>2\. AUTOMEM_API_TOKEN"\]/,
-  );
+  assert.match(page, /API key lookup[\s\S]*?CLAUDE_PLUGIN_OPTION_api_key[\s\S]*?CLAUDE_PLUGIN_OPTION_api_token/);
+  assert.doesNotMatch(page, /claude_plugin_option_api_(?:key|token)/);
+  assert.match(page, /AUTOMEM_CONNECTION_FILE[\s\S]*?URL and key are used together/);
+  assert.match(page, /A key saved with a plugin URL is withheld if another URL wins/);
+  assert.match(page, /### MCP Bridge Address[\s\S]*?AUTOMEM_MCP_URL[\s\S]*?mcp_url/);
+  assert.match(page, /AUTOMEM_API_TOKEN` \| Required for the service \| `503`/);
+  assert.match(page, /ADMIN_API_TOKEN` \| Required for admin operations \| `403`/);
+  assert.doesNotMatch(page, /^\| `(?:GRAPH_NAME|COLLECTION_NAME|MEMORY_TYPES|RELATIONSHIP_TYPES|ALLOWED_RELATIONS)` \|/m);
 
+  assert.match(page, /Lowercase `memory` maps to `Context`, while `Memory` is stored as supplied/);
   assert.match(page, /\[mcp_servers\.memory\]/);
   assert.match(page, /\[mcp_servers\.memory\.env\]/);
   assert.doesNotMatch(page, /\[mcp\.servers\.automem\]/);

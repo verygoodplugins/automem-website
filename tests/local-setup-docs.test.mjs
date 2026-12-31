@@ -58,9 +58,10 @@ test('local setup documents the release-pinned Node engine and build hooks', asy
   assert.doesNotMatch(page, /\*\*Node\.js\*\*: Version 20\.0\.0 or higher/);
   assert.match(
     page,
-    /`tsx scripts\/sync-memory-policy\.ts && node scripts\/sync-template-versions\.mjs`/,
+    /`tsx scripts\/sync-memory-policy\.ts && tsx scripts\/sync-plugin-packages\.ts && node scripts\/sync-template-versions\.mjs`/,
   );
   assert.match(page, /`node scripts\/build-openclaw-plugin-package\.mjs`/);
   assert.doesNotMatch(page, /\| `prebuild` \| `node scripts\/sync-template-versions\.mjs` \|/);
+  assert.ok(page.includes('npm run build && node scripts/build-desktop-extension.mjs'));
   assert.doesNotMatch(page, /chmod \+x dist\/index\.js/);
 });

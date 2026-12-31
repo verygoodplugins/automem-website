@@ -15,7 +15,7 @@ async function readPage() {
   return readFile(pagePath, 'utf8');
 }
 
-test('config tools docs match the audited 0.16.0 config surfaces', async () => {
+test('config tools docs match the published CLI templates', async () => {
   const page = await readPage();
 
   assert.match(page, new RegExp(releaseSha, 'u'));
@@ -27,18 +27,12 @@ test('config tools docs match the audited 0.16.0 config surfaces', async () => {
   assert.match(page, /CLAUDE_PLUGIN_OPTION_API_TOKEN/);
 
   assert.match(page, /"memory"\s*:\s*\{/);
-  assert.match(
-    page,
-    /"args"\s*:\s*\[\s*"@verygoodplugins\/mcp-automem"\s*\]/,
-  );
-  assert.doesNotMatch(
-    page,
-    /"args"\s*:\s*\[\s*"-y"\s*,\s*"@verygoodplugins\/mcp-automem"\s*\]/,
-  );
+  assert.ok(page.includes('"args": ["-y", "@verygoodplugins/mcp-automem@latest"]'));
+  assert.ok(page.includes('prints the actual `AUTOMEM_API_KEY`'));
 
   assert.match(page, /\[mcp_servers\.memory\]/);
   assert.match(page, /\[mcp_servers\.memory\.env\]/);
-  assert.match(page, /args = \["-y", "@verygoodplugins\/mcp-automem"\]/);
+  assert.match(page, /args = \["-y", "@verygoodplugins\/mcp-automem@latest"\]/);
   assert.doesNotMatch(page, /\[\[mcp_servers\]\]/);
   assert.doesNotMatch(page, /name = "automem"/);
 

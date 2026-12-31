@@ -49,6 +49,6 @@ test('performance query-time links open the timing lines', async () => {
   const page = await readPage('operations/performance.md');
   // /analyze reports elapsed_ms on its success return; the old anchor opened its error return.
   assert.match(page, /automem\/api\/recall\.py#L3165\) \| `elapsed_ms`/u);
-  assert.match(page, /automem\/api\/health\.py#L114-L121\)/u);
+  assert.match(page, /automem\/api\/health\.py#L162-L169\)/u);
   assert.match(page, /\[`app\.py`\]\([^)]*app\.py#L231-L232\) and passed into `embedding_worker\(\)`/u);
 });

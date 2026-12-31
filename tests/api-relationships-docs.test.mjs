@@ -34,9 +34,9 @@ test('relationships source note points at the /associate route and batch helper'
   }
 
   const [route, helper] = links;
-  assert.equal(route[1], 'L1329-L1420');
+  assert.equal(route[1], 'L1385-L1476');
   assert.match(route[4], /`\/associate` endpoint/u);
-  assert.equal(helper[1], 'L288-L396');
+  assert.equal(helper[1], 'L334-L442');
   assert.match(helper[4], /`_create_association_batch`/u);
 
   assert.doesNotMatch(page, /memory\.py#L664-L743/u);

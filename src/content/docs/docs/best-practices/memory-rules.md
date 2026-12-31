@@ -9,6 +9,10 @@ This page provides a comprehensive reference for memory-first development patter
 
 This page focuses on **usage patterns and best practices** for the six MCP tools. For tool schemas and API details, see the [Memory Operations](/docs/reference/api/memory-operations/) reference. For platform-specific integration setup, see the [Platform Integration Guides](/docs/platforms/claude-desktop/).
 
+:::tip[Read-only connections]
+If you chose **Read only** during [OAuth sign-in](/docs/reference/authentication/), use the recall examples below. Skip storage and association steps unless the client offers those tools.
+:::
+
 ---
 
 ## Memory-First Development Philosophy
@@ -20,7 +24,7 @@ The memory system implements a **trust-based architecture**: AI assistants have 
 This philosophy evolved from early experiments with hook-based automation (Claude Code) toward instruction-based patterns (Cursor, Codex). The instruction-based approach proved more reliable because the AI can contextualize significance better than automated event capture.
 
 :::note[Hook system history]
-The hook system was experimentally implemented for Claude Code (v0.5.0) and Cursor (v0.5.0), then removed in v0.8.0 and v0.6.0 respectively. Those hooks captured activity such as edits, builds, tests, and deploys mechanically. Claude Code installs now ship advisory hooks instead: a SessionStart hook that prompts the two-phase recall, and an optional Stop hook that nudges once when a substantive session stored nothing. They prompt and observe; they never write memories themselves. See [Custom Integrations](/docs/best-practices/progressive-disclosure/) for the current template-based integration path.
+The hook system was experimentally implemented for Claude Code (v0.5.0) and Cursor (v0.5.0), then removed in v0.8.0 and v0.6.0 respectively. Those hooks captured activity such as edits, builds, tests, and deploys mechanically. The Claude Code plugins register a SessionStart hook that prompts the two-phase recall and a PostToolUse hook that tracks stores. The optional Stop hook that nudges once when a substantive session stored nothing is not registered by either plugin. They prompt and observe; they never write memories themselves. See [Custom Integrations](/docs/best-practices/progressive-disclosure/) for the current template-based integration path.
 :::
 
 ---
@@ -150,11 +154,11 @@ The service adds `entity:<category>:<slug>` tags during enrichment. Agents write
 
 ### Content Size Governance
 
-The MCP server enforces a **three-tier size policy** to prevent embedding quality degradation:
+For a single `store_memory` call, aim for a short note that captures one idea. The MCP server checks two limits. In a batch, the API server checks each item against its own configured limits.
 
 | Tier | Limit | Behavior |
 |---|---|---|
-| **Target** | 150–300 characters | Optimal for vector embeddings |
+| **Target** | 150–300 characters | Recommended length for a focused note |
 | **Soft limit** | 500 characters | Passes with warning; backend may summarize |
 | **Hard limit** | 2000 characters | Rejected immediately |
 
@@ -187,7 +191,7 @@ The system supports **seven memory types** with distinct semantic meanings:
 | `Habit` | Regular behaviors | 0.50–0.70 | "Deploy to staging before production" |
 | `Context` | General information | 0.50–0.70 | "Added JWT authentication system" |
 
-**Type vs Importance**: The `type` field enables semantic filtering (e.g., recall only `Decision` memories), while `importance` controls relevance ranking and decay. Corrections to AI outputs should always use `importance: 0.9` as they represent strong style signals.
+**Type vs Importance**: Use `context_types` to boost a type such as `Decision` in recall. For a strict filter, give the memories a `decision` tag and search by that tag. `importance` affects ranking and decay. Corrections to AI outputs should always use `importance: 0.9` as they represent strong style signals.
 
 Set an explicit `type` on every store; the Claude Code memory rules template requires it. `confidence` is a separate dial from `importance`: 0.95 for something the user stated, 0.8 for an observed pattern, 0.6 for a tentative inference. It defaults to 0.9 when you provide a `type`. Don't set 0.95 on everything, because that flattens the signal.
 
@@ -290,12 +294,12 @@ Memories that aren't tied to one project, such as general preferences, take a ca
 Use one category tag when one applies: `preference`, `decision`, `pattern`, `bugfix`, `solution`, `milestone`, `deployment`, `build`, or `test`. Add the project slug only for project-specific memories, and omit it when the slug collides with a common topic word (`api`, `app`, `test`, `video`).
 
 :::caution[Bare tags only]
-The shipped memory policy has agents write **bare string tags**. The Codex, Cursor, Grok, and Claude Desktop rules spell the convention out: no `project/` or `lang/` prefixes, no platform tags (`cursor`, `claude-code`), and no date-stamped tags such as `YYYY-MM`. The Claude Code plugin (its memory-management skill and `/memory-store` command) and the OpenClaw plugin policy ban platform and date tags too. Not every host's rules say that much. The Claude Code `CLAUDE.md` rules template and the Copilot rules say `automem`, not `project/automem`, and do not mention platform or date tags; the OpenClaw MCP and legacy skills only say to avoid platform tags like `openclaw`; and the Hermes rules list `hermes` among their example bare tags. `entity:*:*` tags are added by the service during enrichment, so don't author them. Tags are a hard gate on recall, so gate on a stable category or the project slug, and put topic words in the `query` instead.
+Use **bare string tags** with no `project/` or `lang/` prefixes, no platform tags (`cursor`, `claude-code`), and no date-stamped tags such as `YYYY-MM`. This convention is shared across the Claude Code plugins and `CLAUDE.md` template, Claude Desktop, Codex, Grok Build (desktop and CLI), Copilot, Hermes and OpenClaw. `entity:*:*` tags are added by the service during enrichment, so don't author them. Tags are a hard gate on recall, so gate on a stable category or the project slug, and put topic words in the `query` instead.
 :::
 
 ### Time Conventions
 
-Don't put dates in tags; the Codex, Cursor, Grok, and Claude Desktop rules, the Claude Code plugin, and the OpenClaw plugin policy rule out date-stamped tags. Every memory already carries a `timestamp` (the store time unless you pass one), and `time_query` (or explicit `start` / `end`) filters on it:
+Don't put dates in tags. Every memory already carries a `timestamp` (the store time unless you pass one), and `time_query` (or explicit `start` / `end`) filters on it:
 
 ```json
 {
@@ -412,7 +416,7 @@ associate_memories({ memory1_id: "<postgres_id>", memory2_id: "<mongo_id>", type
 
 ### Template Variable Substitution
 
-Platform templates such as Cursor and Codex use placeholder variables that the installer substitutes:
+The Grok Build desktop app (formerly Cursor) still uses `cursor` for its installer command and template directory. Platform templates such as Cursor and Codex use placeholder variables that the installer substitutes:
 
 **Common Variables**
 
@@ -429,6 +433,8 @@ Platform templates such as Cursor and Codex use placeholder variables that the i
 | Cursor | `memory` | `mcp_memory_` | `mcp_memory_recall_memory` |
 | Claude Code | `memory` | `mcp__memory__` | `mcp__memory__store_memory` |
 | Claude Code (plugin) | `plugin_automem_memory` | `mcp__plugin_automem_memory__` | `mcp__plugin_automem_memory__recall_memory` |
+| Claude Code (remote plugin) | `plugin_automem-remote_memory` | `mcp__plugin_automem-remote_memory__` | `mcp__plugin_automem-remote_memory__recall_memory` |
+| Hermes (MCP) | `automem` | `mcp__automem__` | `mcp__automem__recall_memory` |
 | Codex | `memory` | `mcp__memory__` | `mcp__memory__recall_memory` |
 | Claude Desktop | `memory` | `mcp__memory__` | `mcp__memory__recall_memory` |
 
@@ -440,16 +446,18 @@ Tool names are client-specific. The prefix depends on the server name in your MC
 
 **Cursor: Rule-Based Integration**
 
-Cursor uses `.cursor/rules/automem.mdc` with `alwaysApply: true` to ensure memory tools are available in every conversation.
+The [Grok Build desktop installer](/docs/platforms/cursor/) defaults to a plugin with a bundled rule and a session-start hook. In files mode, the installer writes `.cursor/rules/automem.mdc` with `alwaysApply: true` to load the rule in every conversation.
 
 Pattern: **Two-phase session-start recall** (preferences tag-only, task context semantic+time), an on-demand debug recall with no tag gate, and **three mid-conversation storage triggers** (user correction, decision stabilized, pattern articulated). The rule says never to store session summaries or progress reports, and it has no end-of-conversation step.
 
 **Claude Code: Permissions, Rules, and Hooks Integration**
 
 Claude Code uses three mechanisms:
-1. Permissions in `~/.claude/settings.json` to allow memory tools without prompting
-2. Rules in `~/.claude/CLAUDE.md` to guide usage
-3. A SessionStart hook that prompts the two-phase recall (bundled by the plugin, installed by the CLI installer)
+1. Permissions in `~/.claude/settings.json`. In plugin mode, the guided installer pre-approves five tools and leaves `delete_memory` subject to a prompt.
+2. The plugin's memory skill and commands, or rules in `~/.claude/CLAUDE.md` for a settings-level installation
+3. A SessionStart hook that prompts the two-phase recall
+
+See [Claude Code](/docs/platforms/claude-code/) for plugin and settings setup. A [Claude.ai connector](/docs/platforms/claude-web/) provides tools alone.
 
 Pattern: **Two-phase recall** (preferences tag-only, task context semantic+time)
 

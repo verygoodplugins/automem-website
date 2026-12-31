@@ -5,6 +5,14 @@ sidebar:
   order: 2
 ---
 
+Already running AutoMem with Docker? Start the published viewer image in a separate container. The viewer is a separate app from the FalkorDB browser on port 3000.
+
+```bash
+docker run --rm -p 127.0.0.1:3001:3000 ghcr.io/verygoodplugins/automem-graph-viewer:stable
+```
+
+Open `http://localhost:3001` and [connect to your API](#connecting-to-automem). The following requirements and build steps apply if you want to run the viewer from source.
+
 ## Requirements
 
 - Node.js 20+
@@ -66,10 +74,12 @@ The graph viewer needs two things: the URL of your AutoMem API and its API token
 
 <img src="/img/docs/graph-viewer-connect.png" width="460" height="472" alt="The Graph Viewer connect form with a Server URL field set to http://localhost:8001, an API Token field and a Connect button" />
 
+For a local Docker install, replace any prefilled hosted address in **Server URL** with your API URL, usually `http://localhost:8001`. The guided installer saves the port (`AUTOMEM_API_HOST_PORT`) and key (`AUTOMEM_API_TOKEN`) in `~/.automem/server/.env` by default. Enter that key under **API Token**. The viewer uses the REST API directly, so leave off `/mcp` and keep your admin token private. If you started Vite with `npm run dev`, you can leave its local proxy address in place.
+
 A token can come from several places (checked in priority order):
 
 1. **URL query parameter** — `?token=your-token` (also accepts `?api_token=your-token` as an alias)
-2. **URL hash** — `#token=your-token` (also accepts `#api_token=your-token`; stays client-side, never sent to server)
+2. **URL hash** — `#token=your-token` (also accepts `#api_token=your-token`; the fragment stays out of the viewer host’s HTTP request, and the viewer sends the token in an API header)
 3. **localStorage** — The viewer stores the token in `automem_token` after first entry via the connect form (**TokenPrompt**)
 
 Prefer the hash in links. A query parameter reaches the server that hosts the viewer and can end up in its logs.
@@ -85,7 +95,7 @@ https://<viewer-domain>/?server=https://your-automem.example.com#token=your-toke
 - The viewer uses `server` only together with a token from the same link. It has to be a full `http://` or `https://` URL. If it is not, the link's token is ignored too.
 - A link with a `server` but no token does not change the connection. The viewer keeps using the server and token saved in this browser. If there are none, it shows the connect form, which names the link's server so you can enter it yourself.
 - A link with a token and no `server` uses that token on the server already in use.
-- What a link brings is not saved in the browser. It counts while it is in the address.
+- What a link brings is not saved in the browser’s localStorage. The address itself can remain in browser history. Keep links containing a token private.
 
 ### Opening the Viewer from AutoMem
 

@@ -63,18 +63,18 @@ test('hermes page attributes the mode, dry-run, and yes variables to the guided 
   assert.match(installation, /`AUTOMEM_API_TOKEN`/u);
 });
 
-test('hermes page limits .bak copies to backed-up files and excludes .env', async () => {
+test('hermes page documents the private .env backup and other .bak copies', async () => {
   const installation = section(await readHermesPage(), 'Installation');
 
   assert.doesNotMatch(installation, /every changed file keeps a `\.bak` copy/iu);
   assert.match(
     installation,
-    /when an existing `config\.yaml`, rules file, or provider plugin file changes, the previous copy is saved next to it as `\.bak`/u,
+    /When an existing `config\.yaml`, rules file, or provider plugin file changes, the previous copy is saved next to it as `\.bak`/u,
   );
   assert.match(installation, /`\.bak\.1`/u);
   assert.match(
     installation,
-    /`\$HERMES_HOME\/\.env` is the exception: it is edited in place with no backup/u,
+    /`\$HERMES_HOME\/\.env` in a run, the installer creates an owner-only backup/u,
   );
 });
 

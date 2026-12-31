@@ -80,7 +80,7 @@ Download the AutoMem Claude Desktop Extension, then open **Settings → Extensio
 
 Claude Desktop prompts you to:
 1. Enter your **AutoMem API URL** (it defaults to `http://127.0.0.1:8001` for a local AutoMem; replace it with your Railway URL for cloud)
-2. Enter your **API Key**: the server's `AUTOMEM_API_TOKEN`. The form says it's optional for local, but a local server needs it too. With Docker Compose it's `test-token` unless you changed it
+2. Enter your **API Key**: the server's `AUTOMEM_API_TOKEN`. The key is required for hosted servers and a local server needs it too. The guided Docker installer generates a token in `~/.automem/server/.env`. The downloadable stack requires a key in `.env`. Only the source Compose file defaults to `test-token`
 3. Click **Enable**
 
 The bundle includes a fixed version of the `@verygoodplugins/mcp-automem` server and its runtime dependencies. Claude Desktop supplies Node.js. Use Method 2 if you need to run multiple server instances or prefer manual JSON configuration.
@@ -177,7 +177,7 @@ You can run multiple AutoMem servers with different endpoints — for example, t
     "memory-personal": {
       "command": "npx",
       "args": ["-y", "@verygoodplugins/mcp-automem"],
-      "env": { "AUTOMEM_API_URL": "http://127.0.0.1:8001" }
+      "env": { "AUTOMEM_API_URL": "http://127.0.0.1:8001", "AUTOMEM_API_KEY": "personal-token" }
     },
     "memory-work": {
       "command": "npx",
@@ -267,7 +267,7 @@ Importance values the template uses:
 | Variable | Required | Purpose | Example |
 |----------|---------|---------|---------|
 | `AUTOMEM_API_URL` | No | AutoMem service URL. Defaults to the local URL; set it for cloud deployments | `http://127.0.0.1:8001` |
-| `AUTOMEM_API_KEY` | Yes | The server's `AUTOMEM_API_TOKEN`. Local servers need it too: Docker Compose uses `test-token` by default | `your-token-here` |
+| `AUTOMEM_API_KEY` | Yes | The server's `AUTOMEM_API_TOKEN`. Local servers need it too: only the source Compose file defaults to `test-token` | `your-token-here` |
 
 **Configuration resolution order:**
 1. `env` block in `claude_desktop_config.json` (highest priority)

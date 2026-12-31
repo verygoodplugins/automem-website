@@ -43,6 +43,8 @@ Three stages are tunable independently: the **component weights** (what evidence
 
 ## Component weights
 
+Since server 0.18.0, `GET /recall` returns the active weights in `score_weights`. Compare them with each result's `score_components` to see why it ranked where it did. The response includes `temporal` even when the recency adjustment is off.
+
 The base `final_score` is a weighted sum of ten components plus an unweighted context bonus (below). It is not normalized to `[0.0, 1.0]`, so a strong match can score above `1.0`. Default weights (they sum to 1.95):
 
 | Weight variable | Default | Contribution |

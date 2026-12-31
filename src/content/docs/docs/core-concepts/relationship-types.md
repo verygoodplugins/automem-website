@@ -176,7 +176,7 @@ Relationships support optional properties that provide additional context and me
 
 ### Common Properties
 
-All relationship types support these base properties:
+Relationships you create with `POST /associate` share these properties. Each request writes one directed edge, including for relationships whose meaning works both ways.
 
 | Property | Type | Description | Example |
 |---|---|---|---|
@@ -285,7 +285,7 @@ graph TB
 The enrichment worker creates `PRECEDED_BY` relationships to recent memories within a time window:
 
 - **Trigger:** Every enriched memory
-- **Target:** Memories from the last 7 days
+- **Target:** Up to five earlier memories from the last 7 days
 - **Direction:** New memory → Older memory
 - **Properties:** `count` (`1` on edges created by v0.17.0 or later; older versions added one on every update, and those counts stay), `updated_at` (ISO timestamp)
 
@@ -370,21 +370,21 @@ GET /recall?query=postgres+performance&expand_relations=true&expand_min_strength
 
 - `expand_relations` (boolean) — Enable graph traversal
 - `relation_limit` (int) — Max relationships per seed memory (default: 5)
-- `expansion_limit` (int) — Total max expanded memories (default: 25)
+- `expansion_limit` (int) — Candidate limit per expansion method (default: 25). The final `limit` covers seed and expanded results together
 - `expand_min_importance` (float) — Filter expanded memories by importance (0.0-1.0)
 - `expand_min_strength` (float) — Filter relationships by strength (0.0-1.0)
 
 ### Expansion Algorithm
 
-**Cypher Pattern for Expansion:**
+For each seed memory, [the server](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/recall.py#L1690-L1777) reads eligible edges in both directions. It takes the most recently updated links first, falling back to the neighbor's timestamp. The strength and importance filters run **after** the per-seed limit. Raise `relation_limit` if an older, stronger link is missing.
 
 ```cypher
 MATCH (seed:Memory {id: $seed_id})-[r]-(related:Memory)
-WHERE related.archived IS NULL OR related.archived = false
-  AND (r.strength IS NULL OR r.strength >= $min_strength)
-  AND (related.importance IS NULL OR related.importance >= $min_importance)
-RETURN related, type(r) as rel_type, r.strength as strength
-ORDER BY strength DESC
+WHERE seed.id <> related.id AND type(r) IN $types
+  AND NOT coalesce(related.type, '') IN $excluded_types
+RETURN related, type(r) AS rel_type,
+       coalesce(r.strength, r.score, r.confidence, r.similarity, toFloat(r.count), 0.0) AS strength
+ORDER BY coalesce(r.updated_at, related.timestamp) DESC
 LIMIT $relation_limit
 ```
 
@@ -480,7 +480,7 @@ Higher-strength edges and higher-scoring seed memories boost the relation compon
 
 - **Enrichment Worker:** `automem/enrichment/runtime_worker.py` — Background worker that creates automatic relationships
 - **Entity Extraction:** `automem/utils/entity_extraction.py` — Extracts entities for pattern linking
-- **Pattern Detection:** Embedded in enrichment worker loop
+- **Pattern Detection:** `automem/enrichment/runtime_helpers.py` links memories to shared `Pattern` nodes
 
 ### Testing
 

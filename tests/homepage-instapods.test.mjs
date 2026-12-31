@@ -9,12 +9,12 @@ test("homepage promotes InstaPods referral deployment and works-everywhere posit
 
   assert.match(homepage, /https:\/\/instapods\.com\/apps\/automem\/\?ref=jack/);
   assert.match(homepage, /description=\{homepageDescription\}/);
-  assert.match(homepage, /Claude, Cursor, Copilot, Codex, ChatGPT/);
+  assert.match(homepage, /Claude, Grok Build \(formerly Cursor\), Copilot, Codex, ChatGPT/);
   assert.match(homepage, /MCP and Streamable HTTP/);
   assert.match(homepage, /Deploy Once\. Remember Everywhere\./);
   assert.match(homepage, /title: 'InstaPods'/);
   assert.match(homepage, /title: 'Railway'/);
-  assert.match(homepage, /Self-hosted \/ Docker/);
+  assert.match(homepage, /Local Docker runs without a bridge/);
 
   for (const client of [
     "Claude Desktop",
@@ -24,7 +24,9 @@ test("homepage promotes InstaPods referral deployment and works-everywhere posit
     "Codex",
     "Windsurf",
     "ChatGPT",
-    "Any MCP-compatible client",
+    "MCP-compatible clients",
+    "Grok Bot",
+    "Grok Build CLI",
   ]) {
     assert.match(homepage, new RegExp(client.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }

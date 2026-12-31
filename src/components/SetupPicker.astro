@@ -30,7 +30,7 @@ const routes = [
     label: 'Existing Endpoint',
     location: 'YOUR INSTANCE',
     summary: 'Connect another agent to a server that is already running.',
-    requires: 'The AutoMem API URL and its token, if required',
+    requires: 'Your API URL and key, or an MCP bridge URL for OAuth',
     responsibility: 'The current deployment keeps its storage and embedding settings.',
     path: 'm10 13 4-4 M8 15l-1 1a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m2 2 1-1a3 3 0 0 1 4 4l-4 4a3 3 0 0 1-4 0',
     action: 'Check your connection',
@@ -77,7 +77,7 @@ const routes = [
             </div>
             {route.id === 'local' && <p class="command-note">The guided local installer builds from source. The prebuilt image path above skips that build.</p>}
             {route.id === 'cloud' && <p class="command-note">The installer prompts for a hosting provider.</p>}
-            {route.id === 'existing' && <p class="command-note">Enter the URL and token when prompted.</p>}
+            {route.id === 'existing' && <p class="command-note">For OAuth, enter your token on the bridge’s sign-in page.</p>}
           </div>
         </section>
       );

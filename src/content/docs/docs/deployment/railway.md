@@ -7,11 +7,11 @@ sidebar:
 
 This page provides step-by-step instructions for deploying AutoMem on Railway, including service configuration, internal networking setup, and troubleshooting. Railway is a Platform-as-a-Service (PaaS) that provides containerized deployments with persistent volumes and internal service discovery.
 
-For the fastest hosted setup with generated MCP config, see [InstaPods Deployment](/docs/deployment/instapods/). To let the installer deploy this template and capture the endpoint + token for you, see [Guided Cloud Setup](/docs/cli/guided-cloud-setup/). For local development setup, see the [Development Guide](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/INSTALLATION.md). For backup configuration and monitoring, see [Backup & Recovery](/docs/operations/backup/) and [Health Monitoring](/docs/operations/health/). For MCP bridge setup specifically, see the [MCP Integration guide](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md).
+For the fastest hosted setup with generated MCP config, see [InstaPods Deployment](/docs/deployment/instapods/). To let the installer deploy this template and capture the endpoint + token for you, see [Guided Cloud Setup](/docs/cli/guided-cloud-setup/). For local development setup, see the [Development Guide](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/INSTALLATION.md). For backup configuration and monitoring, see [Backup & Recovery](/docs/operations/backup/) and [Health Monitoring](/docs/operations/health/). For MCP bridge setup specifically, see the [MCP Integration guide](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/docs/MCP_SSE.md).
 
 ## Overview
 
-Railway deployment provisions three services: the AutoMem Flask API (`automem`), FalkorDB graph database (`falkordb`), and optionally the MCP bridge for cloud AI platforms (`mcp-automem`). Railway handles container orchestration, internal networking via IPv6, persistent volumes, and health checks.
+The template deploys the AutoMem API, FalkorDB, Qdrant and a remote MCP bridge. Local clients can run the MCP package on their own machine and connect directly to the hosted API. Clients using OAuth connect to the bridge at its public HTTPS URL ending in `/mcp`.
 
 ### Production Deployment Architecture
 
@@ -20,7 +20,7 @@ graph TB
     subgraph internet["External Clients"]
         DirectAPI["Direct API Clients<br/>curl, Python, MCP package"]
         CloudAI["Cloud AI Platforms<br/>ChatGPT, Claude.ai, ElevenLabs"]
-        LocalTools["Local Development Tools<br/>Cursor, Claude Desktop"]
+        LocalTools["Local Development Tools<br/>Grok Build desktop, Claude Desktop"]
     end
 
     subgraph railway["Railway Project"]
@@ -42,7 +42,8 @@ graph TB
 
             subgraph db["falkordb"]
                 FalkorDB["FalkorDB Container<br/>Port 6379<br/>FALKOR_PASSWORD"]
-                Volume["Persistent Volume<br/>/var/lib/falkordb/data<br/>50GB"]
+                Volume["Persistent Volume<br/>/var/lib/falkordb/data"]
+            LocalQdrant["Qdrant<br/>Port 6333<br/>/qdrant/storage"]
             end
         end
 
@@ -59,7 +60,7 @@ graph TB
     end
 
     DirectAPI -->|HTTPS| Domain1
-    CloudAI -->|HTTPS/SSE| Domain2
+    CloudAI -->|Streamable HTTP| Domain2
     LocalTools -->|HTTPS| Domain1
 
     LB --> Domain1
@@ -70,12 +71,13 @@ graph TB
     MCPBridge -->|"http://automem.railway.internal:8001<br/>AUTOMEM_API_URL"| FlaskApp
 
     FlaskApp -->|"redis://falkordb.railway.internal:6379<br/>FALKORDB_HOST"| FalkorDB
-    FlaskApp -->|HTTPS| Qdrant
+    FlaskApp -->|Internal| LocalQdrant
+    FlaskApp -.->|Optional alternative| Qdrant
     FlaskApp -->|HTTPS| OpenAI
     FlaskApp -->|HTTPS| Voyage
 
     Workers --> FalkorDB
-    Workers --> Qdrant
+    Workers --> LocalQdrant
 
     FalkorDB --> Volume
 
@@ -90,7 +92,7 @@ The Railway template automates service provisioning with pre-configured environm
 
 ### What Gets Deployed
 
-The template deploys prebuilt images. It names the API `automem` and the bridge `mcp-automem`, and the rest of this page uses the same names.
+The [template described in AutoMem v0.18.0](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/docs/RAILWAY_DEPLOYMENT.md#how-updates-work) deploys prebuilt images. It names the API `automem` and the bridge `mcp-automem`, and the rest of this page uses the same names.
 
 :::note[If your API service is called memory-service]
 Earlier versions of this page used that name for the manual setup. You don't need to rename the service. Railway builds the internal hostname from the service name, so use `memory-service` wherever this page says `automem`, for example `http://memory-service.railway.internal:8001`.
@@ -99,29 +101,27 @@ Earlier versions of this page used that name for the manual setup. You don't nee
 | Service | Image | Purpose | Public Domain |
 |---|---|---|---|
 | `automem` | `ghcr.io/verygoodplugins/automem:stable` | Flask API, background workers | Yes (required) |
-| `falkordb` | `falkordb/falkordb:latest` | Graph database with persistence | Not needed (remove it if Railway created one) |
-| `qdrant` | `qdrant/qdrant` | Vector database with persistence, used unless you set `QDRANT_URL` | No (internal only) |
+| `falkordb` | `falkordb/falkordb:v4.20.7` | Graph database with persistence | Not needed (remove it if Railway created one) |
+| `qdrant` | `qdrant/qdrant:v1.11.3` | Vector database with persistence, used unless you set `QDRANT_URL` | No (internal only) |
 | `mcp-automem` | `ghcr.io/verygoodplugins/mcp-automem:stable` | MCP bridge for cloud AI platforms | Yes (if using ChatGPT/Claude.ai) |
 
 :::danger[Remove AUTOMEM_API_TOKEN from the bridge after a template deploy]
-The template sets `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem` in the current template). From v0.17.0 the bridge doesn't read it. A bridge older than that uses it to serve requests that carry no token, so with a public domain it is open to anyone who has its URL. Delete the variable from the bridge and keep it on the memory service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
+Check whether your template set `AUTOMEM_API_TOKEN` on the bridge service (`mcp-automem`). From v0.17.0 the bridge doesn't read it. A bridge older than that uses it to serve requests that carry no token, so with a public domain it is open to anyone who has its URL. If present, delete the variable from the bridge and keep it on the API service. If the bridge's health check path is `/ready`, change it to `/health` first. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
 :::
 
 :::caution[Keep a 4.x FalkorDB volume on a 4.x image]
-The template's `falkordb/falkordb:latest` tag moved from 4.x to 6.0 on 2026-09-29. FalkorDB 6 can't start on a volume that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down, but the data is still there. If you deployed before then, set the service's image to a `v4.x` tag before it redeploys. Choose one no older than the version you run now. If it already redeployed and FalkorDB won't start, put the 4.x tag back. To move to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
+Projects deployed before 2026-12-25 may still use `falkordb/falkordb:latest`. That tag moved from 4.x to 6.0 on 2026-09-29. FalkorDB 6 can't start on a volume that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down, but the data is still there. If you deployed before then, set the service's image to a `v4.x` tag before it redeploys. Choose one no older than the version you run now. If it already redeployed and FalkorDB won't start, put the 4.x tag back. To move to 6, take a backup and follow FalkorDB's [upgrade notes](https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0).
+:::
+
+:::caution[Check password protection on older deployments]
+Before 2026-12-25 the template generated a password without passing it to FalkorDB. Check that the API’s `FALKORDB_PASSWORD` and any backup jobs use the same value as `FALKOR_PASSWORD` on `falkordb`. Then follow [Step 1](#step-1-falkordb-service) to set `--requirepass`, remove any public domain on the database and verify that it rejects unauthenticated requests.
 :::
 
 ### Template Variables (Auto-Generated)
 
-The template generates `AUTOMEM_API_TOKEN` and `ADMIN_API_TOKEN` on `automem` and `FALKOR_PASSWORD` on `falkordb`. Other services read them through variable references, so there is nothing to copy. After the deploy, add a key for your embedding provider:
+The template generates `AUTOMEM_API_TOKEN` and `ADMIN_API_TOKEN` on `automem` and `FALKOR_PASSWORD` on `falkordb`. The API reads the database password through a variable reference. You can optionally set `VOYAGE_API_KEY` or `OPENAI_API_KEY` on `automem` for hosted embeddings. See [Embedding providers](/docs/architecture/embeddings/) for the selection order and local alternatives.
 
-1. Navigate to Railway Dashboard → `automem` → Variables
-2. Set at least one of these:
-   - `VOYAGE_API_KEY`: embeddings with `voyage-4`, which the template prefers
-   - `OPENAI_API_KEY`: classification, and embeddings when there is no Voyage key
-3. Redeploy `automem` to apply changes
-
-The template runs its own Qdrant, so it needs no Qdrant settings. To use Qdrant Cloud instead, set `QDRANT_URL` and `QDRANT_API_KEY` on `automem`.
+The template runs its own Qdrant. To use Qdrant Cloud instead, set `QDRANT_URL` and `QDRANT_API_KEY` on `automem`. For remote clients, [configure the bridge](#step-3-mcp-bridge-optional) after deployment. OAuth sign-in requires a public domain and a separate `MCP_OAUTH_SECRET`.
 
 ## Manual Deployment
 
@@ -129,25 +129,25 @@ For production deployments or custom configurations, manual setup provides more 
 
 ### Step 1: FalkorDB Service
 
-FalkorDB requires persistent volume configuration to survive restarts.
-
-**Required Environment Variables**
+For a new database use `falkordb/falkordb:v4.20.7`. In **Project Settings → Shared Variables**, create `FALKOR_PASSWORD` with a long random value containing only letters and digits. Set these variables on `falkordb`.
 
 | Variable | Value | Purpose |
 |---|---|---|
 | `PORT` | `6379` | Redis protocol port |
-| `FALKOR_PASSWORD` | `<generated-secret>` | Authentication password |
-| `REDIS_ARGS` | `--save 60 1 --appendonly yes --appendfsync everysec` | Persistence configuration |
+| `FALKOR_PASSWORD` | `${{shared.FALKOR_PASSWORD}}` | Password shared with the API |
+| `REDIS_ARGS` | `--save 60 1 --appendonly yes --appendfsync everysec --requirepass ${{FALKOR_PASSWORD}}` | Persistence and authentication |
 
-:::caution[Do not use `--requirepass`]
-Do NOT add `--requirepass` to `REDIS_ARGS`. FalkorDB handles authentication via the `FALKOR_PASSWORD` environment variable. Adding `--requirepass` causes authentication to fail.
-:::
+The image only enforces the password when `REDIS_ARGS` passes it to Redis with `--requirepass`. After redeploying, run `redis-cli ping` in a shell on `falkordb` without credentials. Expect `NOAUTH Authentication required.` If you get `PONG`, the database still accepts unauthenticated connections. Keep it private.
 
 **Volume Configuration**
 
 - **Mount Path**: `/var/lib/falkordb/data` (not `/data`)
 - **Minimum Size**: 1GB (adjust based on expected data)
 - **Purpose**: Persists graph data across container restarts
+
+### Vector storage
+
+For a self-hosted vector store, add a private `qdrant/qdrant:v1.11.3` service named `qdrant` with a volume at `/qdrant/storage`. Set `QDRANT__SERVICE__HOST=::` so it accepts IPv6 connections. Set `QDRANT_HOST=qdrant.railway.internal` on the API. For Qdrant Cloud, use `QDRANT_URL` and `QDRANT_API_KEY` on the API instead.
 
 ### Step 2: Memory Service
 
@@ -169,16 +169,13 @@ Railway detects the repo's `Dockerfile` and builds from it. The repo has no `rai
 
 **Variable Reference Patterns**
 
-Railway supports two patterns for environment variables:
+Set separate, randomly generated `AUTOMEM_API_TOKEN` and `ADMIN_API_TOKEN` values on `automem`. For the database connection, use [Railway variable references](https://docs.railway.com/variables#reference-variables). These work for both manual and template deployments. Match the service name exactly.
 
-| Pattern | Example | Use Case | Stability |
-|---|---|---|---|
-| **Hardcoded** | `FALKORDB_HOST=falkordb.railway.internal` | Production, manual setup | Stable, easier to debug |
-| **Reference** | `FALKORDB_HOST=${{FalkorDB.RAILWAY_PRIVATE_DOMAIN}}` | Templates only | Updates automatically, harder to troubleshoot |
-
-:::tip
-Use hardcoded values for manual deployments. Variable references only work in Railway templates.
-:::
+```text
+FALKORDB_HOST=${{falkordb.RAILWAY_PRIVATE_DOMAIN}}
+FALKORDB_PORT=6379
+FALKORDB_PASSWORD=${{falkordb.FALKOR_PASSWORD}}
+```
 
 **Health Check Configuration**
 
@@ -192,13 +189,13 @@ Set `AUTOMEM_API_TOKEN` before you turn the health check on. From v0.17.0 the AP
 
 ### Step 3: MCP Bridge (Optional)
 
-Cloud AI platforms (ChatGPT, Claude.ai, grok.com, ElevenLabs) need the MCP bridge. Apps on your own machine, such as Cursor and Claude Code, can use it but don't need it: [Choose Your Connection](/docs/getting-started/choose-your-connection/) shows what each one supports. Skip this step if every app runs the local package or calls the API directly. Name the service `mcp-automem`, as the template does. Its code is in the `mcp-sse-server/` folder. A bridge you already run under another name keeps working.
+Cloud AI platforms (ChatGPT, Claude.ai, grok.com, ElevenLabs) need the MCP bridge. Apps on your own machine, such as Grok Build desktop (formerly Cursor) and Claude Code, can use it but don't need it: [Choose Your Connection](/docs/getting-started/choose-your-connection/) shows what each one supports. Skip this step if every app runs the local package or calls the API directly. Name the service `mcp-automem`, as the template does. Its code is in the `mcp-sse-server/` folder. A bridge you already run under another name keeps working.
 
 **Build Configuration**
 
 ```
 Builder: DOCKERFILE
-Dockerfile Path: mcp-sse-server/Dockerfile
+Dockerfile Path: Dockerfile (relative to the root directory)
 Root Directory: mcp-sse-server
 ```
 
@@ -212,11 +209,14 @@ Set the root directory on the service. Railway then detects the `Dockerfile` in 
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://automem.railway.internal:8001`. The default is a local address, so set it |
 | `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
 | `MCP_OAUTH_SECRET` | For OAuth sign-in | None | Turns on OAuth sign-in, which ChatGPT and grok.com need. At least 32 random characters. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
-| `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
+| `MCP_PUBLIC_URL` | For OAuth on a custom domain | Railway public domain | Public origin such as `https://memory.example.com` |
+| `MCP_ALLOWED_HOSTS` | For additional domains | None | Other hostnames the bridge answers on, comma-separated |
 
 If you give the bridge a health check, use `/health`. `/ready` fails whenever AutoMem isn't healthy, and Railway then marks the bridge's deploy failed.
 
 To use the bridge from ChatGPT or Claude.ai, give it a public domain under Settings → Networking, then redeploy it once. The bridge reads its domain at startup and answers `403 Invalid Host` on a domain it doesn't know.
+
+Give clients the public URL ending in `/mcp`. On the **API** service, you can optionally set `AUTOMEM_MCP_URL=https://memory.example.com/mcp` to advertise the bridge to the installer. AutoMem v0.18.0 and later return this as `mcp_url` on the public `/health` endpoint. Leave it unset to keep the address private. Enter the API key only when the bridge asks you to sign in.
 
 ## Networking Architecture
 
@@ -228,31 +228,31 @@ Railway uses IPv6-based internal networking with automatic DNS resolution.
 sequenceDiagram
     participant Client
     participant API as "app.py<br/>/health"
-    participant Falkor as "FalkorDB<br/>redis_ping()"
-    participant Qdrant as "Qdrant<br/>client.get_collections()"
+    participant Falkor as "FalkorDB<br/>get_memory_graph()"
+    participant Qdrant as "Qdrant<br/>get_qdrant_client()"
 
     Client->>API: GET /health
 
-    API->>Falkor: Test connection<br/>redis_ping()
+    API->>Falkor: Get graph handle<br/>get_memory_graph()
     alt FalkorDB Available
-        Falkor-->>API: PONG
+        Falkor-->>API: graph handle
         API->>API: Set falkordb: connected
     else FalkorDB Unavailable
-        Falkor-->>API: Exception
+        Falkor-->>API: None
         API->>API: Set falkordb: disconnected<br/>status: degraded
     end
 
-    API->>Qdrant: Test connection<br/>get_collections()
+    API->>Qdrant: Get client<br/>get_qdrant_client()
     alt Qdrant Available
-        Qdrant-->>API: Collections list
+        Qdrant-->>API: client
         API->>API: Set qdrant: connected
     else Qdrant Unavailable
-        Qdrant-->>API: Exception
+        Qdrant-->>API: None
         API->>API: Set qdrant: disconnected<br/>status: degraded (continue anyway)
     end
 
     opt FalkorDB connected
-        API->>Falkor: Count memories<br/>MATCH (m:Memory) RETURN count(m)
+        API->>Falkor: Count memories excluding configured types
         Falkor-->>API: count
     end
 
@@ -289,6 +289,8 @@ The internal hostname is automatically set by Railway as `<service-name>.railway
 ### TCP Proxy for External Access
 
 TCP Proxy enables external services (like GitHub Actions) to access internal Railway services.
+
+Before opening a proxy, [verify that FalkorDB requires authentication](#step-1-falkordb-service). A TCP proxy exposes a public endpoint.
 
 **When TCP Proxy Is Required**
 
@@ -422,9 +424,10 @@ graph TB
 | `FALKORDB_GRAPH` | No | `memories` | Graph name in FalkorDB |
 | `AUTOMEM_API_TOKEN` | Yes | None | API authentication token |
 | `ADMIN_API_TOKEN` | Yes | None | Admin endpoint authentication |
-| `OPENAI_API_KEY` | Recommended | None | Required for embeddings and classification |
-| `QDRANT_URL` | Recommended | None | Qdrant Cloud endpoint |
-| `QDRANT_API_KEY` | Recommended | None | Qdrant authentication |
+| `OPENAI_API_KEY` | No | None | OpenAI embeddings and classification |
+| `QDRANT_URL` | For Qdrant Cloud | None | Full Qdrant URL, overrides `QDRANT_HOST` |
+| `QDRANT_HOST` | For internal Qdrant | None | Private hostname, defaults to port 6333 |
+| `QDRANT_API_KEY` | For protected instances | None | Qdrant authentication |
 | `QDRANT_COLLECTION` | No | `memories` | Qdrant collection name |
 | `VOYAGE_API_KEY` | No | None | Alternative embedding provider to OpenAI |
 | `EMBEDDING_PROVIDER` | No | `auto` | Forces a specific embedding provider instead of auto-selection |
@@ -440,7 +443,7 @@ graph TB
 |---|---|---|---|
 | `PORT` | Yes | `6379` | Redis protocol port |
 | `FALKOR_PASSWORD` | Yes | None | Database authentication |
-| `REDIS_ARGS` | Recommended | None | Persistence config: `--save 60 1 --appendonly yes --appendfsync everysec` |
+| `REDIS_ARGS` | Yes | None | `--save 60 1 --appendonly yes --appendfsync everysec --requirepass ${{FALKOR_PASSWORD}}` |
 
 <span id="mcp-sse-server-variables"></span>
 
@@ -452,7 +455,8 @@ graph TB
 | `AUTOMEM_API_URL` | Yes on Railway | `http://127.0.0.1:8001` | Internal URL: `http://automem.railway.internal:8001`. The default is a local address, so set it |
 | `AUTOMEM_API_TOKEN` | No | None | Leave unset on the bridge. From v0.17.0 the bridge doesn't read it. With it set, an older bridge serves requests that carry no token. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge) |
 | `MCP_OAUTH_SECRET` | For OAuth sign-in | None | Turns on OAuth sign-in, which ChatGPT and grok.com need. At least 32 random characters. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) |
-| `MCP_ALLOWED_HOSTS` | For a custom domain | None | Hostnames the bridge answers on besides its Railway domains, comma-separated |
+| `MCP_PUBLIC_URL` | For OAuth on a custom domain | Railway public domain | Public origin such as `https://memory.example.com` |
+| `MCP_ALLOWED_HOSTS` | For additional domains | None | Other hostnames the bridge answers on, comma-separated |
 
 ## Troubleshooting
 
@@ -497,19 +501,11 @@ Logs show literal `${{...}}` strings instead of resolved values.
 
 **Cause**
 
-Railway variable references only work in templates, not manual service configuration.
+The reference may name the wrong service or variable.
 
 **Solution**
 
-Replace variable references with hardcoded values:
-
-```
-# Instead of:
-FALKORDB_HOST=${{FalkorDB.RAILWAY_PRIVATE_DOMAIN}}
-
-# Use:
-FALKORDB_HOST=falkordb.railway.internal
-```
+In **Variables**, use Railway’s autocomplete to select the service and variable. For a service called `falkordb`, use `${{falkordb.RAILWAY_PRIVATE_DOMAIN}}` and `${{falkordb.FALKOR_PASSWORD}}`. Deploy the staged changes and check `/health` for `"falkordb": "connected"`.
 
 ### FalkorDB Data Loss After Restart
 
@@ -563,34 +559,11 @@ TCP Proxy not enabled or incorrect secrets configuration.
 
 ## Cost Optimization
 
-Railway uses usage-based pricing with resource limits.
-
-**Service Sizing Recommendations**
-
-| Service | RAM | vCPU | Storage | Est. Cost/Month |
-|---|---|---|---|---|
-| `automem` | 512MB | 0.5 | - | ~$5 |
-| `falkordb` | 1GB | 1.0 | 2GB volume | ~$10 |
-| `mcp-automem` | 256MB | 0.25 | - | ~$2-3 |
-
-**Total Estimated Cost**: $17-18/month (Railway Pro plan required: $20/month base)
-
-**Cost-Saving Options**
-
-1. **Remove `mcp-automem`** if only using Cursor/Claude Desktop
-   - Saves ~$2-3/month
-   - No impact on core API functionality
-   - Delete service from Railway Dashboard
-2. **Use Qdrant Cloud Free Tier**
-   - 1GB storage free
-   - Upgrade to $25/month for 10GB if needed
-3. **Start with Smaller Volumes**
-   - FalkorDB: 1GB initially (expand as needed)
-   - Volume resizing is non-disruptive
+Check [Railway pricing](https://railway.com/pricing) and your project’s usage for the cost of each service and its storage. The template runs two databases, the API and the bridge. You can omit the bridge if all your clients use the local MCP package or the REST API directly. Keep it for remote plugins and hosted connectors.
 
 ## Security Best Practices
 
-1. **Always set `FALKOR_PASSWORD`**
+1. **Enforce the password with `--requirepass ${{FALKOR_PASSWORD}}`**
    - Railway auto-generates this in templates
    - For manual setup, use a strong random value
 2. **Use Internal Networking**

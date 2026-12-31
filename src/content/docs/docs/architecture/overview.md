@@ -132,13 +132,13 @@ graph TB
 ```mermaid
 graph TB
     subgraph Internet["Public Internet"]
-        Client["AI Client<br/>(Claude, Cursor, API)"]
+        Client["AI Client<br/>(Claude, Grok Build, API)"]
     end
 
     subgraph Railway["Railway Project<br/>(your-project.railway.app)"]
         subgraph MemSvc["automem<br/>(Flask Container)"]
             Flask["Flask App<br/>Port: 8001<br/>Bind: :: (IPv6)"]
-            Workers["Background Workers<br/>- EnrichmentWorker<br/>- EmbeddingWorker<br/>- ConsolidationScheduler"]
+            Workers["Background Workers<br/>- EnrichmentWorker<br/>- EmbeddingWorker<br/>- ConsolidationScheduler<br/>- Sync worker"]
         end
 
         subgraph FalkorSvc["FalkorDB<br/>(Docker Image)"]
@@ -159,7 +159,8 @@ graph TB
         OpenAI["OpenAI API<br/>Embeddings"]
     end
 
-    Client -->|HTTPS| PubDomain
+    Client -->|"Remote MCP over HTTPS"| MCPBridge
+    Client -->|"Local MCP or REST over HTTPS"| PubDomain
     PubDomain --> Flask
     MCPBridge -->|HTTP :8001| DNS
     DNS --> Flask
@@ -317,7 +318,7 @@ Key functions:
 
 ## Authentication and Authorization Flow
 
-AutoMem implements two-tier authorization with multiple token extraction methods.
+For remote MCP, the [bridge](/docs/architecture/mcp-bridge/#oauth-sign-in) accepts an OAuth sign-in or a static header. The memory service checks the underlying API token. Admin operations can require an additional token.
 
 ### Token Extraction Methods
 
@@ -333,6 +334,10 @@ Admin operations require a separate token checked by `require_admin_token()` ([a
 
 | Endpoint | Purpose | Tokens Required |
 |---|---|---|
+| `GET /backup` | Export a backup | Admin token only |
+| `POST /admin/sync` | Check and repair missing vectors | API token + admin token |
+| `GET /entities/audit` | Audit entity tags | API token + admin token |
+| `POST /entity/<slug>/merge` | Merge entities | API token + admin token |
 | `POST /admin/reembed` | Regenerate all embeddings | API token + admin token |
 | `POST /enrichment/reprocess` | Force re-enrichment | API token + admin token |
 | `GET /consolidate/status` | View scheduler state | API token |
@@ -382,8 +387,8 @@ Configuration is centralized in `automem/config.py` which loads environment vari
 
 | Category | Key Variables | Purpose |
 |---|---|---|
-| **Database** | `FALKORDB_HOST`, `FALKORDB_PORT`, `GRAPH_NAME` | Graph database connection |
-| **Vector Store** | `QDRANT_URL`, `QDRANT_API_KEY`, `COLLECTION_NAME`, `VECTOR_SIZE` | Optional semantic search |
+| **Database** | `FALKORDB_HOST`, `FALKORDB_PORT`, `FALKORDB_GRAPH` | Graph database connection |
+| **Vector Store** | `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `VECTOR_SIZE` | Optional semantic search |
 | **Authentication** | `AUTOMEM_API_TOKEN`, `ADMIN_API_TOKEN` | API access control |
 | **Embedding** | `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `VOYAGE_API_KEY`, `OPENAI_API_KEY` | Embedding generation |
 | **Enrichment** | `ENRICHMENT_MAX_ATTEMPTS`, `ENRICHMENT_SIMILARITY_LIMIT`, `ENRICHMENT_SIMILARITY_THRESHOLD`, `ENRICHMENT_FAILURE_BACKOFF_SECONDS` | Entity extraction, linking |
@@ -442,10 +447,10 @@ The Flask application uses structured error responses.
 HTTP status codes:
 - `400` — Client error (invalid request)
 - `401` — Unauthorized (missing/invalid token)
-- `403` — Forbidden (admin token required)
+- `403` — Forbidden (admin token unconfigured)
 - `404` — Not found (memory doesn't exist)
 - `500` — Server error (unexpected failure)
-- `503` — Service unavailable (database down)
+- `503` — Service unavailable (database down or API token unconfigured)
 
 ---
 

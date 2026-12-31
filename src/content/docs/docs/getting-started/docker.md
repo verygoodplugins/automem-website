@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-For a local setup, use the published Docker image below. If you want to change the server code, use the [source checkout](#starting-the-stack).
+For a local setup, use the published Docker image below. To have the [guided installer](/docs/cli/setup/) build the stack and configure your apps together, choose **Local Docker** in [Quick Start](/docs/getting-started/quick-start/). Choose one route to avoid running two stacks on the same port. If you want to change the server code, use the [source checkout](#starting-the-stack).
 
 ## Prebuilt image
 
@@ -58,6 +58,8 @@ The file now pins `falkordb/falkordb:v4.20.7`. Copies downloaded before 2026-12-
 
 ## Installation Method Comparison
 
+The rest of this guide covers development from a source checkout. Its Compose file publishes different ports from the prebuilt stack above.
+
 | Feature | Docker Compose | Bare Metal |
 |---------|---------------|-----------|
 | External Access | API port published on all host interfaces, databases on `127.0.0.1` ([see below](#restricting-network-exposure)) | `app.py` listens on all interfaces |
@@ -74,9 +76,11 @@ The file now pins `falkordb/falkordb:v4.20.7`. Copies downloaded before 2026-12-
 
 ---
 
-## Docker Compose (Recommended)
+<span id="docker-compose-recommended"></span>
 
-Docker Compose provides a complete, isolated stack with FalkorDB, Qdrant, and the Flask API running in containers with persistent volumes.
+## Docker Compose for source development
+
+Use Docker Compose v2.24 or newer for the optional `.env.bench` file in the source checkout. Docker Compose provides a complete, isolated stack with FalkorDB, Qdrant, and the Flask API running in containers with persistent volumes.
 
 ```mermaid
 graph TB
@@ -119,7 +123,7 @@ graph TB
 ### Prerequisites
 
 - Docker 20.10+
-- Docker Compose 2.0+
+- [Docker Compose 2.24.0 or later](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/)
 - Git
 
 ### Starting the Stack
@@ -173,7 +177,7 @@ Since v0.17.0, AutoMem's `docker-compose.yml` pins `falkordb/falkordb:v4.20.7`. 
 docker compose exec falkordb redis-cli MODULE LIST
 ```
 
-If you set a FalkorDB password, add `-a` and the password after `redis-cli`. The `ver` of the `graph` module is the version as one number: `42007` is 4.20.7 and `60004` is 6.0.4.
+With password protection, use `redis-cli --askpass` to enter the password at the prompt. The `ver` of the `graph` module is the version as one number: `42007` is 4.20.7 and `60004` is 6.0.4.
 
 - **4.x:** use a `v4.x` tag no older than that version. FalkorDB 6 can't start on data that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down.
 - **6.x:** set the image to that exact version, for example `falkordb/falkordb:6.0.4`. FalkorDB 4.x may not start on this data. From 6.2, the default images also can't read data from earlier 6.x images.
@@ -207,6 +211,8 @@ Docker Compose defines named volumes for persistent data and a bind mount for th
 - `--save 60 1` — Create RDB snapshot every 60 seconds if at least 1 key changed
 - `--appendonly yes` — Enable AOF for durability
 - `--appendfsync everysec` — Sync AOF to disk every second
+
+From AutoMem v0.18.0, the **source** Compose file adds `--requirepass` when you set `FALKORDB_PASSWORD`. Use a value without spaces, tabs or line breaks. The downloadable prebuilt stack keeps FalkorDB on the internal network and does not pass this variable.
 
 The persistence directory itself is set separately via `FALKORDB_DATA_PATH=/data` (not via a `--dir` flag in `REDIS_ARGS`): FalkorDB's container entrypoint always appends `--dir $FALKORDB_DATA_PATH` after `REDIS_ARGS`, so any `--dir` value inside `REDIS_ARGS` would be silently overridden.
 

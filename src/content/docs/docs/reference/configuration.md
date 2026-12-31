@@ -9,7 +9,7 @@ This page provides a complete reference for all environment variables and config
 
 For a quick-reference table grouped by category, see [Environment Variables](/docs/getting-started/environment-variables/). For deployment-specific setup, see [Docker & Local Dev](/docs/getting-started/docker/) or [Railway Deployment](/docs/deployment/railway/).
 
-The server and MCP behaviors corrected here are verified against [AutoMem 0.17.0](https://github.com/verygoodplugins/automem/tree/060b28054e47e3a667b3563a4fed99484739a370) and [mcp-automem 0.16.0](https://github.com/verygoodplugins/mcp-automem/tree/9a0bbf754dd31db524da25638b0e97907e32ff37).
+This reference covers [AutoMem 0.18.0](https://github.com/verygoodplugins/automem/tree/d8cdaa09a8577a0112b926a04e6376194d4383ab) and [mcp-automem 0.21.0](https://github.com/verygoodplugins/mcp-automem/tree/371bbefa84935daced05c380583f017fc7fd6e98).
 
 ---
 
@@ -59,7 +59,6 @@ Required configuration for connecting to data stores:
 | `FALKORDB_PORT` | int | Yes | `6379` | Graph database port |
 | `FALKORDB_PASSWORD` | string | No | _unset_ | Redis/FalkorDB password if auth enabled |
 | `FALKORDB_GRAPH` | string | No | `memories` | Graph database name (Cypher `GRAPH.QUERY` target) |
-| `GRAPH_NAME` | string | No | `memories` | Alias for `FALKORDB_GRAPH` |
 | `PORT` | int | No | `8001` | Flask API server port |
 
 ```mermaid
@@ -104,7 +103,6 @@ Qdrant configuration enables semantic search but is not required. AutoMem operat
 | `QDRANT_PORT` | int | No | `6333` | Qdrant port (used with `QDRANT_HOST`) |
 | `QDRANT_API_KEY` | string | No | _unset_ | Qdrant authentication key (required for cloud) |
 | `QDRANT_COLLECTION` | string | No | `memories` | Collection name for memory vectors |
-| `COLLECTION_NAME` | string | No | `memories` | Alias for `QDRANT_COLLECTION` |
 | `VECTOR_SIZE` | int | No | `1024` | Embedding dimension (common values: 256/512/1024/1536/2048/3072) |
 | `QDRANT_VECTOR_SIZE` | int | No | `1024` | Alias for `VECTOR_SIZE` (checked as fallback when `VECTOR_SIZE` is unset) |
 
@@ -119,11 +117,17 @@ Every endpoint except `/health`, `/backup`, and `/viewer*` (plus `OPTIONS` prefl
 | Variable | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
 | `AUTOMEM_API_TOKEN` | string | Yes | _unset_ | Authentication token for standard operations |
-| `ADMIN_API_TOKEN` | string | Yes | _unset_ | Token for admin endpoints (`/admin/*`, `/enrichment/reprocess`) |
+| `ADMIN_API_TOKEN` | string | Admin only | _unset_ | Required for [admin operations](/docs/reference/authentication/#admin-protected-endpoints), including `/backup` |
 
 :::tip
-Query parameter authentication (`?api_key=`) is supported but discouraged in production due to log exposure. Use Bearer tokens for API clients and header-based authentication for MCP bridges. See [Authentication](/docs/reference/authentication/) for full details.
+Query parameter authentication (`?api_key=`) is supported but discouraged in production due to log exposure. Use a Bearer token for the API. For remote MCP, sign in with OAuth or configure a static header. See [Authentication](/docs/reference/authentication/) for full details.
 :::
+
+### MCP Bridge Address
+
+Set `AUTOMEM_MCP_URL` on the **memory service** to advertise an existing bridge to the installer. For example, `AUTOMEM_MCP_URL=https://your-mcp-bridge.up.railway.app/mcp`. From v0.18.0 the public [health response](/docs/reference/api/health/) includes `mcp_url` only for a valid HTTPS address ending in `/mcp`. Omit credentials, query strings and fragments. The service drops invalid addresses.
+
+The bridge itself needs `AUTOMEM_API_URL` pointing back to the memory service. To enable [OAuth sign-in](/docs/getting-started/choose-your-connection/#turn-on-oauth), configure `MCP_OAUTH_SECRET` on the **bridge** and set `MCP_PUBLIC_URL` to its HTTPS origin if it cannot use the Railway public domain.
 
 ### Embedding Provider Configuration
 
@@ -168,7 +172,7 @@ Controls batch processing to reduce API costs:
 | `EMBEDDING_MAX_ATTEMPTS` | int | No | `3` | Total attempts to embed and store one memory, including the first, from v0.17.0 |
 | `EMBEDDING_RETRY_BACKOFF_SECONDS` | float | No | `1` | Seconds before the first embedding retry, doubling for each later one, from v0.17.0 |
 
-Batching reduces API costs by 40–50% by combining multiple embedding requests into single API calls. The timeout ensures reasonable latency even when traffic is low.
+Batching reduces the number of API requests. The same text can still cost the same amount with per-token billing. The timeout ensures reasonable latency even when traffic is low.
 
 ### Enrichment Pipeline
 
@@ -294,13 +298,7 @@ The sync worker computes `missing_ids = falkor_ids - qdrant_ids`. When `SYNC_AUT
 
 ### Memory Type Configuration
 
-Controls classification and relationship validation:
-
-| Variable | Type | Required | Default | Description |
-|----------|------|----------|---------|-------------|
-| `MEMORY_TYPES` | string | No | See below | Comma-separated valid memory types |
-| `RELATIONSHIP_TYPES` | string | No | See below | Comma-separated valid relationship types |
-| `ALLOWED_RELATIONS` | string | No | Same as `RELATIONSHIP_TYPES` | Alias for backward compatibility |
+[`MEMORY_TYPES`, `RELATIONSHIP_TYPES` and `ALLOWED_RELATIONS`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/config.py#L185-L414) are defined in the server code. Setting environment variables with those names has no effect.
 
 **Default memory types:**
 
@@ -308,7 +306,7 @@ Controls classification and relationship validation:
 Decision, Pattern, Preference, Style, Habit, Insight, Context
 ```
 
-`Memory` is a legacy alias for `Context` and is normalized on write; it is not a canonical type.
+The [HTTP API](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/memory.py#L186-L195) accepts other non-empty strings and preserves unknown names. Aliases are case sensitive. Lowercase `memory` maps to `Context`, while `Memory` is stored as supplied. The classifier can also return `Memory` when it finds no match. The MCP schema lists the seven canonical types above.
 
 **Default relationship types:**
 
@@ -318,16 +316,16 @@ EXEMPLIFIES, CONTRADICTS, REINFORCES, INVALIDATED_BY, EVOLVED_INTO, DERIVED_FROM
 PART_OF, DISCOVERED
 ```
 
-Eleven of the 14 relation types are user-authorable. `SIMILAR_TO`, `PRECEDED_BY`, and `DISCOVERED` are system-generated and appear in recall/filtering flows, but they are not valid inputs for `associate` or `associate_memories`.
+Eleven of the 14 relation types are user-authorable. The server creates `SIMILAR_TO`, `PRECEDED_BY` and `DISCOVERED` itself. Only the first two appear in public recall results. See [Relationship Operations](/docs/reference/api/relationships/).
 
 **Type aliases** — The `TYPE_ALIASES` mapping in `automem.config` normalizes variations:
 
 | Input | Normalized To |
 |-------|--------------|
-| `decision`, `decisions` | `Decision` |
-| `pattern`, `patterns` | `Pattern` |
-| `preference`, `preferences` | `Preference` |
-| `fact`, `facts`, `knowledge` | `Context` |
+| `decision` | `Decision` |
+| `pattern`, `template` | `Pattern` |
+| `preference`, `interests` | `Preference` |
+| `memory`, `milestone`, `document` | `Context` |
 
 ### Classification Model
 
@@ -337,7 +335,7 @@ Controls LLM-based memory classification fallback:
 |----------|------|----------|---------|-------------|
 | `CLASSIFICATION_MODEL` | string | No | `gpt-4o-mini` | OpenAI model for content classification |
 
-When an explicit `type` is not provided in the request, or regex patterns fail to match, AutoMem uses the LLM classification model. This client is configured by `OPENAI_API_KEY` and also respects `OPENAI_BASE_URL` when you point classification at an OpenAI-compatible endpoint. The system prompt for classification is defined in `MemoryClassifier.SYSTEM_PROMPT` in [`automem/classification/memory_classifier.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/classification/memory_classifier.py).
+When a request omits `type`, AutoMem first tries regex patterns. If none match and an LLM client is available, the classifier can use the configured model. This client is configured by `OPENAI_API_KEY` and also respects `OPENAI_BASE_URL` when you point classification at an OpenAI-compatible endpoint. The system prompt for classification is defined in `MemoryClassifier.SYSTEM_PROMPT` in [`automem/classification/memory_classifier.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/classification/memory_classifier.py).
 
 ### Memory Content Governance
 
@@ -354,13 +352,13 @@ Controls content size limits and automatic summarization:
 
 ## MCP Client Configuration
 
-The `mcp-automem` client uses two primary environment variables to locate and authenticate with the AutoMem backend service. These can be set via `.env` file, shell environment, or platform-specific MCP configuration files.
+These settings apply to the **Local** npm package. The [guided installer](/docs/cli/setup/) can supply them for you. If the app connects directly to a remote bridge, use the [remote MCP URL and sign-in instructions](/docs/getting-started/choose-your-connection/) instead. A URL ending in `/mcp` or `/mcp/sse` does not belong in the local package's `AUTOMEM_API_URL`.
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `AUTOMEM_API_URL` | No | `http://127.0.0.1:8001` | HTTP URL of the AutoMem service (written by the guided installer). Defaults to the local URL; set it for cloud |
 | `AUTOMEM_ENDPOINT` | No | — | Legacy alias for `AUTOMEM_API_URL` (still accepted) |
-| `AUTOMEM_API_KEY` | Yes, or `AUTOMEM_API_TOKEN` | (none) | Preferred name for the key. Use the value of the server's `AUTOMEM_API_TOKEN`. Local servers need it too: Docker Compose uses `test-token` by default |
+| `AUTOMEM_API_KEY` | Yes, or `AUTOMEM_API_TOKEN` | (none) | Preferred name for the key. Use the value of the server's `AUTOMEM_API_TOKEN`. Local servers need it too: only the source Compose file defaults to `test-token` |
 | `AUTOMEM_API_TOKEN` | Only without `AUTOMEM_API_KEY` | (none) | Older name for the same key. Still accepted |
 | `AUTOMEM_PROCESS_TAG` | No | (none) | Process title tag for safe cleanup in multi-process environments |
 | `MCP_PROCESS_TAG` | No | (none) | Alternative process tag variable |
@@ -372,86 +370,36 @@ The `mcp-automem` client uses two primary environment variables to locate and au
 - Railway deployment: `https://your-service.railway.app`
 - Custom deployment: Your service's public or internal URL
 
-**API key resolution order** — The `readAutoMemApiKeyFromEnv()` function checks variables in this priority order:
+### Configuration Resolution Priority
 
-```mermaid
-graph TB
-    subgraph Env_Resolution["Environment Variable Resolution"]
-        DOTENV["dotenv.config()<br/>.env file loading"]
+The local server [loads its connection](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/index.ts#L478-L546) when the host launches it. If the installer supplied `AUTOMEM_CONNECTION_FILE`, the file's URL and key are used together. A missing or invalid file stops startup. Run the installer again to repair it.
 
-        ENDPOINT_CHECK{"AUTOMEM_API_URL<br/>(or AUTOMEM_ENDPOINT)<br/>exists?"}
-        ENDPOINT_DEFAULT["Default:<br/>http://127.0.0.1:8001"]
-        ENDPOINT_VALUE["Use env value"]
+Otherwise, values from the host take priority over the project's `.env` for the same variable. The [URL lookup](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/env.ts#L77-L104) tries `AUTOMEM_API_URL`, the Claude Code plugin's `CLAUDE_PLUGIN_OPTION_API_URL` (or `CLAUDE_PLUGIN_OPTION_api_url`), then the legacy `AUTOMEM_ENDPOINT`. For a manual configuration with no URL the default is `http://127.0.0.1:8001`.
 
-        API_KEY_FUNC["readAutoMemApiKeyFromEnv()"]
-        KEY_PRIORITY["Priority:<br/>1. AUTOMEM_API_KEY<br/>2. AUTOMEM_API_TOKEN<br/>3. CLAUDE_PLUGIN_OPTION_API_KEY / claude_plugin_option_api_key<br/>4. CLAUDE_PLUGIN_OPTION_API_TOKEN / claude_plugin_option_api_token"]
-    end
-
-    subgraph Client_Config["AutoMemClient Config"]
-        CONFIG_OBJ["clientConfig: AutoMemConfig<br/>{ endpoint, apiKey }"]
-        CLIENT_INSTANCE["new AutoMemClient(config)"]
-    end
-
-    DOTENV --> ENDPOINT_CHECK
-    ENDPOINT_CHECK -->|"No"| ENDPOINT_DEFAULT
-    ENDPOINT_CHECK -->|"Yes"| ENDPOINT_VALUE
-    ENDPOINT_DEFAULT --> CONFIG_OBJ
-    ENDPOINT_VALUE --> CONFIG_OBJ
-
-    DOTENV --> API_KEY_FUNC
-    API_KEY_FUNC --> KEY_PRIORITY
-    KEY_PRIORITY --> CONFIG_OBJ
-
-
-    CONFIG_OBJ --> CLIENT_INSTANCE
-```
+The [API key lookup](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/env.ts#L375-L389) checks these names in order, skipping blank values and unresolved placeholders.
 
 1. `AUTOMEM_API_KEY`
 2. `AUTOMEM_API_TOKEN`
-3. `CLAUDE_PLUGIN_OPTION_API_KEY` (or `claude_plugin_option_api_key`)
-4. `CLAUDE_PLUGIN_OPTION_API_TOKEN` (or `claude_plugin_option_api_token`)
+3. `CLAUDE_PLUGIN_OPTION_API_KEY` (or `CLAUDE_PLUGIN_OPTION_api_key`)
+4. `CLAUDE_PLUGIN_OPTION_API_TOKEN` (or `CLAUDE_PLUGIN_OPTION_api_token`)
 
-### Configuration Resolution Priority
-
-The client resolves configuration from multiple sources with a defined priority order:
-
-```mermaid
-graph TB
-    subgraph "Configuration Resolution Priority"
-        direction TB
-        CMD["1. Command-line args<br/>--endpoint, --api-key"]
-        ENV_FILE["2. .env file<br/>current directory"]
-        PROCESS_ENV["3. Process environment<br/>shell exports"]
-        DEFAULT["4. Default<br/>http://localhost:8001"]
-    end
-
-    AUTO_CLIENT["AutoMemClient"] --> CMD
-    CMD -->|Not found| ENV_FILE
-    ENV_FILE -->|Not found| PROCESS_ENV
-    PROCESS_ENV -->|Not found| DEFAULT
-
-    ENV_FILE --> DOT_ENV["dotenv.config()<br/>loads AUTOMEM_API_URL<br/>loads AUTOMEM_API_KEY"]
-```
-
-1. **Environment variables** (highest priority) — Direct shell environment or `.env` file or platform-specific MCP server `env` blocks
-2. **`~/.claude.json` configuration** — Used by CLI commands when environment is not set; scans all `mcpServers` entries for AutoMem config
-3. **Default values** (lowest priority) — `endpoint`: `http://127.0.0.1:8001`, `apiKey`: `undefined`
+A key saved with a plugin URL is withheld if another URL wins. If the host leaves a required URL unfilled, the package can refuse memory calls to avoid reaching the wrong server. [Grok Build desktop](/docs/platforms/cursor/) can fall back to the installer's saved Cursor connection in that case. To switch servers, update the URL and key together and restart the host.
 
 ### Platform-Specific Configuration Files
 
-Each AI platform stores MCP server configuration differently:
+These are the files for manual setup. A [plugin installation](/docs/cli/platform-installers/) can register the server separately. Avoid adding a second entry for the same connection.
 
 | Platform | Configuration File | Format |
 |----------|-------------------|--------|
 | Claude Desktop | `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) | JSON |
 | Claude Desktop | `%APPDATA%\Claude\claude_desktop_config.json` (Windows) | JSON |
 | Claude Desktop | `~/.config/Claude/claude_desktop_config.json` (Linux) | JSON |
-| Cursor IDE | `~/.cursor/mcp.json` | JSON |
+| Grok Build desktop (formerly Cursor) | `~/.cursor/mcp.json` | JSON |
 | Claude Code | `~/.claude.json` | JSON |
 | Codex | `~/.codex/config.toml` | TOML |
 | OpenClaw | `~/.openclaw/openclaw.json` | JSON |
 
-**JSON configuration example (Claude Desktop, Cursor, Claude Code):**
+**JSON configuration example (Claude Desktop, Grok Build desktop, Claude Code):**
 
 ```json
 {
@@ -527,17 +475,17 @@ AutoMem has no log-level or Flask-mode environment variable: `LOG_LEVEL` and `FL
 
 ## Configuration Validation
 
-AutoMem validates critical configuration at startup with fail-fast behavior for critical misconfigurations and graceful degradation for optional features:
+Some settings are checked at startup. Other issues appear only when a client makes a request.
 
 | Variable | Validation | Failure Behavior |
 |----------|-----------|-----------------|
-| `FALKORDB_HOST`, `FALKORDB_PORT` | Connection test on startup | 503 Service Unavailable |
-| `AUTOMEM_API_TOKEN` | Must be non-empty string | 500 Internal Server Error |
-| `ADMIN_API_TOKEN` | Must be non-empty string | 500 Internal Server Error |
-| `PORT` | Must be valid port number | Defaults to 8001 |
+| `FALKORDB_HOST`, `FALKORDB_PORT` | Connection test on startup | A failed connection leaves the graph unavailable. Memory operations can return `503` |
+| `AUTOMEM_API_TOKEN` | Required for the service | `503` on guarded routes and `/health` when unset |
+| `ADMIN_API_TOKEN` | Required for admin operations | `403` at the admin check when unset |
+| `PORT` | Integer, defaults to `8001` when unset | A non-numeric value stops startup |
 | `QDRANT_URL` | Connection test if provided | Log warning, continue |
-| `VECTOR_SIZE` | Must match Qdrant collection | Fail fast on mismatch |
-| `EMBEDDING_PROVIDER` | Must be valid option | Defaults to `auto` |
+| `VECTOR_SIZE` | Compared with the Qdrant collection | Adopts the existing dimension unless `VECTOR_SIZE_AUTODETECT=false` |
+| `EMBEDDING_PROVIDER` | Defaults to `auto` when unset | An unknown provider stops startup |
 
 The health endpoint at `GET /health` reflects connection status and can be used to verify configuration:
 

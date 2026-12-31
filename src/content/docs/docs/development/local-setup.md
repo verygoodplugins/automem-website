@@ -6,7 +6,7 @@ sidebar:
 ---
 
 :::note[Two repositories]
-This page covers local setup for both the **automem** server (Python/Flask) and the **mcp-automem** client (TypeScript/Node.js). For production deployment, see [Deployment](/docs/deployment/railway/).
+To use AutoMem with your apps, start with the [guided installer](/docs/getting-started/quick-start/). This page covers development from source for both the **automem** server (Python/Flask) and the **mcp-automem** client (TypeScript/Node.js). For production deployment, see [Deployment](/docs/deployment/railway/).
 :::
 
 ## AutoMem Server — Local Setup
@@ -24,7 +24,7 @@ Before setting up the development environment, ensure the following tools are in
 | git | Any recent version | Source control |
 
 :::tip[One-shot bootstrap]
-The repo now ships [`scripts/bootstrap_dev.sh`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/scripts/bootstrap_dev.sh), which creates a Python 3.12 virtualenv and installs dev requirements in one command. Prefer it over the manual steps below unless you need a custom setup.
+The repo now ships [`scripts/bootstrap_dev.sh`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/scripts/bootstrap_dev.sh), which creates a Python 3.12 virtualenv and installs dev requirements in one command. Prefer it over the manual steps below unless you need a custom setup.
 :::
 
 ### Repository Contents
@@ -64,7 +64,8 @@ pip install -r requirements-dev.txt
 
 This installs:
 
-- **Production dependencies** via `-r requirements.txt` (includes `requests`, `python-dotenv`, `nltk`, `rich`, and spaCy)
+- **Production dependencies** via `-r requirements.txt` (includes `requests`, `python-dotenv`, FastEmbed and spaCy)
+- **Benchmarks and monitoring** — `nltk` and `rich`
 - **Testing tools**: `pytest==8.3.4`
 - **Code quality**: `black==24.8.0`, `isort==5.13.2`, `flake8==7.1.1`
 - **Pre-commit hooks**: `pre-commit==4.0.1`
@@ -79,11 +80,7 @@ Use this for minimal installations without testing/development tools.
 
 #### spaCy for Enhanced Entity Extraction
 
-spaCy is included in `requirements.txt` and installed automatically. After installing dependencies, download the model:
-
-```bash
-python -m spacy download en_core_web_sm
-```
+`requirements.txt` installs both spaCy and its English model.
 
 The `en_core_web_sm` model enables Named Entity Recognition (NER) in the enrichment pipeline for extracting persons, organizations, locations, and temporal entities from memory content. AutoMem degrades gracefully if the model is unavailable — entity extraction simply won't run.
 
@@ -136,18 +133,19 @@ This starts all services in the foreground (attached), rebuilding images if `Doc
 
 - **FalkorDB** on port `6379`, with data in the `falkordb_data` named volume
 - **Qdrant** on port `6333`, with data in the `qdrant_data` named volume
+- **AutoMem API** on port `8001` by default. Skip `python app.py` when this container is running.
 
-The [`docker-compose.yml`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docker-compose.yml) file defines these services with persistent storage, ensuring data survives container restarts. Its API service is named `flask-api`.
+The [`docker-compose.yml`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/docker-compose.yml) file defines these services with persistent storage, ensuring data survives container restarts. Its API service is named `flask-api`.
 
 ```bash
 # Stop services
-docker-compose down
+docker compose down
 
 # Check service status
-docker-compose ps
+docker compose ps
 
 # View logs
-docker-compose logs -f falkordb
+docker compose logs -f falkordb
 ```
 
 #### Option 2: External Services
@@ -158,7 +156,7 @@ Run FalkorDB and Qdrant independently (bare metal, separate Docker containers, o
 
 ### Running the API
 
-With dependencies running, start the Flask API:
+To run Python on the host instead of in the API container, [configure the development environment](#development-configuration) first. If you already ran `make dev`, stop it with `make stop`. Start only the databases with `docker compose up -d falkordb qdrant`, or use external services. Then start the API in the activated virtual environment.
 
 ```bash
 python app.py
@@ -225,7 +223,7 @@ sequenceDiagram
     Flask-->>Dev: '{"status": "healthy"}'
 ```
 
-The [scheduler defaults](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/config.py) run decay daily, creative consolidation weekly, and clustering every 30 days. Forgetting defaults to `0` seconds, which disables it until explicitly configured.
+The [scheduler defaults](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/config.py) run decay daily, creative consolidation weekly, and clustering every 30 days. Forgetting defaults to `0` seconds, which disables it until explicitly configured.
 
 ---
 
@@ -244,9 +242,11 @@ PORT=8001
 FALKORDB_HOST=localhost
 FALKORDB_PORT=6379
 QDRANT_URL=http://localhost:6333
-OPENAI_API_KEY=sk-...
 AUTOMEM_API_TOKEN=your-dev-token
+ADMIN_API_TOKEN=your-separate-admin-token
 ```
+
+Replace both example tokens with distinct random values. A hosted embedding key is optional.
 
 #### Full Configuration Reference
 
@@ -268,9 +268,9 @@ AUTOMEM_API_TOKEN=your-dev-token
 | `FLASK_ENV` | _unset_ | Docker Compose exports `development`; it does not control the runtime debug setting. |
 | `FLASK_DEBUG` | _unset_ | Docker Compose exports `1`; it does not control the runtime debug setting. |
 
-**Application logging:** AutoMem has no log-level environment variable, and `LOG_LEVEL` is not read. The server starts logging at `INFO` ([`app.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/app.py#L104)). Read the output in the terminal running `python app.py`, or with `docker compose logs -f flask-api`.
+**Application logging:** AutoMem has no log-level environment variable, and `LOG_LEVEL` is not read. The server starts logging at `INFO` ([`app.py`](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/app.py#L104)). Read the output in the terminal running `python app.py`, or with `docker compose logs -f flask-api`.
 
-Docker Compose exports `FLASK_ENV=development` and `FLASK_DEBUG=1` for the `flask-api` container, but the [runtime entry point](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/runtime_wiring.py) hardcodes `debug=False`. Those exports therefore do not enable Flask debug mode or the autoreloader; restart the process or container after changing source files.
+Docker Compose exports `FLASK_ENV=development` and `FLASK_DEBUG=1` for the `flask-api` container, but the [runtime entry point](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/runtime_wiring.py) hardcodes `debug=False`. Those exports therefore do not enable Flask debug mode or the autoreloader; restart the process or container after changing source files.
 
 ---
 
@@ -329,9 +329,9 @@ Or change the port: `PORT=8002 python app.py`
 **Symptom**: `503 Service Unavailable` or `FalkorDB is unavailable`
 
 ```bash
-docker-compose ps           # Check if FalkorDB container is running
+docker compose ps           # Check if FalkorDB container is running
 docker-compose up -d falkordb  # Start it if not
-docker-compose logs falkordb   # Check for errors
+docker compose logs falkordb   # Check for errors
 ```
 
 #### Import Errors
@@ -397,11 +397,11 @@ npm install   # Also installs Husky git hooks via "prepare" lifecycle script
 
 ### npm Scripts Reference
 
-At this release, the [`package.json`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/package.json) scripts below run as shown.
+At this release, the [`package.json`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/package.json) scripts below run as shown.
 
 | Script | Command | Purpose |
 |---|---|---|
-| `prebuild` | `tsx scripts/sync-memory-policy.ts && node scripts/sync-template-versions.mjs` | Sync memory policy and template versions before build |
+| `prebuild` | `tsx scripts/sync-memory-policy.ts && tsx scripts/sync-plugin-packages.ts && node scripts/sync-template-versions.mjs` | Sync memory policy, plugin packages and template versions before build |
 | `build` | `tsc` | Compile TypeScript to `dist/` |
 | `postbuild` | `node scripts/build-openclaw-plugin-package.mjs` | Build OpenClaw plugin package |
 | `sync-versions` | `node scripts/sync-template-versions.mjs` | Manually sync template versions without triggering a build |
@@ -413,10 +413,11 @@ At this release, the [`package.json`](https://github.com/verygoodplugins/mcp-aut
 | `test:watch` | `vitest` | Run tests in watch mode |
 | `test:coverage` | `vitest run --coverage` | Generate coverage report |
 | `test:integration` | `vitest run --config vitest.integration.config.ts` | Run integration tests |
-| `test:all` | `vitest run && vitest run --config vitest.integration.config.ts` | Run all test suites |
+| `test:all` | `vitest run && vitest run --config vitest.integration.config.ts` | Run unit and service integration tests |
 | `typecheck` | `tsc --noEmit` | Type-check without compilation |
 | `prepublishOnly` | `npm run build && npm run test` | Pre-publish validation |
-| `build:extension` | `npm run build && npx @anthropic-ai/mcpb pack` | Build `.mcpb` Claude Desktop extension |
+| `build:extension` | `npm run build && node scripts/build-desktop-extension.mjs` | Build `.mcpb` Claude Desktop extension |
+| `test:extension` | `vitest run --config vitest.extension.config.ts` | Verify the built Claude Desktop extension |
 
 ### Development Environment Configuration
 
@@ -427,12 +428,7 @@ AUTOMEM_API_URL=http://localhost:8001
 AUTOMEM_API_KEY=your-api-key
 ```
 
-Configuration is read in priority order:
-
-1. Constructor arguments (programmatic usage)
-2. Process environment variables (`process.env`)
-3. `.env` file in current directory
-4. `.env` file in home directory
+The entry point reads `.env` from the current directory. Existing process variables take precedence. For the API address, the package checks `AUTOMEM_API_URL`, the Claude Code plugin URL, the older `AUTOMEM_ENDPOINT`, then `http://127.0.0.1:8001`. The plugin key is used only with its matching address. See [configuration](/docs/reference/configuration/) for the client and server variable names.
 
 ### Development Mode
 

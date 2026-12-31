@@ -33,7 +33,7 @@ Use `~/.config/automem/.env` for personal API keys and secrets that should never
 |----------|----------|---------|-------------|
 | `FALKORDB_HOST` | No | `localhost` | FalkorDB graph database hostname |
 | `FALKORDB_PORT` | No | `6379` | FalkorDB port |
-| `FALKORDB_PASSWORD` | No | _unset_ | FalkorDB/Redis password (set in production) |
+| `FALKORDB_PASSWORD` | No | _unset_ | Password used by the API to connect. The source Compose file also enforces it on FalkorDB from v0.18.0. On [Railway](/docs/deployment/railway/), configure both services. |
 | `FALKORDB_GRAPH` | No | `memories` | Graph name for Cypher queries |
 | `GRAPH_NAME` | — | `memories` | Python-internal alias for `FALKORDB_GRAPH`; set `FALKORDB_GRAPH`, not this name |
 | `PORT` | No | `8001` | Flask API server port |
@@ -54,7 +54,7 @@ AutoMem operates in graph-only mode if these variables are not set. Qdrant enabl
 | `QDRANT_API_KEY` | No | _unset_ | Qdrant authentication key (required for Qdrant Cloud) |
 | `QDRANT_COLLECTION` | No | `memories` | Collection name for memory vectors |
 | `COLLECTION_NAME` | — | `memories` | Python-internal alias for `QDRANT_COLLECTION`; set `QDRANT_COLLECTION`, not this name |
-| `VECTOR_SIZE` | No | `1024` | Embedding dimension — must match collection (768/1024/2048/3072) |
+| `VECTOR_SIZE` | No | `1024` | Embedding dimension — must match the collection and model (for example 384, 768 or 1024) |
 | `QDRANT_VECTOR_SIZE` | No | `1024` | Alternative name for `VECTOR_SIZE` (checked as fallback when `VECTOR_SIZE` is unset) |
 
 ### Authentication
@@ -63,6 +63,10 @@ AutoMem operates in graph-only mode if these variables are not set. Qdrant enabl
 |----------|----------|---------|-------------|
 | `AUTOMEM_API_TOKEN` | Yes | _unset_ | Token for all standard API operations |
 | `ADMIN_API_TOKEN` | Yes | _unset_ | Token for admin endpoints (`/admin/*`, `/enrichment/reprocess`) |
+
+On the API service, set `AUTOMEM_MCP_URL` to your public HTTPS bridge address ending in `/mcp` if you want installers to discover it. From AutoMem v0.18.0, the public `/health` response includes a valid address as `mcp_url`. Keep credentials out of this URL.
+
+On the **bridge** service, `AUTOMEM_API_URL` points back to the API. Set `MCP_OAUTH_SECRET` to enable OAuth, and `MCP_PUBLIC_URL` to the public origin without `/mcp` when the domain isn't detected automatically. See [Turn on OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth).
 
 See [Authentication](/docs/reference/authentication/) for token generation and usage details.
 
@@ -187,7 +191,7 @@ These variables configure the `mcp-automem` client package, not the server.
 |----------|----------|---------|-------------|
 | `AUTOMEM_API_URL` | No | `http://127.0.0.1:8001` | HTTP URL of the AutoMem server (canonical name). Defaults to the local URL; set it for cloud |
 | `AUTOMEM_ENDPOINT` | No | _unset_ | Deprecated alias for `AUTOMEM_API_URL`; still accepted but logs a warning |
-| `AUTOMEM_API_KEY` | Yes, or `AUTOMEM_API_TOKEN` | _unset_ | Preferred name for the key. Use the value of the server's `AUTOMEM_API_TOKEN`. Local servers need it too: Docker Compose uses `test-token` by default |
+| `AUTOMEM_API_KEY` | Yes, or `AUTOMEM_API_TOKEN` | _unset_ | Preferred name for the key. Use the value of the server's `AUTOMEM_API_TOKEN`. Local servers need it too: the guided installer generates a key, the downloadable Compose file requires one, and only the development Compose file defaults to `test-token` |
 | `AUTOMEM_API_TOKEN` | Only without `AUTOMEM_API_KEY` | _unset_ | Older name for the same key. Still accepted |
 | `AUTOMEM_LOG_LEVEL` | No | _unset_ | Set to `debug` for verbose MCP client logging |
 | `AUTOMEM_RECALL_TOKEN_BUDGET` | No | `18000` | Global estimated token budget for MCP `recall_memory` responses (applies to all formats, including `json`; `memory_id` fetches are never truncated) |

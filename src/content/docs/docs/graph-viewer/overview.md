@@ -96,7 +96,7 @@ The ticker:
 - **Details on hover.** Hover a row to see what the event carries, such as the start of a recall's query, its limit, its first tags, and the text of its memories. The private parts only appear while text is shown.
 - **Clickable rows.** A recall row opens that recall on the graph: its returned memories light up with their names (while text is revealed), the rest of the scene dims, and a `RecallCaption` bar shows how many are in view, how many are hidden by filters, and how many are not loaded. The server names the first 25 results of a recall, so a larger one is counted and shown up to there. A **Load** button fetches missing ones via `GET /graph/neighbors/:id` without marking them as accessed. Closing the recall, starting a search or path, or pressing Escape (with nothing selected) returns the scene. A row that names a single memory in the graph selects that node. Click a row again to let go of it.
 
-The stream uses a `fetch` body reader with the `X-API-Key` header (not `EventSource`), so the token is never exposed in the URL. On a quiet store it may take up to 30 seconds for the connection to fully open.
+The stream uses a `fetch` body reader with the `X-API-Key` header (not `EventSource`), so the token is never exposed in the URL. AutoMem [v0.18.0](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/stream.py#L99-L106) opens the stream immediately. Earlier versions could take up to 30 seconds on a quiet store.
 
 **Glow grammar.** The **Legend** in the top-right corner is the written form of the scene's visual rules:
 

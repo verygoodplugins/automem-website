@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-AutoMem gives AI assistants persistent memory that survives across sessions, devices, and platforms. When you tell Claude Desktop something important, AutoMem stores it. When you open Cursor the next day, that memory is still there — retrieved automatically and woven into context before your AI assistant even responds.
+AutoMem gives AI assistants persistent memory that survives across sessions, devices, and platforms. Ask Claude Desktop to save a project decision. Connect Grok Build to the same AutoMem server and you can recall that decision there the next day.
 
 :::tip[Ready to get started?]
 [Choose your setup](/docs/getting-started/quick-start/) to run AutoMem with Docker, deploy it to a hosted provider, or connect to an existing service. You can choose where embeddings run independently of where you deploy the server.
@@ -41,12 +41,12 @@ AutoMem consists of two separate components that work together:
 
 2. **The MCP client** (`verygoodplugins/mcp-automem`) — a TypeScript/Node.js package that translates Model Context Protocol calls from AI platforms into AutoMem HTTP API requests.
 
-This package runs as a local MCP server. It receives instructions from AI platforms over MCP and forwards them to the AutoMem server over HTTP. The Claude Code plugin bundles that client and connects to the same separate service.
+This package runs as a local MCP server. It receives instructions from AI platforms over MCP and forwards them to the AutoMem server over HTTP. The local Claude Code plugin bundles that client. For cloud apps and remote plugins, the [MCP bridge](/docs/architecture/mcp-bridge/) accepts requests over HTTPS. With OAuth, each app gets its own sign-in.
 
 ```mermaid
 graph TB
     subgraph clients["External Clients"]
-        AITools["AI Tools<br/>Claude Desktop, Cursor"]
+        AITools["AI Tools<br/>Claude Desktop, Grok Build desktop"]
         CloudAI["Cloud AI Platforms<br/>ChatGPT, Claude.ai"]
         DirectAPI["Direct API Clients<br/>HTTP/REST"]
     end
@@ -98,7 +98,7 @@ graph TB
 
 ### The AutoMem Server
 
-The server (Flask on port 8001, run via `python app.py`) is the authoritative memory store. The codebase is organized as an `automem/` Python package — `app.py` is a ~526-line orchestration file that imports from the package rather than a monolithic application. It provides:
+The server (Flask on port 8001, run via `python app.py`) is the authoritative memory store. `app.py` starts the service and wires together the modules in the `automem/` Python package. It provides:
 
 - A REST API for storing, recalling, updating, and deleting memories
 - A FalkorDB graph database for canonical memory records and relationship traversal
@@ -118,11 +118,11 @@ Both modes use the same `AutoMemClient` class (`src/automem-client.ts`) for HTTP
 graph TB
     subgraph "AI Platform Layer"
         CD["Claude Desktop"]
-        CUR["Cursor IDE"]
+        CUR["Grok Build desktop"]
         CC["Claude Code"]
         COD["OpenAI Codex"]
         CGIT["GitHub Copilot"]
-        GROK["Grok Build"]
+        GROK["Grok Build CLI"]
         AG["Google Antigravity"]
         OC["OpenClaw"]
         HERM["Hermes"]
@@ -199,13 +199,13 @@ The separation between server and client is intentional:
 | Deployment Method | Requirements |
 |---|---|
 | Railway (Cloud) | Railway account (free trial available) |
-| Docker Compose (Local) | Docker 20.10+, Docker Compose 2.0+ |
+| Docker Compose (Local) | Docker with Compose v2 (v2.24+ for the source checkout) |
 | Bare Metal | Python 3.10+, external FalkorDB instance |
 
 **Optional enhancements** that improve functionality:
 
 - **OpenAI API key** — optional hosted embeddings. With no provider key, `EMBEDDING_PROVIDER=auto` uses a configured Ollama server or a local FastEmbed model
-- **Voyage API key** — alternative embedding provider with better performance
+- **Voyage API key** — another hosted embedding provider
 - **Qdrant Cloud account** — enables vector search (AutoMem degrades gracefully without it)
 - **spaCy model** — richer entity extraction during enrichment (`python -m spacy download en_core_web_sm`)
 
@@ -216,7 +216,7 @@ Without a Voyage or OpenAI key, `EMBEDDING_PROVIDER=auto` tries Ollama (when `OL
 ### MCP Client Prerequisites
 
 - **Node.js 20.19.0+, 22.13.0+, or 24+** — required for ESM support, the native fetch API, and modern async/await patterns (`engines: "^20.19.0 || ^22.13.0 || >=24"` in package.json)
-- **A running AutoMem service** — the backend must be deployed before the MCP client can be configured
+- **A running AutoMem service** — the guided installer can start one with Docker
 
 Check your Node.js version:
 
@@ -239,22 +239,22 @@ If you need to upgrade:
 These AI platforms can start the MCP client themselves and talk to it over stdio:
 
 - Claude Desktop (macOS, Windows, Linux)
-- Cursor IDE
+- [Grok Build desktop app (formerly Cursor)](/docs/platforms/cursor/)
 - Claude Code
 - OpenAI Codex
 - [GitHub Copilot](/docs/platforms/github-copilot/)
-- [Grok Build](/docs/platforms/grok/)
+- [Grok Build CLI](/docs/platforms/grok/#grok-build)
 - [Google Antigravity](/docs/platforms/antigravity/)
 - OpenClaw
 - [Hermes](/docs/platforms/hermes/) (Nous Research terminal agent — MCP tools, native memory provider, or both)
 
-Cloud AI platforms (ChatGPT, Claude Web/Mobile, [Grok](/docs/platforms/grok/#remote-mcp-bridge), ElevenLabs) connect via a remote MCP bridge deployed alongside the AutoMem server on Railway.
+Cloud AI platforms (ChatGPT, Claude Web/Mobile, [grok.com](/docs/platforms/grok/#remote-mcp-bridge), [Grok Bot](/docs/platforms/grok/#grok-bot), ElevenLabs) connect via a remote MCP bridge deployed alongside the AutoMem server. Grok Bot picks up the **AutoMem (remote)** marketplace plugin from Grok Build desktop and needs its own OAuth sign-in.
 
 Most of the platforms in the first list can use the bridge too. [Choose Your Connection](/docs/getting-started/choose-your-connection/) shows what each one supports and which mode to start with.
 
 ## Next Steps
 
 - **Install in one command**: See [Quick Start](/docs/getting-started/quick-start/) — `curl -fsSL get.automem.ai | sh` sets up the server and connects your first agent.
-- **Platform-specific setup**: See the Platform Integrations section for Claude Desktop, Cursor, Claude Code, and others.
+- **Platform-specific setup**: See the Platform Integrations section for Claude Desktop, Grok Build, Claude Code, and others.
 - **Understand the memory model**: See Core Concepts for memory types, relationships, and hybrid search.
 - **API reference**: See the API Reference section for complete endpoint documentation.

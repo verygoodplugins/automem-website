@@ -5,9 +5,7 @@ sidebar:
   order: 2
 ---
 
-The `mcp-automem` CLI provides one-command installers for each supported AI platform. These commands configure the MCP server connection, install memory rules, and set up platform-specific integration files — all without manually editing configuration files.
-
-For the guided installer, see [Setup & Installation](/docs/cli/setup/). For configuration details and environment variables, see [Configuration Tools](/docs/cli/config-tools/).
+Start with the [guided installer](/docs/cli/setup/) to set up Docker, connect an existing service or configure a remote MCP bridge. This page lists the standalone commands for each client. Their outputs differ from the guided defaults, especially for Claude Code and Grok Build.
 
 ## Overview
 
@@ -20,11 +18,12 @@ Each platform installer generates and installs appropriate configuration files f
 | `claude-code` | Hook scripts in `~/.claude/hooks/` (SessionStart recall, PostToolUse store tracker; optional Stop nudge via `--profile nudged`) | Merges `~/.claude/settings.json` (CLAUDE.md must be appended manually) |
 | `codex` | `AGENTS.md` updates | `~/.codex/config.toml` + `~/.codex/automem/connection.json` (automatic) |
 | `openclaw` | `<workspace>/skills/automem/SKILL.md` + `<workspace>/config/mcporter.json` (MCP mode); plugin entry in `openclaw.json` (plugin mode) | `~/.openclaw/openclaw.json` (automatic) |
-| `hermes` | `mcp_servers.automem` and/or `memory.provider` in `config.yaml`, rules in `AGENTS.md`; provider plugin + `.env` (provider/both modes) | `~/.hermes/` (automatic) |
+| `hermes` | `mcp_servers.automem` and/or `memory.provider` in `config.yaml`, rules in `SOUL.md`; provider plugin + `.env` (provider/both modes) | `~/.hermes/` (automatic) |
+| `grok` | Memory rules in `~/.grok/AGENTS.md` | [Grok Build CLI](/docs/platforms/grok/#grok-build) uses `~/.grok/config.toml` |
 
 ## Claude Desktop
 
-Claude Desktop requires manual configuration file editing — there is no one-command installer. `npx @verygoodplugins/mcp-automem config` prints the configuration snippet.
+Choose the [Claude Desktop extension or custom connector](/docs/platforms/claude-desktop/) for a setup without file editing. For manual setup, `npx @verygoodplugins/mcp-automem config` prints the configuration snippet.
 
 ### Configuration File Location
 
@@ -43,9 +42,9 @@ Add the `memory` entry to the `mcpServers` object in your Claude Desktop config 
   "mcpServers": {
     "memory": {
       "command": "npx",
-      "args": ["-y", "@verygoodplugins/mcp-automem"],
+      "args": ["-y", "@verygoodplugins/mcp-automem@latest"],
       "env": {
-        "AUTOMEM_API_URL": "${AUTOMEM_API_URL}",
+        "AUTOMEM_API_URL": "http://127.0.0.1:8001",
         "AUTOMEM_API_KEY": "your-api-key"
       }
     }
@@ -58,18 +57,20 @@ The `command` and `args` launch the MCP server in stdio mode. The `env` block pa
 After editing the config file, **restart Claude Desktop** for changes to take effect.
 
 :::tip[Generate the snippet]
-Run `npx @verygoodplugins/mcp-automem config` to print the Claude Desktop snippet for your current endpoint. `config --format=json` prints a generic MCP JSON object, and that object is not the Desktop snippet above.
+Run `npx @verygoodplugins/mcp-automem config` to print a Claude Desktop template with placeholders. Replace them with the API URL and key. `config --format=json` can print your actual key.
 :::
 
 ### Personal Preferences
 
-Claude Desktop also needs an instruction layer so it knows when to recall and store memories. Add the starter template from [`templates/CLAUDE_DESKTOP_INSTRUCTIONS.md`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/templates/CLAUDE_DESKTOP_INSTRUCTIONS.md) to **Claude Desktop → Settings → Profile → Personal Preferences**.
+Claude Desktop also needs an instruction layer so it knows when to recall and store memories. Add the starter template from [`templates/CLAUDE_DESKTOP_INSTRUCTIONS.md`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/templates/CLAUDE_DESKTOP_INSTRUCTIONS.md) to **Claude Desktop → Settings → Profile → Personal Preferences**.
 
 If your MCP server key is not `memory`, update the pasted tool names to match Claude Desktop's generated prefix.
 
-## Cursor IDE
+<span id="cursor-ide"></span>
 
-Cursor supports two AutoMem integration modes. The guided `install` command defaults to **plugin mode**; the standalone `cursor` command always uses **files mode**.
+## Grok Build desktop app (formerly Cursor)
+
+Cursor is now the **Grok Build desktop app**. For Grok Bot sync, use [AutoMem (remote) from the marketplace](/docs/platforms/cursor/#install-from-the-marketplace) instead of installing another copy here. The guided `install` command defaults to **plugin mode**; the standalone `cursor` command always uses **files mode**.
 
 ### Plugin Mode (Default via Guided Installer)
 
@@ -79,9 +80,9 @@ The guided installer defaults to `--cursor-mode plugin`, which copies the bundle
 npx @verygoodplugins/mcp-automem install
 ```
 
-Select Cursor during the agent-picker step. The plugin bundles the MCP server, a Cursor-native `sessionStart` recall hook, and the always-on rule file — no `mcp.json` entry is written. The installer saves your connection in the plugin. What is left to do is on the [Cursor page](/docs/platforms/cursor/#finish-setup-after-the-installer). Cursor gets all six tools, `delete_memory` included.
+Select **Grok Build desktop app (formerly Cursor)**. The plugin bundles the MCP server, a Cursor-native `sessionStart` recall hook, and the always-on rule file — no `mcp.json` entry is written. The installer saves your connection in the plugin. What is left to do is on the [Cursor page](/docs/platforms/cursor/#finish-setup-after-the-installer). With full access, Cursor gets all six tools, `delete_memory` included.
 
-To use plugin mode directly without the guided installer, pass `--cursor-mode plugin` to the install command:
+To select this client and mode up front, use the guided installer flags.
 
 ```bash
 npx @verygoodplugins/mcp-automem install --cursor-mode plugin --clients cursor
@@ -110,10 +111,10 @@ The `cursor` command writes the MCP server entry into `~/.cursor/mcp.json` autom
   "mcpServers": {
     "memory": {
       "command": "npx",
-      "args": ["-y", "@verygoodplugins/mcp-automem"],
+      "args": ["-y", "@verygoodplugins/mcp-automem@latest"],
       "env": {
         "AUTOMEM_API_URL": "http://127.0.0.1:8001",
-        "AUTOMEM_API_KEY": "",
+        "AUTOMEM_API_KEY": "your-api-key",
         "AUTOMEM_API_TOKEN": ""
       }
     }
@@ -124,7 +125,7 @@ The `cursor` command writes the MCP server entry into `~/.cursor/mcp.json` autom
 The file is written with `600` permissions (owner-only read/write) to protect stored credentials.
 
 :::note
-Cursor can receive `AUTOMEM_API_URL` and `AUTOMEM_API_KEY` from the MCP config `env` block in `~/.cursor/mcp.json`. If you prefer, you can also provide them via the inherited process environment, but the installer writes the `env` block explicitly so the credentials are isolated to the AutoMem server process and do not need to be set in Cursor's own environment.
+Cursor can receive `AUTOMEM_API_URL` and `AUTOMEM_API_KEY` from the MCP config `env` block in `~/.cursor/mcp.json`. Set the key during installation. Empty key fields in the written configuration override inherited credentials.
 :::
 
 ### Project-Specific Rules and Hook
@@ -257,15 +258,15 @@ npx @verygoodplugins/mcp-automem hermes --mode both
 
 What each mode installs:
 
-- **MCP**: Registers `mcp_servers.automem` in `~/.hermes/config.yaml` (five `mcp_automem_*` tools; `delete_memory` excluded by default)
+- **MCP**: Registers `mcp_servers.automem` in `~/.hermes/config.yaml` (five `mcp__automem__*` tools; `delete_memory` excluded by default)
 - **Provider**: Sets `memory.provider: automem`, installs the provider plugin in `~/.hermes/plugins/automem/`, and writes `~/.hermes/.env`
 - **Both**: MCP server + provider, with duplicate provider tools disabled (`AUTOMEM_HERMES_PROVIDER_TOOLS=false`)
 
-All modes also write an AutoMem rules block to `~/.hermes/AGENTS.md`. See the [Hermes platform guide](/docs/platforms/hermes/) for verification, recall behavior, and troubleshooting.
+All modes also write an AutoMem rules block to `~/.hermes/SOUL.md`. See the [Hermes platform guide](/docs/platforms/hermes/) for verification, recall behavior, and troubleshooting.
 
 ## Remote MCP (Cloud Platforms)
 
-For cloud AI platforms that cannot run local processes (ChatGPT, Claude.ai via API, ElevenLabs), the AutoMem server includes a remote MCP bridge (see [`docs/MCP_SSE.md`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md)).
+For cloud AI platforms that cannot run local processes (ChatGPT, Claude.ai, ElevenLabs), the AutoMem server includes a remote MCP bridge (see [`docs/MCP_SSE.md`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md)).
 
 The bridge exposes AutoMem tools over Streamable HTTP (recommended) with SSE (Server-Sent Events) as a legacy fallback, both compatible with remote MCP clients. Deploy it alongside the AutoMem backend — see [Railway Deployment](/docs/deployment/railway/) for the deployment setup.
 
@@ -275,7 +276,7 @@ Configure cloud platforms with the `/mcp` URL of your deployed bridge:
 https://your-mcp-bridge.up.railway.app/mcp
 ```
 
-That address speaks Streamable HTTP. A client that only supports the legacy SSE transport uses `https://your-mcp-bridge.up.railway.app/mcp/sse` instead.
+Use [OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth) with ChatGPT, Claude.ai or Grok Bot. ElevenLabs uses a request header. That address speaks Streamable HTTP. A client that only supports the legacy SSE transport uses `https://your-mcp-bridge.up.railway.app/mcp/sse` instead.
 
 ## Configuration Structure by Platform
 
@@ -285,7 +286,7 @@ The following diagram shows how configuration files map to different platforms:
 graph TB
     subgraph "JSON Platforms"
         ClaudeDesktop["Claude Desktop<br/>claude_desktop_config.json"]
-        CursorIDE["Cursor IDE<br/>~/.cursor/mcp.json"]
+        CursorIDE["Grok Build desktop (files mode)<br/>~/.cursor/mcp.json"]
         ClaudeCode["Claude Code<br/>~/.claude.json"]
     end
 
@@ -328,6 +329,7 @@ After installing for any platform, verify the MCP connection is working:
 1. Restart the AI platform application
 2. Ask the AI to check memory health: "Check my AutoMem database health"
 3. The AI should call `check_database_health` and return status information
+4. Ask it to recall a memory and confirm `recall_memory` succeeds. The health check alone cannot verify your credentials.
 
 A successful response looks like:
 ```
@@ -351,7 +353,7 @@ AutoMem is connected and healthy:
 
 ### Cursor: Tools Not Available
 
-**Symptom**: AutoMem tools are not available in Cursor
+For a plugin install, [check for duplicate copies](/docs/platforms/cursor/#if-you-also-have-a-marketplace-copy). In files mode, check the following.
 
 **Solutions**:
 1. Check `~/.cursor/mcp.json` exists and has valid JSON

@@ -5,7 +5,7 @@ sidebar:
   order: 9
 ---
 
-ElevenLabs Agents connect to AutoMem through the same **remote MCP bridge** used by other cloud platforms (ChatGPT, Claude.ai). ElevenLabs supports custom HTTP headers, so the token goes in an `Authorization` header and stays out of the URL. [Claude.ai (Web)](/docs/platforms/claude-web/) connects the same way. [ChatGPT](/docs/platforms/chatgpt/) has no header field and signs in with OAuth instead.
+ElevenLabs Agents connect to AutoMem through the same **remote MCP bridge** used by other cloud platforms (ChatGPT, Claude.ai). ElevenLabs supports custom HTTP headers, so the token goes in an `Authorization` header and stays out of the URL. [Claude.ai (Web)](/docs/platforms/claude-web/) can use OAuth or a request header. [ChatGPT](/docs/platforms/chatgpt/) has no header field and signs in with OAuth instead.
 
 :::note
 ElevenLabs has a **30-second idle timeout**. The bridge's SSE transport sends heartbeats every 20 seconds to keep the connection alive. Streamable HTTP is also supported.
@@ -198,4 +198,4 @@ Verify `AUTOMEM_API_URL` in bridge environment variables points to the correct A
 
 Other cloud platforms using the same MCP bridge:
 - [ChatGPT](/docs/platforms/chatgpt/): OAuth sign-in
-- [Claude.ai (Web)](/docs/platforms/claude-web/): header auth
+- [Claude.ai (Web)](/docs/platforms/claude-web/) supports OAuth and header authentication

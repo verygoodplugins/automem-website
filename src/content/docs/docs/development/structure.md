@@ -6,7 +6,7 @@ sidebar:
 ---
 
 :::note[Two repositories]
-AutoMem consists of two separate repositories: the **automem** server (Python/Flask) and the **mcp-automem** client (TypeScript/MCP). This page covers the structure of both.
+This page covers two repositories, the **automem** server (Python/Flask) and the **mcp-automem** client (TypeScript/MCP). The [Graph Viewer](/docs/graph-viewer/overview/#architecture) lives in a third repository.
 :::
 
 ## AutoMem Server (`verygoodplugins/automem`)
@@ -170,8 +170,8 @@ Self-contained consolidation engine with no Flask dependencies. Designed for bot
 Translates Model Context Protocol (MCP) tool calls into AutoMem REST API requests. Enables ChatGPT, ElevenLabs, and other AI platforms that use remote MCP to access AutoMem.
 
 - **Port**: 8080 (configurable via `PORT` environment variable)
-- **Connects to Flask API** at `AUTOMEM_URL` (default: `http://localhost:8001`)
-- **Key files**: `server.js` (Streamable HTTP and SSE endpoint handlers, JSON-RPC to REST translation), `package.json`
+- **Connects to Flask API** at `AUTOMEM_API_URL` (default: `http://127.0.0.1:8001`)
+- **Key files**: `server.js` (Streamable HTTP and legacy SSE handlers), `oauth.js` (sign-in), `package.json` (pins the MCP package range for the six shared tools)
 
 ### Operational Scripts
 
@@ -305,6 +305,10 @@ graph TB
     SRC --> CLIENT["automem-client.ts\n(HTTP client)"]
     SRC --> TYPES["types.ts\n(TypeScript interfaces)"]
     SRC --> CLI["cli/"]
+    SRC --> SURFACE["mcp-surface.ts"]
+    SRC --> GENERATED["plugin-packages/"]
+    CLI --> CONNECTION["connection.ts"]
+    CLI --> LOCAL["local-docker.ts"]
 
     CLI --> SETUP["setup.ts"]
     CLI --> INSTALL["install.ts"]
@@ -331,6 +335,7 @@ graph TB
     TEMPLATES --> TANTI["antigravity/\nmcp_config.json"]
 
     PLUGINS --> PAUTOMEM["automem/"]
+    PLUGINS --> PREMOTE["automem-remote/"]
     PAUTOMEM --> PCCLI[".claude-plugin/\nplugin.json"]
     PAUTOMEM --> PCOMMANDS["commands/"]
     PAUTOMEM --> PHOOKS["hooks/"]
@@ -349,14 +354,14 @@ graph TB
 
 #### Entry Point: `index.ts`
 
-The [`src/index.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/index.ts) file serves dual purposes based on command-line arguments:
+The [`src/index.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/index.ts) file serves dual purposes based on command-line arguments:
 
 1. **Server Mode** (no arguments): Launches an MCP server using `StdioServerTransport` from `@modelcontextprotocol/sdk`
 2. **CLI Mode** (with arguments): Routes commands to appropriate CLI handlers in `src/cli/`
 
 #### HTTP Client: `automem-client.ts`
 
-The [`src/automem-client.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts) file implements the `AutoMemClient` class, providing a typed HTTP interface to the AutoMem backend service.
+The [`src/automem-client.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/automem-client.ts) file implements the `AutoMemClient` class, providing a typed HTTP interface to the AutoMem backend service.
 
 | Method | HTTP Endpoint | Purpose |
 |---|---|---|
@@ -367,15 +372,11 @@ The [`src/automem-client.ts`](https://github.com/verygoodplugins/mcp-automem/blo
 | `deleteMemory()` | `DELETE /memory/:id` | Remove memory and embedding |
 | `checkHealth()` | `GET /health` | Database connectivity status |
 
-**Configuration resolution** (priority order):
-
-1. Constructor parameters (if provided)
-2. Environment variables (`AUTOMEM_API_URL`, `AUTOMEM_API_KEY`) — `AUTOMEM_ENDPOINT` is accepted as a deprecated alias for `AUTOMEM_API_URL`
-3. `.env` file (loaded via `dotenv`)
+`AutoMemClient` receives the endpoint and API key through its constructor. The entry point uses `src/env.ts` to resolve environment variables and plugin settings. See [Local Setup](/docs/development/local-setup/#development-environment-configuration) for precedence.
 
 #### Type Definitions: `types.ts`
 
-The [`src/types.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/types.ts) file defines the client's shared TypeScript types:
+The [`src/types.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/types.ts) file defines the client's shared TypeScript types:
 
 - **Configuration types**: `AutoMemConfig`
 - **Memory operation arguments**: `StoreMemoryArgs`, `RecallMemoryArgs`, `AssociateMemoryArgs`, `UpdateMemoryArgs`, `DeleteMemoryArgs`
@@ -384,7 +385,7 @@ The [`src/types.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf7
 
 #### CLI Commands (`src/cli/`)
 
-Each CLI command is implemented as a separate module with a main `run*()` function. CLI handlers follow a consistent pattern: `--dry-run` flag for safe preview, template rendering from `templates/` directory, filesystem operations with error handling, and user-friendly output with next-step instructions.
+`install.ts` runs the guided installer. It checks for a local Docker stack, offers hosted setup and supports existing API or remote MCP connections. `clients.ts` describes supported clients and `connection.ts` handles connection choices. Use `install --dry-run` to preview changes.
 
 ### Templates Directory (`templates/`)
 
@@ -447,7 +448,7 @@ The `dist/` directory is generated by TypeScript compilation (`tsc`) and contain
 2. **Type declarations** (`.d.ts`) — For TypeScript consumers
 3. **Source maps** (`.js.map`) — For debugging compiled code
 
-**TypeScript configuration** ([`tsconfig.json`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/tsconfig.json#L2-L18)):
+**TypeScript configuration** ([`tsconfig.json`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/tsconfig.json#L2-L18)):
 
 - `outDir: "dist"` — Output location
 - `declaration: true` — Generate `.d.ts` files
@@ -459,15 +460,24 @@ The `dist/` directory is generated by TypeScript compilation (`tsc`) and contain
 
 | Script | Command | Purpose |
 |---|---|---|
-| `prebuild` | `node scripts/sync-template-versions.mjs` | Sync template versions before compile |
+| `prebuild` | `tsx scripts/sync-memory-policy.ts && tsx scripts/sync-plugin-packages.ts && node scripts/sync-template-versions.mjs` | Generate memory policy, plugins and template versions |
 | `build` | `tsc` | Compile TypeScript source |
-| `postbuild` | `node scripts/build-openclaw-plugin-package.mjs && chmod +x dist/index.js` | Package OpenClaw plugin + make executable |
+| `postbuild` | `node scripts/build-openclaw-plugin-package.mjs` | Package the OpenClaw plugin |
 | `dev` | `tsx watch src/index.ts` | Hot-reload development |
 | `typecheck` | `tsc --noEmit` | Validate types without building |
 
 ### Plugins Directory (`plugins/`)
 
-`plugins/automem/` packages AutoMem as an installable Claude Code plugin: `.claude-plugin/plugin.json` (plugin manifest), plus `commands/`, `hooks/`, `scripts/`, and `skills/memory-management/`. A separate top-level `.claude-plugin/marketplace.json` registers the plugin in the Claude Code plugin marketplace. There is no `server/` subdirectory — this is a Claude Code plugin bundle, not a packaged MCP server.
+[`src/plugin-packages/`](https://github.com/verygoodplugins/mcp-automem/tree/371bbefa84935daced05c380583f017fc7fd6e98/src/plugin-packages) defines plugin metadata and manifests. The build runs `scripts/sync-plugin-packages.ts` to regenerate the files installed by each host.
+
+| Marketplace file | Host | Plugin entries |
+|---|---|---|
+| `.claude-plugin/marketplace.json` | Claude Code | `automem`, `automem-remote` |
+| `.cursor-plugin/marketplace.json` | Grok Build desktop (formerly Cursor) | `automem`, `automem-remote` |
+| `.agents/plugins/marketplace.json` | Codex and ChatGPT desktop | `automem` |
+| `.grok-plugin/marketplace.json` | Grok Build CLI | `automem` |
+
+The bundles under `plugins/` include host-specific manifests, rules, hooks, commands and skills. A marketplace listing does not guarantee that the host provides an MCP connection. See [Choose Your Connection](/docs/getting-started/choose-your-connection/) for the supported routes.
 
 ### Configuration Files
 
@@ -488,15 +498,7 @@ The repository root contains multiple configuration files:
 
 #### Version Synchronization
 
-Five files must maintain version consistency (managed by release-please):
-
-1. `package.json` — e.g. `"version": "0.16.0"` (at mcp-automem 0.16.0)
-2. `server.json` (repo root) — same version string
-3. `manifest.json` — same version string
-4. `plugins/automem/.claude-plugin/plugin.json` — same version string
-5. `.claude-plugin/marketplace.json` — same version string
-
-The [`release-please.yml`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/.github/workflows/release-please.yml) workflow automatically updates all five files when creating releases based on conventional commits.
+[`release-please-config.json`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/release-please-config.json) keeps `package.json`, `server.json`, `manifest.json`, the plugin manifests, Claude marketplace entries and version markers in sync. See the [release process](/docs/development/releases/#version-synchronization).
 
 ### GitHub Workflows (`.github/`)
 
@@ -517,7 +519,7 @@ The `.husky/commit-msg` hook runs `commitlint` to validate commit messages again
 
 The `files` array in `package.json` specifies what gets included in the npm package:
 
-**What's included**: `dist/`, `templates/`, `plugins/`, `env.example`, `README.md`, `CHANGELOG.md`
+**Included** — `dist/`, `templates/`, `skills/`, `plugins/`, `.claude-plugin/`, `assets/`, `manifest.json`, `server.json`, `openclaw.plugin.json`, `install.sh`, `env.example`, `README.md`, `CHANGELOG.md` and `LICENSE`
 
 **What's excluded**: Source code (`src/`), tests, development configs, CI/CD files, `.tsbuildinfo`
 
@@ -525,8 +527,8 @@ The `files` array in `package.json` specifies what gets included in the npm pack
 
 | Task | Files to Modify |
 |---|---|
-| Add a new MCP tool | `src/index.ts` (schema + handler), `src/automem-client.ts` (client method), `src/types.ts` |
+| Add a new MCP tool | `src/mcp-surface.ts` (schema + handler), `src/automem-client.ts` (client method), `src/types.ts` |
 | Add a new CLI command | Create `src/cli/new-command.ts`, import and route in `src/index.ts` |
-| Modify platform integration | Edit `templates/<platform>/`, update `src/cli/<platform>.ts`, sync to `plugins/` |
+| Modify platform integration | Edit `templates/<platform>/`, update `src/cli/<platform>.ts` and `src/plugin-packages/`, run `npm run build` |
 | Change build output | Modify `tsconfig.json`, update `package.json` `main` and `types` fields |
 | Add release automation | Edit `.github/workflows/release-please.yml`, update `.release-please-manifest.json` |

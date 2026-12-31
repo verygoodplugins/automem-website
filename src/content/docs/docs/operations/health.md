@@ -131,6 +131,7 @@ The health endpoint provides real-time service status, database connectivity che
 | `memory_count` | integer\|null | Total memories in FalkorDB (null if query fails) |
 | `vector_count` | integer\|null | Total points in Qdrant collection (null if unavailable) |
 | `sync_status` | string | FalkorDB/Qdrant count comparison: `"synced"`, `"drift_detected"`, `"orphaned_vectors"`, or `"unknown"` |
+| `mcp_url` | string, optional | [Public bridge address](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/health.py#L19-L55) from `AUTOMEM_MCP_URL` (v0.18.0 and later). Omitted unless a valid HTTPS address ending in `/mcp` is configured. This advertises the address without testing the bridge. |
 | `original_text_index` | string | State of the original-text search index: `"ready"`, `"building"`, `"failed"`, `"unavailable"`, or `"unknown"` (from v0.17.0) |
 | `vector_dimensions` | object | Configured, effective, and Qdrant collection vector dimensions (see below) |
 | `enrichment` | object | Enrichment queue metrics (see below) |
@@ -179,8 +180,8 @@ The `enrichment` object provides visibility into the background enrichment pipel
 sequenceDiagram
     participant Client
     participant API as "app.py<br/>/health"
-    participant Falkor as "FalkorDB<br/>redis_ping()"
-    participant Qdrant as "Qdrant<br/>client.get_collection()"
+    participant Falkor as "FalkorDB<br/>get_memory_graph()"
+    participant Qdrant as "Qdrant<br/>get_qdrant_client()"
 
     Client->>API: GET /health
 
@@ -194,17 +195,19 @@ sequenceDiagram
         API->>API: Set status: degraded
     end
 
-    API->>Qdrant: Test connection<br/>get_collection()
+    API->>Qdrant: Get client<br/>get_qdrant_client()
     alt Qdrant Available
-        Qdrant-->>API: Collections list
+        Qdrant-->>API: client
         API->>API: Set qdrant: connected
     else Qdrant Unavailable
-        Qdrant-->>API: Exception
+        Qdrant-->>API: None
         API->>API: Set qdrant: disconnected<br/>and status: degraded
     end
 
-    API->>Falkor: Count memories<br/>MATCH (m:Memory) RETURN count(m)
-    Falkor-->>API: count
+    opt FalkorDB connected
+        API->>Falkor: Count memories excluding configured types
+        Falkor-->>API: count
+    end
 
     API->>API: Check enrichment queue<br/>ServiceState.enrichment_queue
 
