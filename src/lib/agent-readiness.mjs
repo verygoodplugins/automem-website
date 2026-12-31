@@ -25,6 +25,7 @@ It gives assistants a durable memory graph instead of forcing every conversation
 - Documentation: https://automem.ai/docs/
 - Quick start: https://automem.ai/docs/getting-started/quick-start/
 - API reference: https://automem.ai/docs/reference/api/direct-vs-mcp/
+- OpenAPI for the self-hosted server: https://automem.ai/openapi.json
 - Authentication docs: https://automem.ai/docs/reference/authentication/
 - Operations health docs: https://automem.ai/docs/operations/health/
 - GitHub server repo: https://github.com/verygoodplugins/automem
@@ -42,6 +43,7 @@ const AGENT_DISCOVERY_LINKS = [
   '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
   '</llms.txt>; rel="describedby"; type="text/plain"',
   '</auth.md>; rel="describedby"; type="text/markdown"',
+  '</openapi.json>; rel="service-desc"; type="application/json"; anchor="https://github.com/verygoodplugins/automem"',
   '</.well-known/agent-skills/index.json>; rel="service-desc"; type="application/json"',
 ];
 
@@ -81,6 +83,7 @@ export function createHomepageMarkdownResponse(method = "GET") {
       "Content-Type": "text/markdown; charset=utf-8",
       "Cache-Control": "public, max-age=300",
       "Vary": "Accept",
+      "Link": AGENT_DISCOVERY_LINKS.join(", "),
       "x-markdown-tokens": String(estimateMarkdownTokens()),
       "Content-Signal": CONTENT_SIGNAL,
     },
@@ -153,6 +156,11 @@ export function getApiCatalog() {
           },
         ],
         "service-desc": [
+          {
+            href: `${SITE_ORIGIN}/openapi.json`,
+            type: "application/json",
+            title: "OpenAPI for the self-hosted AutoMem HTTP API. Use your own deployment URL.",
+          },
           {
             href: `${SITE_ORIGIN}/docs/reference/api/memory-operations/`,
             type: "text/html",

@@ -208,6 +208,10 @@ MCP tool annotations provide semantic hints to AI platforms about tool behavior:
 
 ## Side-by-Side Tool Reference
 
+Download the [OpenAPI description](/openapi.json) to generate an HTTP client. Set the server URL to your AutoMem deployment, for example `http://localhost:8001`.
+
+Some MCP arguments combine several HTTP calls or control how the client formats results. For example, `supersedes_memory_id` tells the client to replace a memory, and `exhaustive` selects tag enumeration. The HTTP API exposes the underlying operations separately.
+
 ### store_memory vs POST /memory
 
 **MCP Tool Input Schema:**
