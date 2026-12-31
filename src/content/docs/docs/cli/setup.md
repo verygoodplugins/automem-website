@@ -447,7 +447,7 @@ graph LR
     C --> D["4 · Connect<br/>Set up the server,<br/>verify and connect clients"]
 ```
 
-Interactive setup asks before applying the plan. On the local path, it can offer to install or start Docker earlier. On a repeat run it reuses existing local server tokens. Look for backup paths in the final report. Some files, such as the Hermes provider’s `.env`, are edited in place.
+Interactive setup asks before applying the plan. On the local path, it can offer to install or start Docker earlier. On a repeat run it reuses existing local server tokens. Look for backup paths in the final report.
 
 ### Prerequisites
 

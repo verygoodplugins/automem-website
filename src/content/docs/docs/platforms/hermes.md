@@ -106,7 +106,9 @@ It starts on **MCP tools only**, the same default as the `hermes` command. Befor
 
 Of the flags above, only `--endpoint` and `--api-key` have environment-variable equivalents: when omitted, they fall back to `AUTOMEM_API_URL` (or `AUTOMEM_ENDPOINT`) and `AUTOMEM_API_KEY` (or `AUTOMEM_API_TOKEN`). `--mode`, `--dry-run`, and `--yes` are command-line flags only. `AUTOMEM_HERMES_MODE`, `AUTOMEM_DRY_RUN`, and `AUTOMEM_YES` are read by the [guided installer](/docs/getting-started/quick-start/) (`npx @verygoodplugins/mcp-automem install`), which takes the mode as `--hermes-mode`.
 
-Re-running is safe: existing AutoMem credentials are preserved (so switching `--mode` won't reset your endpoint or key), and when an existing `config.yaml`, rules file, or provider plugin file changes, the previous copy is saved next to it as `.bak` (`.bak.1`, `.bak.2`, … if one already exists). `$HERMES_HOME/.env` is the exception: it is edited in place with no backup.
+Switching to MCP-only mode removes the old provider settings from `$HERMES_HOME/.env` so they cannot override the MCP connection. Before the first change to an existing `$HERMES_HOME/.env` in a run, the installer creates an owner-only backup. Keep it private because it may contain keys.
+
+When an existing `config.yaml`, rules file, or provider plugin file changes, the previous copy is saved next to it as `.bak` (`.bak.1`, `.bak.2`, … if one already exists).
 
 ---
 
