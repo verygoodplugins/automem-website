@@ -229,7 +229,7 @@
         "tags": ["Associations"],
         "operationId": "associateMemories",
         "summary": "Create one association or a batch of up to 500",
-        "description": "Single mode requires `memory1_id` and `memory2_id`. `type` defaults to `RELATES_TO` and must be authorable. Batch mode sends `associations` and returns 207 when one or more items fail. Extra properties copied onto the relationship: PREFERS_OVER (`context`, `reason`), EXEMPLIFIES (`pattern_type`, `confidence`), CONTRADICTS (`resolution`, `reason`), REINFORCES (`observations`), INVALIDATED_BY (`reason`, `timestamp`), EVOLVED_INTO (`confidence`, `reason`), DERIVED_FROM (`transformation`, `confidence`), PART_OF (`role`, `context`). `strength` always applies. `SIMILAR_TO`, `PRECEDED_BY`, and `DISCOVERED` are system-generated and rejected.",
+        "description": "Single mode requires `memory1_id` and `memory2_id`. `type` defaults to `RELATES_TO` and must be authorable. Batch mode sends `associations` and returns 207 when one or more items fail. The server also copies properties specific to each relation. These include PREFERS_OVER (`context`, `reason`), EXEMPLIFIES (`pattern_type`, `confidence`), CONTRADICTS (`resolution`, `reason`), REINFORCES (`observations`), INVALIDATED_BY (`reason`, `timestamp`), EVOLVED_INTO (`confidence`, `reason`), DERIVED_FROM (`transformation`, `confidence`), PART_OF (`role`, `context`). `strength` always applies. `SIMILAR_TO`, `PRECEDED_BY`, and `DISCOVERED` are system-generated and rejected.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1791,7 +1791,13 @@
         "additionalProperties": true,
         "properties": {
           "content": { "type": "string", "minLength": 1, "pattern": "\\S" },
-          "tags": { "type": "array", "items": { "type": "string" } },
+          "tags": {
+            "oneOf": [
+              { "type": "array", "items": { "type": "string" } },
+              { "type": "string" }
+            ],
+            "description": "Use an array for multiple tags. A string creates one tag."
+          },
           "importance": { "$ref": "#/components/schemas/Importance" },
           "type": {
             "type": "string",
@@ -1868,7 +1874,13 @@
         "type": "object",
         "properties": {
           "content": { "type": "string", "minLength": 1, "pattern": "\\S" },
-          "tags": { "type": "array", "items": { "type": "string" } },
+          "tags": {
+            "oneOf": [
+              { "type": "array", "items": { "type": "string" } },
+              { "type": "string" }
+            ],
+            "description": "Use an array for multiple tags. A string creates one tag."
+          },
           "importance": { "$ref": "#/components/schemas/Importance" },
           "metadata": { "type": "object", "additionalProperties": true },
           "timestamp": { "type": "string" },
@@ -1926,7 +1938,13 @@
         "additionalProperties": true,
         "properties": {
           "content": { "type": "string" },
-          "tags": { "type": "array", "items": { "type": "string" } },
+          "tags": {
+            "oneOf": [
+              { "type": "array", "items": { "type": "string" } },
+              { "type": "string" }
+            ],
+            "description": "Use an array for multiple tags. A string is split on commas."
+          },
           "importance": { "$ref": "#/components/schemas/Importance" },
           "type": {
             "type": "string",
@@ -2035,7 +2053,16 @@
           "relation_type": {
             "$ref": "#/components/schemas/AuthorableRelation"
           },
-          "strength": { "type": "number" }
+          "strength": { "type": "number" },
+          "context": { "type": "string" },
+          "reason": { "type": "string" },
+          "pattern_type": { "type": "string" },
+          "confidence": { "type": "number" },
+          "resolution": { "type": "string" },
+          "observations": {},
+          "timestamp": { "type": "string" },
+          "transformation": { "type": "string" },
+          "role": { "type": "string" }
         },
         "required": ["status", "message", "relation_type", "strength"]
       },
