@@ -1472,7 +1472,7 @@
         "schema": { "type": "array", "items": { "type": "string" } },
         "style": "form",
         "explode": true,
-        "description": "Additional query strings. Repeat the parameter or send a comma-separated list."
+        "description": "A nonempty list replaces `query` for ranked search. Include the primary term in the list to search for it too. Repeat the parameter or send a comma-separated list."
       },
       "RecallLimit": {
         "name": "limit",
@@ -1781,7 +1781,7 @@
           "t_invalid": { "type": ["string", "null"] },
           "updated_at": { "type": "string" },
           "last_accessed": { "type": "string" },
-          "metadata": { "type": "object", "additionalProperties": true },
+          "metadata": { "type": ["object", "null"], "additionalProperties": true },
           "processed": { "type": "boolean" },
           "archived": { "type": "boolean" }
         }

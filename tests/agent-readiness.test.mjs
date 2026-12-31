@@ -46,7 +46,9 @@ test("agent readiness helper serves homepage markdown and discovery Link headers
   assert.match(linkHeader, /<\/llms\.txt>; rel="describedby"/);
   assert.match(linkHeader, /<\/auth\.md>; rel="describedby"/);
   assert.equal(linkedResponse.headers.get("Vary"), "Accept");
-  assert.match(linkHeader, /<\/openapi\.json>; rel="service-desc"; type="application\/json"/);
+  assert.ok(linkHeader.includes(
+    '</openapi.json>; rel="service-desc"; type="application/json"; anchor="https://github.com/verygoodplugins/automem"'
+  ));
   assert.equal(markdownResponse.headers.get("Link"), linkHeader);
   assert.ok(markdown.includes("https://automem.ai/openapi.json"));
 });
@@ -117,6 +119,9 @@ test("openapi.json describes the self-hosted API and not this website", async ()
   );
   assert.equal(spec.paths["/health"].get.security.length, 0);
 
+  assert.deepEqual(spec.components.schemas.Memory.properties.metadata.type, ["object", "null"]);
+  assert.equal(spec.components.schemas.StoreMemoryRequest.properties.metadata.type, "object");
+  assert.match(spec.components.parameters.RecallQueries.description, /replaces `query`/);
   assert.ok(spec.paths["/memory"].post.responses["503"]);
   assert.ok(spec.components.schemas.RecallResponse.properties.score_weights);
   const admin = spec.paths["/admin/sync"].post.security;

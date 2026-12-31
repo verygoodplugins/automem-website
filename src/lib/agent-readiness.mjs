@@ -43,7 +43,7 @@ const AGENT_DISCOVERY_LINKS = [
   '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
   '</llms.txt>; rel="describedby"; type="text/plain"',
   '</auth.md>; rel="describedby"; type="text/markdown"',
-  '</openapi.json>; rel="service-desc"; type="application/json"',
+  '</openapi.json>; rel="service-desc"; type="application/json"; anchor="https://github.com/verygoodplugins/automem"',
   '</.well-known/agent-skills/index.json>; rel="service-desc"; type="application/json"',
 ];
 
