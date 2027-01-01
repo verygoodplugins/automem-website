@@ -55,3 +55,6 @@ DOCS_TASK.md
 
 # VHS screenshot capture output (raw frames/gifs; final PNGs live in public/img/docs)
 scripts/tapes/out/
+
+# Local article and visual drafts
+/drafts/
