@@ -77,8 +77,9 @@ Use `https://memory.example.com/mcp` for editable examples and leave tokens empt
 ## Safety
 
 - `_preamble.sh` sets `AUTOMEM_DRY_RUN=1` and drops every inherited `AUTOMEM_`
-  setting. `installer-review-plan` and `installer-remote` turn dry run off to show
-  the approval question, and end there without answering it.
+  setting. `installer-review-plan`, `installer-local-plan` and `installer-remote` turn
+  dry run off to show the approval question, and end there without answering it. It
+  defaults to No. `installer-local-plan` needs Docker running.
 - A capture folder with a `.env` in it is refused, because the installer reads it.
 - `_preamble.sh` points `HOME` at an isolated `SHOTS_HOME` (so agent detection is
   deterministic and your real config is untouched) and captures from a generic

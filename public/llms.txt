@@ -6,7 +6,9 @@ AutoMem is an open-source persistent memory layer for AI agents and MCP-compatib
 
 - Home: https://automem.ai/
 - Documentation: https://automem.ai/docs/
+- What is AutoMem?: https://automem.ai/docs/overview/
 - Quick start: https://automem.ai/docs/getting-started/quick-start/
+- Install instructions for AI agents: https://automem.ai/skill.md
 - Choose your connection (local, OAuth or header): https://automem.ai/docs/getting-started/choose-your-connection/
 - Docker setup: https://automem.ai/docs/getting-started/docker/
 - Configuration: https://automem.ai/docs/reference/configuration/

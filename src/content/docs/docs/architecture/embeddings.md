@@ -20,7 +20,7 @@ Key GitHub sources:
 - [tests/test_embedding_providers.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/tests/test_embedding_providers.py) — Provider tests
 :::
 
-AutoMem generates vectors for stored memories in a background worker. The embedding provider is a server setting, independent of where the AutoMem service is deployed. See [Choose your setup](/docs/getting-started/quick-start/#choose-how-embeddings-run) for the choices to make before storing your first memory.
+AutoMem generates vectors for stored memories in a background worker. The embedding provider is a server setting, independent of where the AutoMem service is deployed. Choose one before storing your first memory, because changing it later means generating every vector again.
 
 **Key features:**
 - **Multi-provider support:** Voyage AI, OpenAI, FastEmbed (local), Ollama, or deterministic placeholder vectors

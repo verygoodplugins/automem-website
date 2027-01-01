@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { listDocs, readDoc } from './helpers/doc-pages.mjs';
+import { anchorsOf, listDocs, readDoc } from './helpers/doc-pages.mjs';
 
 // The start pages are for people who have never heard of agent memory. These checks keep
 // technical detail on the pages that own it, and keep every page reachable from the sidebar.
@@ -51,6 +51,9 @@ test('technical source changes flag the components page, not the friendly overvi
   assert.match(map, /"docs\/\*\*": \["architecture\/components"\]/u);
 });
 
+// What the reader sees, without tags, anchors and link addresses.
+const visible = (page) => body(page).replace(/<[^>]+>/gu, '').replace(/\]\([^)]*\)/gu, ']');
+
 // Words that belong to the architecture, reference and embeddings pages.
 const TECHNICAL = /Flask|FalkorDB|Qdrant|Voyage|FastEmbed|embedding|vector|stdio|endpoint|\.py\b/iu;
 
@@ -63,7 +66,7 @@ test('What is AutoMem? is short, plain and leads to Quick Start', async () => {
 
   assert.match(page, /^title: What is AutoMem\?$/mu);
   assert.ok(words <= 350, `${words} words; the page should stay under 350`);
-  assert.doesNotMatch(page, TECHNICAL);
+  assert.doesNotMatch(visible(page), TECHNICAL);
   assert.match(page, /\(\/docs\/getting-started\/quick-start\/\)/u);
   assert.match(page, /\(\/docs\/getting-started\/choose-your-connection\/\)/u);
   // Each picture comes in a dark and a light version, and the reader sees one of them.
@@ -80,4 +83,80 @@ test('What is AutoMem? says which apps need the cloud', async () => {
   // ChatGPT desktop shares ~/.codex/config.toml with Codex, so it works with a local server.
   assert.match(page, /ChatGPT or Claude on the web or your phone/u);
   assert.match(page, /your AI app still sees/iu);
+});
+
+const QUICK_START = 'getting-started/quick-start.md';
+
+test('Quick Start asks for no technical choices', async () => {
+  const page = await readDoc(QUICK_START);
+
+  assert.doesNotMatch(visible(page), TECHNICAL);
+  // One way to install. The other routes live on their own pages.
+  assert.equal(body(page).match(/npx @verygoodplugins\/mcp-automem/gu)?.length, 1);
+  assert.doesNotMatch(page, /curl|--target/u);
+});
+
+test('Quick Start offers the AI route first, then says which apps it fits', async () => {
+  const page = body(await readDoc(QUICK_START));
+  const prompt = page.indexOf('https://automem.ai/skill.md');
+  const apps = page.indexOf('## Will it work with my app?');
+  const install = page.indexOf('npx @verygoodplugins/mcp-automem install');
+
+  assert.ok(prompt > 0 && prompt < apps && apps < install, 'expected the prompt, the apps, then the steps');
+  const section = page.slice(apps, page.indexOf('\n## ', apps + 1));
+  // The installer asks about Codex, and its settings are what ChatGPT desktop reads.
+  assert.match(section, /^\| ChatGPT desktop \|.*\*\*Codex\*\*.*\|$/mu);
+  assert.match(section, /^\| Claude Desktop \|.*\/docs\/platforms\/claude-desktop\/.*\|$/mu);
+  assert.match(section, /^\| ChatGPT or Claude on the web or your phone \| No.*\/docs\/getting-started\/choose-your-connection\/.*\|$/mu);
+});
+
+test('Quick Start says what to install first and that the first start is slow', async () => {
+  const page = await readDoc(QUICK_START);
+
+  // The installer can add Docker on a Mac only when Homebrew is there.
+  for (const need of ['https://nodejs.org/', 'https://git-scm.com/downloads', 'https://www.docker.com/products/docker-desktop/']) assert.ok(page.includes(need), need);
+  assert.match(page, /first start .*several minutes/iu);
+  // The local route asks for a folder right after "On this computer".
+  assert.match(page, /suggests a folder for its files\. Press Enter again/u);
+  // The approval question defaults to No.
+  assert.match(page, /Type `y` and press Enter/u);
+});
+
+test('saved links into Quick Start still land', async () => {
+  const anchors = anchorsOf(await readDoc(QUICK_START));
+  for (const id of ['connect-your-agent', 'verify-it-worked', 'try-it-end-to-end', 'setup-paths', 'choose-how-embeddings-run']) {
+    assert.ok(anchors.has(id), id);
+  }
+});
+
+test('the route picker and the embeddings note sit on the pages that explain them', async () => {
+  const wrapper = await repo('src/components/starlight/MarkdownContent.astro');
+
+  assert.doesNotMatch(wrapper, /quick-start'/u);
+  assert.match(wrapper, /isConnection = id === 'docs\/getting-started\/choose-your-connection'/u);
+  assert.match(wrapper, /isEmbeddings = id === 'docs\/architecture\/embeddings'/u);
+  assert.match(await repo('src/components/SetupPicker.astro'), /href: '\/docs\/getting-started\/quick-start\/#verify-it-worked'/u);
+  assert.doesNotMatch(await readDoc('architecture/embeddings.md'), /quick-start\/#choose-how-embeddings-run/u);
+});
+
+test('the AI install file covers a local install, with approval before changes', async () => {
+  const skill = await repo('public/skill.md');
+  const local = skill.slice(skill.indexOf('## Local Install'), skill.indexOf('## Other Setups'));
+
+  assert.match(local, /--target local --clients codex,claude-code --dry-run/u);
+  assert.match(local, /replace `--dry-run` with\s+`--yes`/u);
+  assert.match(local, /--install-docker/u);
+  assert.match(local, /ChatGPT desktop[\s\S]*`codex`/u);
+  assert.match(local, /plain words/u);
+});
+
+test('links from the start pages land on a real page and section', async () => {
+  for (const source of ['overview.md', QUICK_START]) {
+    for (const [, path, , anchor] of (await readDoc(source)).matchAll(/\]\(\/docs\/([^)#]+)\/(#([^)]+))?\)/gu)) {
+      const target = await readDoc(`${path}.md`);
+      // This id comes from the note in MarkdownContent.astro, not from the page.
+      if (!anchor || anchor === 'choose-how-embeddings-run') continue;
+      assert.ok(anchorsOf(target).has(anchor), `${source} links to ${path}#${anchor}`);
+    }
+  }
 });

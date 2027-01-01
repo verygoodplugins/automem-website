@@ -20,25 +20,60 @@ editor, or MCP-compatible client.
 - Treat `https://automem.ai` as the marketing and documentation origin. Live API
   calls must use the user's deployment-specific AutoMem URL and credentials.
 
-## Primary Installer
+## Local Install
+
+Use this path when the user wants AutoMem on this computer, or has no
+preference. It is free, and no hosting or model choice is needed.
+
+1. Ask which AI apps they use, then pick the matching names: `claude-code`,
+   `codex`, `cursor` (Grok Build desktop), `grok` (Grok Build CLI), `openclaw`,
+   `hermes`. For ChatGPT desktop use `codex`, because the two share the same
+   settings file. ChatGPT or Claude on the web or a phone can't reach a local
+   install, so point those users to Other Setups.
+2. Check for Node.js (20.19, 22.13, or 24 and later), Git and Docker. If Node.js
+   or Git is missing, link to https://nodejs.org/ or
+   https://git-scm.com/downloads and help the user install it.
+3. Ask which folder they work in and run the installer there. It saves a `.env`
+   file with the server address and key in that folder, and for Codex an
+   `AGENTS.md`. Keep that `.env` out of Git.
+4. Preview the plan. This changes nothing:
+
+   ```sh
+   npx -y @verygoodplugins/mcp-automem@latest install \
+     --target local --clients codex,claude-code --dry-run
+   ```
+
+5. Explain the plan in plain words and ask for approval. Then replace `--dry-run` with
+   `--yes` and run it again. If Docker is missing, tell the user what Docker is,
+   ask before installing it, and add `--install-docker`. On a Mac that needs
+   Homebrew, and on Windows it needs winget. Without them, link to
+   https://www.docker.com/products/docker-desktop/ instead. The first start can take
+   several minutes, because it builds the server and downloads a search model.
+6. Claude Desktop needs one more step:
+   https://automem.ai/docs/platforms/claude-desktop/#method-1-one-click-mcpb-install
+7. Ask the user to quit and reopen their AI app. Then have them save a memory in
+   one chat and look it up in a new one, as in the Quick Start.
+
+## Other Setups
+
+Ask which one fits if it is not already clear:
+
+- InstaPods or Railway, for AutoMem in the cloud:
+  https://automem.ai/docs/getting-started/choose-your-connection/
+- An AutoMem server that is already running.
+- The downloadable prebuilt stack. Start it first, then connect to it as a server
+  that is already running:
+  https://automem.ai/docs/getting-started/docker/#prebuilt-image
+
+In a terminal, the user can also answer the installer's questions themselves:
 
 ```sh
 curl -fsSL get.automem.ai | sh
 ```
 
-## Setup Flow
-
-1. Inspect the user's environment for Node.js, npm, Git, Docker, existing
-   AutoMem config, and editor/agent config roots.
-2. Ask which target to use if it is not already clear:
-   - Local Docker with FalkorDB and Qdrant. The guided path builds from source. For the downloadable prebuilt stack, start it first and then choose Existing Endpoint.
-   - Railway.
-   - InstaPods.
-   - Existing AutoMem endpoint.
-3. Stage the installer command with the right environment variables, then show
-   the resulting plan and files that may be written.
-4. After approval, run the installer, verify `/health`, verify authenticated
-   recall when credentials are available, and wire MCP into the selected clients.
+Show the plan and the files it may write, and ask for approval before running
+it. Afterwards, verify `/health`, then verify authenticated recall when
+credentials are available.
 
 For remote OAuth, preview the plan with the user's public bridge address and
 an explicit list of the clients they chose. For example, to connect Codex and
@@ -62,7 +97,7 @@ Use `cursor` for Grok Build desktop and `grok` for the CLI. For Grok Bot, [insta
 - `AUTOMEM_INSTALL_TARGET=local`
 - `AUTOMEM_INSTALL_TARGET=cloud`
 - `AUTOMEM_INSTALL_TARGET=existing`
-- `AUTOMEM_CLIENTS=codex,claude-code,cursor,openclaw,hermes`
+- `AUTOMEM_CLIENTS=codex,claude-code,cursor,grok,openclaw,hermes`
 - `AUTOMEM_API_URL=https://memory.example`
 - `AUTOMEM_DRY_RUN=1`
 - `AUTOMEM_NO_AGENT_INSTALL=1`

@@ -1,35 +1,85 @@
 ---
 title: Quick Start
-description: Choose where AutoMem runs, connect an agent, and recall your first memory in a fresh chat.
+description: Set up AutoMem on your computer, connect your AI apps, and watch one remember something in a new chat.
 sidebar:
   order: 1
 ---
 
-## Connect your agent
+Set up AutoMem on your computer, then watch it remember something.
 
-Run the command for your selected route above. You need [Node.js](https://nodejs.org/) 20.19+, 22.13+, or 24+ and npm. With **Local Docker**, start Docker first. The installer builds the server, generates a key for a new stack and connects the agents you choose. Review the plan before applying it. If you already have a server, use **Existing Endpoint** to avoid starting a second one.
+:::tip[Want your AI to do this with you?]
+Paste this into Claude Code or Codex, and it can run the steps for you. A chat app can't install anything, but it can guide you.
 
-For a remote connection with OAuth, use the public bridge address ending in `/mcp`. Finish sign-in in each app. Enter your API token on your bridge’s **Connect to AutoMem** page and choose **Read and write** for the test below. With **Read only**, try recalling an existing memory instead.
+```text title="Copy this to your AI" wrap
+Read https://automem.ai/skill.md and help me install AutoMem on this computer. I'm not technical, so explain each step in plain words and ask me before you change anything.
+```
+:::
 
-Not sure whether an app should run AutoMem locally or sign in to a hosted bridge? See [Choose Your Connection](/docs/getting-started/choose-your-connection/).
+<span id="setup-paths"></span>
 
-For a prebuilt Docker setup, enter `http://localhost:8001` and your `AUTOMEM_API_TOKEN` using **Existing Endpoint**. Hosted users can choose [InstaPods](https://instapods.com/apps/automem/?ref=jack) or [Railway](/docs/deployment/railway/).
+## Will it work with my app?
 
-If you use both Grok Build desktop and Grok Bot, [install AutoMem (remote) from the marketplace](/docs/platforms/cursor/#install-from-the-marketplace) once. Grok Bot picks up the plugin and asks you to sign in separately.
+| Your app | Works with this setup? |
+|---|---|
+| Claude Code, Codex, Grok Build, OpenClaw, Hermes | Yes. The installer connects them for you. |
+| ChatGPT desktop | Yes. Say yes to **Codex** in the installer. [They share the same settings](/docs/platforms/chatgpt/#chatgpt-desktop). |
+| Claude Desktop | Yes, with [one extra step](/docs/platforms/claude-desktop/#method-1-one-click-mcpb-install) at the end. |
+| ChatGPT or Claude on the web or your phone | No. They need [AutoMem in the cloud](/docs/getting-started/choose-your-connection/). |
 
-The optional [welcome conversation](/docs/cli/setup/#welcome-conversation) can demonstrate the first memory tool calls. Fully quit and reopen your agent after installation. Need help with a prompt? See the [installer walkthrough](/docs/cli/setup/#walk-through-the-installer-prompt-by-prompt).
+Using something else? [See every app](/docs/getting-started/choose-your-connection/#what-each-host-supports).
 
-## Verify it worked
+<span id="connect-your-agent"></span>
 
-### Try it end to end
+## Set it up
 
-In your connected agent, send:
+Install these three tools first, if you don't have them:
+
+- [Node.js](https://nodejs.org/) runs the installer. You need version 20.19, 22.13 or 24 and later.
+- [Git](https://git-scm.com/downloads) downloads AutoMem.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) runs AutoMem, separate from the rest of your computer. It's free for personal use. Open it before you continue.
+
+### 1. Run the installer
+
+Open your terminal: **Terminal** on a Mac, **PowerShell** on Windows. Paste this and press Enter:
+
+```bash
+npx @verygoodplugins/mcp-automem install
+```
+
+### 2. Choose where to keep your memories
+
+Press Enter to pick **On this computer**. The installer then suggests a folder for its files. Press Enter again to accept it.
+
+![The installer asking "Where should AutoMem keep your memories?" with "On this computer (recommended)" selected](/img/docs/installer-target-select.png)
+
+### 3. Choose your apps
+
+The installer finds the apps you have and asks about each one. Say yes to the ones you want to share a memory. If one is missing, say yes to **Connect any other AI tools too?** and pick it there.
+
+![The installer asking about Codex, Claude Code and Grok Build desktop, each answered Yes, then "Connect any other AI tools too?"](/img/docs/installer-local-agents.png)
+
+### 4. Check the plan
+
+Nothing changes until you approve it. Type `y` and press Enter to go ahead. Pressing Enter on its own cancels.
+
+The first start can take several minutes, because AutoMem is being built and downloaded.
+
+![The installer's plan for this computer, ending with the question "Apply this AutoMem install plan?"](/img/docs/installer-local-plan.png)
+
+When it finishes, quit your AI app completely and open it again.
+
+<span id="verify-it-worked"></span>
+<span id="try-it-end-to-end"></span>
+
+## Try it
+
+In your AI app, send:
 
 ```text title="Chat 1 · Save a memory"
 Use AutoMem to remember that my demo workspace is called Lantern.
 ```
 
-Look for a successful `store_memory` call. Claude Code may show it only as **Called memory**; press `Ctrl+O` to see the details. Then open a **fresh chat** and send:
+Then open a **new chat** and send:
 
 ```text title="Chat 2 · Recall it"
 Use AutoMem to look up the name of my demo workspace.
@@ -41,10 +91,23 @@ In Claude Code, both chats look like this:
 
 <div class="first-recall-success">
 
-**✓ First memory recalled.** You're connected when `recall_memory` returns **Lantern** in the new chat.
+**✓ First memory recalled.** You're set up when the new chat answers **Lantern**.
 
 </div>
 
-If the result is empty, give background indexing a moment and retry. Check that both chats use the same endpoint. For connection errors, see [health and token checks](/docs/cli/setup/#verify-it-worked) or your agent's [platform guide](/docs/platforms/claude-desktop/).
+## If something didn't work
 
-Add more agents whenever you like. Connect them to the same AutoMem endpoint to share memories.
+- **The answer is empty.** Wait a few seconds and ask again. New memories take a moment to become searchable.
+- **Your app doesn't know AutoMem.** Quit it completely and reopen it. In your app's settings, check that AutoMem is listed and turned on.
+- **The installer stopped.** Make sure Docker is open, then run the same command again. It picks up where it left off and keeps your memories.
+
+Still stuck? See [more checks](/docs/cli/setup/#verify-it-worked) or [ask on Discord](https://automem.ai/discord).
+
+<span id="choose-how-embeddings-run"></span>
+
+## What next?
+
+- **Add another app.** Run the installer again. Every app you connect shares the same memory.
+- **Use AutoMem on your phone or the web.** That needs a cloud server, such as [InstaPods](https://instapods.com/apps/automem/?ref=jack) or [Railway](/docs/deployment/railway/). [See your options](/docs/getting-started/choose-your-connection/).
+- **Change the model behind search.** AutoMem picks one for you. [See the other choices](/docs/architecture/embeddings/#choose-how-embeddings-run).
+- **See every installer option.** Read the [installer walkthrough](/docs/cli/setup/#walk-through-the-installer-prompt-by-prompt).
