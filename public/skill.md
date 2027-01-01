@@ -25,6 +25,11 @@ editor, or MCP-compatible client.
 Use this path when the user wants AutoMem on this computer, or has no
 preference. It is free, and no hosting or model choice is needed.
 
+First ask whether they already use AutoMem, and check whether any of their AI
+apps already has an AutoMem server set up. If it is on another address, such as
+a cloud server, a local install would start a second, empty memory. Ask whether
+they want to keep the server they have. If so, use Other Setups instead.
+
 1. Ask which AI apps they use, then pick the matching names: `claude-code`,
    `codex`, `cursor` (Grok Build desktop), `grok` (Grok Build CLI), `openclaw`,
    `hermes`. For ChatGPT desktop use `codex`, because the two share the same
@@ -55,7 +60,8 @@ preference. It is free, and no hosting or model choice is needed.
    It asks for the key saved as `AUTOMEM_API_TOKEN` in `~/.automem/server/.env`.
    Tell the user where it is and let them copy it. Don't print it in the chat.
 7. Ask the user to quit and reopen their AI app. Then have them save a memory in
-   one chat and look it up in a new one, as in the Quick Start.
+   one chat and look it up in a new one, as in the Quick Start. Check that the
+   new chat called `recall_memory`. Apps can also answer from their own notes.
 
 ## Other Setups
 
@@ -63,7 +69,9 @@ Ask which one fits if it is not already clear:
 
 - InstaPods or Railway, for AutoMem in the cloud:
   https://automem.ai/docs/getting-started/choose-your-connection/
-- An AutoMem server that is already running.
+- An AutoMem server that is already running. Have the user run
+  `npx @verygoodplugins/mcp-automem install --target existing` in their own
+  terminal, so the key never appears in the chat.
 - The downloadable prebuilt stack. Start it first, then connect to it as a server
   that is already running:
   https://automem.ai/docs/getting-started/docker/#prebuilt-image

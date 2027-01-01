@@ -46,7 +46,7 @@ Open **Terminal** on a Mac, or **Command Prompt** on Windows. Paste this and pre
 npx @verygoodplugins/mcp-automem install
 ```
 
-Working on a project? Open the terminal in its folder first. The installer saves your settings there, and for Codex also its memory instructions. The `.env` file holds your private key, so don't share it.
+Working on a project? Open the terminal in its folder first. The installer saves your settings there, and for Codex also its memory instructions. The `.env` file holds your private key, so don't share it. If the project uses Git, add `.env` to its `.gitignore` file before your next commit.
 
 ### 2. Choose where to keep your memories
 
@@ -58,7 +58,7 @@ Press Enter to pick **On this computer**. The installer then suggests a folder f
 
 The installer finds the apps you have and asks about each one. Say yes to the ones you want to share a memory. If one is missing, say yes to **Connect any other AI tools too?** and pick it there. In a list, press Space to select and Enter to continue.
 
-Only using Claude Desktop? It isn't in the list. Select nothing, press Enter, then type `y` at **Continue anyway?**
+Only using Claude Desktop? The installer doesn't ask about it. Say no to the other apps. If you get a list instead, select nothing, press Enter, then type `y` at **Continue anyway?**
 
 ![The installer asking about Codex, Claude Code and Grok Build desktop, each answered Yes, then "Connect any other AI tools too?"](/img/docs/installer-local-agents.png)
 
@@ -115,12 +115,13 @@ In Claude Code, both chats look like this:
 
 <div class="first-recall-success">
 
-**✓ First memory recalled.** You're set up when the new chat answers **Lantern**.
+**✓ First memory recalled.** You're set up when the new chat uses AutoMem and answers **Lantern**. Look for a step called `recall_memory` or **Called memory**.
 
 </div>
 
 ## If something didn't work
 
+- **It answered without using AutoMem.** Many apps also keep notes of their own. Ask again and start with "Use AutoMem". If there's still no AutoMem step, check your app's settings as described below.
 - **The answer is empty.** Wait a few seconds and ask again. New memories take a moment to become searchable.
 - **Your app doesn't know AutoMem.** Quit it completely and reopen it. In your app's settings, look for a server called **memory** or **AutoMem** and check that it's turned on.
 - **The installer stopped.** Make sure Docker is open, then run the same command again. It asks the same questions, and it keeps your memories and your key.

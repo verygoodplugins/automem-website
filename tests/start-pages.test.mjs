@@ -135,6 +135,10 @@ test('Quick Start says what to install first and that the first start is slow', 
   assert.match(page, /first start .*several minutes/iu);
   // The local route asks for a folder right after "On this computer".
   assert.match(page, /suggests a folder for its files\. Press Enter again/u);
+  // The installer writes the key into the project folder and doesn't touch .gitignore.
+  assert.match(page, /add `\.env` to its `\.gitignore`/u);
+  // An app can answer from its own notes, so the answer alone proves nothing.
+  assert.match(page, /uses AutoMem and answers \*\*Lantern\*\*.*`recall_memory`/u);
   // The approval question defaults to No.
   assert.match(page, /type `y` and press Enter/u);
 });
@@ -154,7 +158,9 @@ test('the route picker and the embeddings note sit on the pages that explain the
   assert.match(wrapper, /\{isConnection && <SetupPicker \/>\}/u);
   assert.match(wrapper, /isEmbeddings = id === 'docs\/architecture\/embeddings'/u);
   assert.match(wrapper, /\{isEmbeddings && \(\s*<aside id="choose-how-embeddings-run"[\s\S]+<MemoryTrace \/>/u);
-  assert.match(await repo('src/components/SetupPicker.astro'), /href: '\/docs\/getting-started\/quick-start\/#verify-it-worked'/u);
+  // This check also works for a connection that can only read, which the Quick Start test doesn't.
+  assert.match(await repo('src/components/SetupPicker.astro'), /href: '\/docs\/getting-started\/choose-your-connection\/#check-that-it-works'/u);
+  assert.ok(anchorsOf(await readDoc('getting-started/choose-your-connection.md')).has('check-that-it-works'));
   assert.doesNotMatch(await readDoc('architecture/embeddings.md'), /quick-start\/#choose-how-embeddings-run/u);
 });
 
@@ -166,6 +172,9 @@ test('the AI install file covers a local install, with approval before changes',
   assert.match(local, /replace `--dry-run` with\s+`--yes`/u);
   assert.match(local, /ask for approval\. Then replace/u);
   assert.match(local, /only use Claude Desktop[\s\S]+--no-agent-install/u);
+  // A local install next to a cloud server would start a second, empty memory.
+  assert.match(local, /^First ask whether they already use AutoMem/mu);
+  assert.match(local, /called `recall_memory`/u);
   assert.match(local, /--install-docker/u);
   assert.match(local, /ChatGPT desktop[\s\S]*`codex`/u);
   assert.match(local, /plain words/u);
