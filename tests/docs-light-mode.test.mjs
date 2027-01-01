@@ -57,5 +57,13 @@ test('the memory trace graphic has its own light colors', async () => {
       const ratio = contrast(set[`trace-${text}`], set[`trace-${surface}`]);
       assert.ok(ratio >= 4.5, `${theme}: ${text} on ${surface} is ${ratio.toFixed(2)}`);
     }
+    // A step that lights up must stand out from its card and from its own unlit border.
+    for (const other of ['card', 'inset', 'bar', 'rule']) {
+      const ratio = contrast(set['trace-lit'], set[`trace-${other}`]);
+      assert.ok(ratio >= 3, `${theme}: a lit border next to ${other} is ${ratio.toFixed(2)}`);
+    }
   }
+  // White on near-white hides which button is selected, so light mode outlines it.
+  assert.ok(contrast(light['trace-pressed-rule'], light['trace-bg']) >= 3);
+  assert.match(style, /button\[aria-pressed="true"\] \{[^}]*border-color: var\(--trace-pressed-rule\);/u);
 });

@@ -152,12 +152,14 @@ const example = 'Use TypeScript for new projects.';
     --trace-line: #6b7788;
     --trace-gold: #f9cf2c;
     --trace-lit: #f9cf2c;
+    --trace-lamp: #f9cf2c;
     --trace-lit-glow: #f9cf2c21;
     --trace-lamp-glow: #f9cf2c80;
     --trace-violet: #c796ff;
     --trace-violet-line: #8c61b0;
     --trace-green: #78e0bd;
     --trace-pressed: #273040;
+    --trace-pressed-rule: #273040;
     --trace-symbol: #242a30;
     --trace-tag: #392855;
     --trace-external: #201735;
@@ -188,13 +190,15 @@ const example = 'Use TypeScript for new projects.';
     --trace-rule-strong: #8f9bab;
     --trace-line: #8f9bab;
     --trace-gold: #8a5500;
-    --trace-lit: #e8b212;
+    --trace-lit: #955c00;
+    --trace-lamp: #e8b212;
     --trace-lit-glow: #e8b21238;
     --trace-lamp-glow: #e8b21266;
     --trace-violet: #743ac6;
     --trace-violet-line: #a684d6;
     --trace-green: #0f6e4f;
     --trace-pressed: #ffffff;
+    --trace-pressed-rule: #955c00;
     --trace-symbol: #fdf3d3;
     --trace-tag: #eee4fb;
     --trace-external: #f6f0fd;
@@ -232,7 +236,7 @@ const example = 'Use TypeScript for new projects.';
     height: .48rem;
     margin-right: .45rem;
     border-radius: 50%;
-    background: var(--trace-lit);
+    background: var(--trace-lamp);
     box-shadow: 0 0 .6rem var(--trace-lamp-glow);
   }
   .trace-controls {
@@ -256,7 +260,7 @@ const example = 'Use TypeScript for new projects.';
   }
   button:hover { color: var(--trace-ink); }
   button:focus-visible { outline: 2px solid var(--trace-gold); outline-offset: 2px; }
-  button[aria-pressed="true"] { color: var(--trace-gold); background: var(--trace-pressed); }
+  button[aria-pressed="true"] { color: var(--trace-gold); background: var(--trace-pressed); border-color: var(--trace-pressed-rule); }
   .trace-body {
     padding: clamp(.85rem, 3vw, 1.65rem);
     background-image:
