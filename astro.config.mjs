@@ -11,6 +11,7 @@ import { libsql } from 'emdash/db';
 import { d1, r2 } from '@emdash-cms/cloudflare';
 import { fileURLToPath } from 'node:url';
 import { prerenderMigrations } from './src/lib/prerender-migrations.mjs';
+import { LAST_KNOWN_STARS, githubStars } from './src/lib/github-stars.mjs';
 
 // Cloudflare adapter only for production builds — workerd can't load Node.js DB drivers in dev
 const isBuilding = process.argv.includes('build');
@@ -362,6 +363,9 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss(), prerenderMigrations()],
+    define: {
+      __GITHUB_STARS__: JSON.stringify(isBuilding ? await githubStars() : LAST_KNOWN_STARS),
+    },
     build: {
       minify: 'esbuild',
     },
