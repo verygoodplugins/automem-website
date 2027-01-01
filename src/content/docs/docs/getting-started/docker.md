@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-For a local setup, use the published Docker image below. To have the [guided installer](/docs/cli/setup/) build the stack and configure your apps together, choose **Local Docker** in [Quick Start](/docs/getting-started/quick-start/). Choose one route to avoid running two stacks on the same port. If you want to change the server code, use the [source checkout](#starting-the-stack).
+For a local setup, use the published Docker image below. To have the [guided installer](/docs/cli/setup/) build the stack and configure your apps together, follow [Quick Start](/docs/getting-started/quick-start/). Choose one route to avoid running two stacks on the same port. If you want to change the server code, use the [source checkout](#starting-the-stack).
 
 ## Prebuilt image
 
@@ -160,7 +160,7 @@ This runs `docker compose up --build` and rebuilds the Flask API image if `Docke
 docker compose up --build
 ```
 
-Confirm the API is reachable with `curl http://localhost:8001/health`, then [connect your agent to the existing endpoint](/docs/getting-started/quick-start/#connect-your-agent). When prompted, enter the API URL and the value of the server's `AUTOMEM_API_TOKEN`.
+Confirm the API is reachable with `curl http://localhost:8001/health`, then connect your agent with `npx @verygoodplugins/mcp-automem install --target existing`, or [by hand](/docs/cli/setup/#connect-an-agent-by-hand). When prompted, enter the API URL and the value of the server's `AUTOMEM_API_TOKEN`.
 
 ### Service Details
 
