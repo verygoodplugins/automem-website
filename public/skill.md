@@ -28,8 +28,9 @@ preference. It is free, and no hosting or model choice is needed.
 1. Ask which AI apps they use, then pick the matching names: `claude-code`,
    `codex`, `cursor` (Grok Build desktop), `grok` (Grok Build CLI), `openclaw`,
    `hermes`. For ChatGPT desktop use `codex`, because the two share the same
-   settings file. ChatGPT or Claude on the web or a phone can't reach a local
-   install, so point those users to Other Setups.
+   settings file. If they only use Claude Desktop, replace
+   `--clients …` below with `--no-agent-install`. ChatGPT or Claude on the web or
+   a phone can't reach a local install, so point those users to Other Setups.
 2. Check for Node.js (20.19, 22.13, or 24 and later), Git and Docker. If Node.js
    or Git is missing, link to https://nodejs.org/ or
    https://git-scm.com/downloads and help the user install it.
@@ -51,6 +52,8 @@ preference. It is free, and no hosting or model choice is needed.
    several minutes, because it builds the server and downloads a search model.
 6. Claude Desktop needs one more step:
    https://automem.ai/docs/platforms/claude-desktop/#method-1-one-click-mcpb-install
+   It asks for the key saved as `AUTOMEM_API_TOKEN` in `~/.automem/server/.env`.
+   Tell the user where it is and let them copy it. Don't print it in the chat.
 7. Ask the user to quit and reopen their AI app. Then have them save a memory in
    one chat and look it up in a new one, as in the Quick Start.
 

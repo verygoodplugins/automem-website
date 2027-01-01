@@ -94,6 +94,9 @@ test('Quick Start asks for no technical choices', async () => {
   const page = await readDoc(QUICK_START);
 
   assert.doesNotMatch(visible(page), TECHNICAL);
+  // npm's PowerShell script is blocked on a new Windows PC. Command Prompt isn't.
+  assert.match(page, /\*\*Command Prompt\*\* on Windows/u);
+  assert.doesNotMatch(page, /PowerShell/u);
   // One way to install. The other routes live on their own pages.
   assert.equal(body(page).match(/npx @verygoodplugins\/mcp-automem/gu)?.length, 1);
   assert.doesNotMatch(page, /curl|--target/u);
@@ -109,7 +112,9 @@ test('Quick Start offers the AI route first, then says which apps it fits', asyn
   const section = page.slice(apps, page.indexOf('\n## ', apps + 1));
   // The installer asks about Codex, and its settings are what ChatGPT desktop reads.
   assert.match(section, /^\| ChatGPT desktop \|.*\*\*Codex\*\*.*\|$/mu);
-  assert.match(section, /^\| Claude Desktop \|.*\/docs\/platforms\/claude-desktop\/.*\|$/mu);
+  assert.match(section, /^\| Claude Desktop \|.*#using-claude-desktop.*\|$/mu);
+  // It isn't one of the installer's choices, and its extension asks for the key.
+  assert.match(page, /### Using Claude Desktop\?\n\n\[.+\]\(\/docs\/platforms\/claude-desktop\/#.+\)[\s\S]+AUTOMEM_API_TOKEN/u);
   assert.match(section, /^\| ChatGPT or Claude on the web or your phone \| No.*\/docs\/getting-started\/choose-your-connection\/.*\|$/mu);
 });
 
@@ -122,7 +127,7 @@ test('Quick Start says what to install first and that the first start is slow', 
   // The local route asks for a folder right after "On this computer".
   assert.match(page, /suggests a folder for its files\. Press Enter again/u);
   // The approval question defaults to No.
-  assert.match(page, /Type `y` and press Enter/u);
+  assert.match(page, /type `y` and press Enter/u);
 });
 
 test('saved links into Quick Start still land', async () => {
@@ -137,7 +142,9 @@ test('the route picker and the embeddings note sit on the pages that explain the
 
   assert.doesNotMatch(wrapper, /quick-start'/u);
   assert.match(wrapper, /isConnection = id === 'docs\/getting-started\/choose-your-connection'/u);
+  assert.match(wrapper, /\{isConnection && <SetupPicker \/>\}/u);
   assert.match(wrapper, /isEmbeddings = id === 'docs\/architecture\/embeddings'/u);
+  assert.match(wrapper, /\{isEmbeddings && \(\s*<aside id="choose-how-embeddings-run"[\s\S]+<MemoryTrace \/>/u);
   assert.match(await repo('src/components/SetupPicker.astro'), /href: '\/docs\/getting-started\/quick-start\/#verify-it-worked'/u);
   assert.doesNotMatch(await readDoc('architecture/embeddings.md'), /quick-start\/#choose-how-embeddings-run/u);
 });
@@ -148,6 +155,8 @@ test('the AI install file covers a local install, with approval before changes',
 
   assert.match(local, /--target local --clients codex,claude-code --dry-run/u);
   assert.match(local, /replace `--dry-run` with\s+`--yes`/u);
+  assert.match(local, /ask for approval\. Then replace/u);
+  assert.match(local, /only use Claude Desktop[\s\S]+--no-agent-install/u);
   assert.match(local, /--install-docker/u);
   assert.match(local, /ChatGPT desktop[\s\S]*`codex`/u);
   assert.match(local, /plain words/u);
@@ -155,6 +164,8 @@ test('the AI install file covers a local install, with approval before changes',
 
 test('links from the start pages land on a real page and section', async () => {
   for (const source of ['overview.md', QUICK_START]) {
+    const own = anchorsOf(await readDoc(source));
+    for (const [, anchor] of (await readDoc(source)).matchAll(/\]\(#([^)]+)\)/gu)) assert.ok(own.has(anchor), `${source}#${anchor}`);
     for (const [, path, , anchor] of (await readDoc(source)).matchAll(/\]\(\/docs\/([^)#]+)\/(#([^)]+))?\)/gu)) {
       const target = await readDoc(`${path}.md`);
       // This id comes from the note in MarkdownContent.astro, not from the page.

@@ -22,7 +22,7 @@ npx @verygoodplugins/mcp-automem install
    On a server I already have
 ```
 
-Choose **In the cloud** for always-on memory that follows you across devices and machines. For an on-machine stack instead, see [Quick Start → Local Docker](/docs/getting-started/quick-start/) and [Docker & Local Dev](/docs/getting-started/docker/).
+Choose **In the cloud** for always-on memory that follows you across devices and machines. For an on-machine stack instead, see [Quick Start](/docs/getting-started/quick-start/) and [Docker & Local Dev](/docs/getting-started/docker/).
 
 ---
 
@@ -135,7 +135,7 @@ curl https://your-automem-url/health
 }
 ```
 
-If Qdrant is unavailable, health reports `"qdrant": "disconnected"` and the top-level `"status": "degraded"`. See [Quick Start → Verify it worked](/docs/getting-started/quick-start/) for the full field reference and a first end-to-end memory test.
+If Qdrant is unavailable, health reports `"qdrant": "disconnected"` and the top-level `"status": "degraded"`. See [Health](/docs/reference/api/health/) for the full field reference and [Quick Start](/docs/getting-started/quick-start/#try-it) for a first end-to-end memory test.
 
 `/health` skips the API token check, so it does not prove that your key is accepted. When the installer has a key, its verify step also sends an authenticated `GET /recall?limit=1` request after the health check. You can run the same probe yourself. A `401 Unauthorized` response means the key was rejected:
 

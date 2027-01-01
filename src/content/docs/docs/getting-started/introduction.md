@@ -8,7 +8,7 @@ sidebar:
 AutoMem gives AI assistants persistent memory that survives across sessions, devices, and platforms. Ask Claude Desktop to save a project decision. Connect Grok Build to the same AutoMem server and you can recall that decision there the next day.
 
 :::tip[Ready to get started?]
-[Choose your setup](/docs/getting-started/quick-start/) to run AutoMem with Docker, deploy it to a hosted provider, or connect to an existing service. You can choose where embeddings run independently of where you deploy the server.
+New here? Start with [Quick Start](/docs/getting-started/quick-start/). [Choose Your Connection](/docs/getting-started/choose-your-connection/) covers running AutoMem with Docker, deploying it to a hosted provider, or connecting to an existing service. You can [choose where embeddings run](/docs/architecture/embeddings/#choose-how-embeddings-run) independently of where you deploy the server.
 :::
 
 ## What AutoMem Is
