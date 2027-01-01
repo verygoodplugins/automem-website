@@ -142,20 +142,69 @@ const example = 'Use TypeScript for new projects.';
 <style>
   .trace {
     --trace-bg: #0a111a;
+    --trace-bar: #121c28;
+    --trace-card: #111b29;
+    --trace-inset: #0b141f;
     --trace-ink: #eef3f8;
     --trace-subtle: #a5b4c5;
     --trace-rule: #334458;
+    --trace-rule-strong: #52647a;
+    --trace-line: #6b7788;
     --trace-gold: #f9cf2c;
+    --trace-lit: #f9cf2c;
+    --trace-lit-glow: #f9cf2c21;
+    --trace-lamp-glow: #f9cf2c80;
     --trace-violet: #c796ff;
+    --trace-violet-line: #8c61b0;
     --trace-green: #78e0bd;
+    --trace-pressed: #273040;
+    --trace-symbol: #242a30;
+    --trace-tag: #392855;
+    --trace-external: #201735;
+    --trace-play: #25251d;
+    --trace-play-hover: #39331c;
+    --trace-play-rule: #73632e;
+    --trace-wash: #4e37564d;
+    --trace-dot: #54677b4f;
+    --trace-shadow: #0003;
+    --trace-ring: #a5b4c513;
     display: block;
     overflow: hidden;
     color: var(--trace-ink);
     background: var(--trace-bg);
     border: 1px solid var(--trace-rule);
     border-radius: 1rem;
-    box-shadow: 0 14px 44px #0003, 0 0 0 3px #a5b4c513;
+    box-shadow: 0 14px 44px var(--trace-shadow), 0 0 0 3px var(--trace-ring);
     font-family: var(--sl-font-mono);
+  }
+  :global(html.light) .trace {
+    --trace-bg: #f6f8fc;
+    --trace-bar: #eef2f7;
+    --trace-card: #ffffff;
+    --trace-inset: #ffffff;
+    --trace-ink: #0e141c;
+    --trace-subtle: #556274;
+    --trace-rule: #bfc8d5;
+    --trace-rule-strong: #8f9bab;
+    --trace-line: #8f9bab;
+    --trace-gold: #8a5500;
+    --trace-lit: #e8b212;
+    --trace-lit-glow: #e8b21238;
+    --trace-lamp-glow: #e8b21266;
+    --trace-violet: #743ac6;
+    --trace-violet-line: #a684d6;
+    --trace-green: #0f6e4f;
+    --trace-pressed: #ffffff;
+    --trace-symbol: #fdf3d3;
+    --trace-tag: #eee4fb;
+    --trace-external: #f6f0fd;
+    --trace-play: #fdf3d3;
+    --trace-play-hover: #fae7ab;
+    --trace-play-rule: #d9a91a;
+    --trace-wash: #743ac61a;
+    --trace-dot: #707c8c40;
+    --trace-shadow: #0e141c1a;
+    --trace-ring: #707c8c14;
   }
   .trace :where(div, span, button, strong, svg, img) { margin: 0; }
   .trace-header, .trace-footer {
@@ -165,7 +214,7 @@ const example = 'Use TypeScript for new projects.';
     flex-wrap: wrap;
     gap: .75rem;
     padding: .85rem clamp(.9rem, 3vw, 1.5rem);
-    background: #121c28;
+    background: var(--trace-bar);
   }
   .trace-header { border-bottom: 1px solid var(--trace-rule); }
   .trace-footer { border-top: 1px solid var(--trace-rule); }
@@ -183,8 +232,8 @@ const example = 'Use TypeScript for new projects.';
     height: .48rem;
     margin-right: .45rem;
     border-radius: 50%;
-    background: var(--trace-gold);
-    box-shadow: 0 0 .6rem #f9cf2c80;
+    background: var(--trace-lit);
+    box-shadow: 0 0 .6rem var(--trace-lamp-glow);
   }
   .trace-controls {
     display: flex;
@@ -207,12 +256,12 @@ const example = 'Use TypeScript for new projects.';
   }
   button:hover { color: var(--trace-ink); }
   button:focus-visible { outline: 2px solid var(--trace-gold); outline-offset: 2px; }
-  button[aria-pressed="true"] { color: var(--trace-gold); background: #273040; }
+  button[aria-pressed="true"] { color: var(--trace-gold); background: var(--trace-pressed); }
   .trace-body {
     padding: clamp(.85rem, 3vw, 1.65rem);
     background-image:
-      radial-gradient(ellipse at top left, #4e37564d, transparent 58%),
-      radial-gradient(#54677b4f 1px, transparent 1px);
+      radial-gradient(ellipse at top left, var(--trace-wash), transparent 58%),
+      radial-gradient(var(--trace-dot) 1px, transparent 1px);
     background-size: auto, 15px 15px;
   }
   .agent-line, .system-top, .external {
@@ -222,7 +271,7 @@ const example = 'Use TypeScript for new projects.';
   }
   .agent-line {
     padding: .7rem .9rem;
-    background: #111b29;
+    background: var(--trace-card);
     border: 1px solid var(--trace-rule);
     border-radius: .55rem;
   }
@@ -233,7 +282,7 @@ const example = 'Use TypeScript for new projects.';
     width: 2.6rem;
     height: 2.6rem;
     flex: 0 0 auto;
-    background: #242a30;
+    background: var(--trace-symbol);
     border-radius: .45rem;
   }
   .example { font-size: clamp(.83rem, 2vw, 1.1rem); font-weight: 600; }
@@ -245,7 +294,7 @@ const example = 'Use TypeScript for new projects.';
   .link-line {
     margin-left: 2rem;
     padding: .5rem .7rem;
-    border-left: 1px solid #6b7788;
+    border-left: 1px solid var(--trace-line);
   }
   .link-line::after {
     content: '';
@@ -254,14 +303,14 @@ const example = 'Use TypeScript for new projects.';
     left: -4px;
     width: 7px;
     height: 7px;
-    border-right: 1px solid #6b7788;
-    border-bottom: 1px solid #6b7788;
+    border-right: 1px solid var(--trace-line);
+    border-bottom: 1px solid var(--trace-line);
     transform: rotate(45deg);
   }
   .system {
     padding: clamp(.7rem, 2.5vw, 1rem);
-    background: #121c29;
-    border: 1px solid #52647a;
+    background: var(--trace-bar);
+    border: 1px solid var(--trace-rule-strong);
     border-radius: .6rem;
   }
   .system-top { padding: .15rem .3rem .72rem; border-bottom: 1px solid var(--trace-rule); }
@@ -273,10 +322,14 @@ const example = 'Use TypeScript for new projects.';
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
     gap: .55rem;
   }
+  /* Equal columns, so "relationships" fits on one line on a phone. */
+  @media (max-width: 30rem) {
+    .split-labels, .stores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .split-labels > div {
     padding: .5rem 0 .5rem .5rem;
     margin-left: .5rem;
-    border-left: 1px solid #687a8d;
+    border-left: 1px solid var(--trace-line);
   }
   .destination {
     position: relative;
@@ -285,7 +338,7 @@ const example = 'Use TypeScript for new projects.';
     border: 1px solid var(--trace-rule);
     border-radius: .45rem;
     padding: .62rem .55rem;
-    background: #0b141f;
+    background: var(--trace-inset);
     overflow-wrap: anywhere;
   }
   .destination-icon { display: block; margin-bottom: .25rem; }
@@ -302,9 +355,9 @@ const example = 'Use TypeScript for new projects.';
     padding: .22em .4em;
     border-radius: .2rem;
     color: var(--trace-violet);
-    background: #392855;
+    background: var(--trace-tag);
   }
-  .vector-line { padding: .12rem 0 .12rem .5rem; margin-left: .6rem; border-left: 1px solid #8c61b0; color: var(--trace-violet); }
+  .vector-line { padding: .12rem 0 .12rem .5rem; margin-left: .6rem; border-left: 1px solid var(--trace-violet-line); color: var(--trace-violet); }
   .external-link {
     font-size: .67rem;
     padding-top: .5rem;
@@ -318,9 +371,9 @@ const example = 'Use TypeScript for new projects.';
     padding: .55rem .7rem;
     width: max-content;
     max-width: 100%;
-    border: 1px dashed #8c61b0;
+    border: 1px dashed var(--trace-violet-line);
     border-radius: .45rem;
-    background: #201735;
+    background: var(--trace-external);
   }
   .external svg { flex: 0 0 auto; }
   .footer-label { display: block; color: var(--trace-green); }
@@ -328,13 +381,13 @@ const example = 'Use TypeScript for new projects.';
   .recall strong { color: var(--trace-ink); }
   .play {
     color: var(--trace-gold);
-    border-color: #73632e;
-    background: #25251d;
+    border-color: var(--trace-play-rule);
+    background: var(--trace-play);
     white-space: nowrap;
   }
-  .play:hover { background: #39331c; }
+  .play:hover { background: var(--trace-play-hover); }
   [data-stop] { transition: border-color .24s ease, box-shadow .24s ease; }
-  [data-lit] { border-color: var(--trace-gold); box-shadow: inset 0 0 1.15rem #f9cf2c21; }
+  [data-lit] { border-color: var(--trace-lit); box-shadow: inset 0 0 1.15rem var(--trace-lit-glow); }
   .system-top[data-lit], .link-line[data-lit] { color: var(--trace-gold); }
   .sr-trace { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { [data-stop] { transition: none; } }

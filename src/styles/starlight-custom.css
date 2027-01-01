@@ -134,10 +134,9 @@ a[href="#_top"]:focus {
 }
 
 /* Code Blocks - "AutoMem" Tech Style.
-   Surface/border/radius/shadow are owned by the Expressive Code config in
-   astro.config.mjs (dark-always). The previous `.expressive-code .frame`
-   !important override lived here; it flipped to the light --lab-panel in light
-   mode (the washout) and beat EC's own CSS, so it was removed. */
+   Their colors, border, radius and shadow come from src/lib/code-themes.mjs,
+   in a dark and a light version. Don't override .expressive-code here: it beats
+   Expressive Code's own CSS and breaks one of the two. */
 
 /* Inline Code */
 :not(pre) > code {
