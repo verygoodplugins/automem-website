@@ -56,8 +56,8 @@ test("local CMS blog posts have no removed benchmark bundle references", async (
     throw error;
   }
 
-  const { default: Database } = await import("better-sqlite3");
-  const db = new Database(LOCAL_EMDASH_DB, { readonly: true, fileMustExist: true });
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(LOCAL_EMDASH_DB, { readOnly: true });
 
   try {
     const placeholders = CMS_BLOG_SLUGS.map(() => "?").join(", ");
