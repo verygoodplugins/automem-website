@@ -24,6 +24,8 @@ The [AutoMem marketplace plugin for ChatGPT desktop](https://github.com/verygood
 
 ## ChatGPT on the web and your phone
 
+**Check your plan before you pay for hosting.** OpenAI lets only some plans add a custom MCP server, and you have to add it on the web, not in the phone app. See [OpenAI's current rules](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+
 :::note[Needs AutoMem v0.17.0 or later]
 ChatGPT on the web signs in with OAuth, which the bridge supports from [v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0). Update the bridge before you start. Older versions have no safe way to connect ChatGPT, because it has no field for a request header and a token must never go in the URL.
 :::

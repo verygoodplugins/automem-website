@@ -77,6 +77,15 @@ test('What is AutoMem? is short, plain and leads to Quick Start', async () => {
   }
 });
 
+test('saved links into the old technical overview follow it to its new page', async () => {
+  const wrapper = await repo('src/components/starlight/MarkdownContent.astro');
+  const anchors = anchorsOf(await readDoc('architecture/components.md'));
+
+  assert.match(wrapper, /isOverview = id === 'docs\/overview'/u);
+  assert.match(wrapper, /\{isOverview && \(\s*<script is:inline>[\s\S]+location\.replace\('\/docs\/architecture\/components\/' \+ location\.hash\)/u);
+  assert.ok(anchors.has('dual-storage-architecture'));
+});
+
 test('What is AutoMem? says which apps need the cloud', async () => {
   const page = await readDoc('overview.md');
 

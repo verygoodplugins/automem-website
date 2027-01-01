@@ -6,6 +6,7 @@ import MemoryTrace from '../MemoryTrace.astro';
 const { id } = Astro.locals.starlightRoute.entry;
 const isConnection = id === 'docs/getting-started/choose-your-connection';
 const isEmbeddings = id === 'docs/architecture/embeddings';
+const isOverview = id === 'docs/overview';
 ---
 
 <Default>
@@ -20,6 +21,14 @@ const isEmbeddings = id === 'docs/architecture/embeddings';
     </aside>
   )}
   <slot />
+  {isOverview && (
+    <script is:inline>
+      // The technical overview moved to its own page. Saved links to its sections follow it there.
+      if (location.hash.length > 1 && !document.getElementById(location.hash.slice(1))) {
+        location.replace('/docs/architecture/components/' + location.hash);
+      }
+    </script>
+  )}
 </Default>
 
 <script>
