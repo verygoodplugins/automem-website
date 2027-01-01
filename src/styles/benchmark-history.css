@@ -1,0 +1,114 @@
+/* A lane identifies the kind of work. Shape and text carry the decision. */
+.bh {
+  --bg: rgb(var(--lab-bg));
+  --paper: rgb(var(--lab-panel));
+  --rule: rgb(var(--lab-border));
+  --sub: rgb(var(--lab-muted));
+  --axis: 108px;
+  color-scheme: dark;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  font: 14px/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.light .bh { color-scheme: light; }
+.bh [data-lane=core], .bh[data-lane=core] { --lane: rgb(var(--lab-accent-text)); }
+.bh [data-lane=answers], .bh[data-lane=answers] { --lane: light-dark(#6841b1,#bda0ff); }
+.bh [data-lane=recall], .bh[data-lane=recall] { --lane: light-dark(#165fa8,#74bbff); }
+.bh [data-lane=graph], .bh[data-lane=graph] { --lane: light-dark(#006c60,#50dcbe); }
+.bh [data-lane=lifecycle], .bh[data-lane=lifecycle] { --lane: light-dark(#a73c11,#ffa16f); }
+.bh [data-lane=mcp], .bh[data-lane=mcp] { --lane: light-dark(#a12264,#ff91cd); }
+.bh button, .bh select { cursor: pointer; min-height: 36px; border-radius: 7px; padding: 6px 10px; }
+.bh button:disabled { opacity: .4; cursor: default; }
+.bh button:enabled:hover, .bh button[aria-pressed=true] { background: color-mix(in srgb, var(--lane) 11%, transparent); }
+.bh :is(button,a,select):focus-visible { outline: 3px solid rgb(var(--lab-accent-text)); outline-offset: 1px; z-index: 4; }
+.bh select { color: inherit; background: var(--bg); width: min(415px,100%); border: 1px solid rgb(var(--lab-line)); }
+.bh-flex, .bh-key, .bh-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.bh-flex { justify-content: space-between; }
+.bh-toolbar, .bh-page, .bh-key, .bh-nav { padding: 12px 18px; }
+.bh-toolbar { border-bottom: 1px solid var(--rule); }
+.bh-toolbar [role=group] { display: flex; padding: 3px; background: var(--paper); border-radius: 10px; }
+.bh-toolbar button[aria-pressed=true] { background: var(--bg); box-shadow: 0 0 0 1px var(--rule); font-weight: 700; }
+.bh-page, .bh-key, .bh small, .bh-tree p, .bh-grid, .bh-months { color: var(--sub); font-size: 13px; }
+.bh-timeline { position: relative; background: var(--paper); padding-right: 14px; }
+.bh-inset { margin-left: var(--axis); }
+.bh-months { position: relative; height: 36px; font: 12px/36px var(--font-mono); white-space: nowrap; }
+.bh-months span, .bh-rail button, .bh-field :is(button,div[data-lane]) { position: absolute; transform: translateX(-50%); }
+.bh-back { position: absolute; inset: 36px 14px 0 0; overflow: hidden; pointer-events: none; }
+.bh-back b, .bh-back i { position: absolute; height: 100%; border-left: 1px dashed var(--rule); }
+.bh-back i { width: 26px; transform: translateX(-50%); border: 0; background: color-mix(in srgb,var(--lane) 9%, transparent); }
+.bh-track { display: grid; align-items: center; grid-template-columns: var(--axis) 1fr; height: 48px; color: var(--lane); }
+.bh-track > :first-child { margin-inline: 5px; font-weight: 650; text-align: left; }
+.bh-track strong { padding-left: 10px; }
+.bh-track button[aria-expanded=true] { background: color-mix(in srgb,currentColor 10%, transparent); }
+.bh-rail { position: relative; height: 48px; overflow: clip; border-block: 0; }
+.bh-rail::before, .bh-rail i { content: ''; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px dashed rgb(var(--lab-line)); }
+.bh-rail i { border-top: 3px solid; top: calc(50% - 1.5px); }
+.bh-rail button { padding: 0; width: min(30px,100%); height: 42px; top: 3px; }
+.bh-rail button[data-faded=true]:not(:hover,:focus) { opacity: .23; }
+.bh-rail button span { display: grid; place-content: center; margin: auto; font: bold 12px system-ui; width: 16px; height: 16px; border-radius: 50%; border: 2px solid; background: var(--paper); }
+.bh-rail button [data-state=merged] { background: currentColor; color: var(--bg); background-color: var(--lane); border-color: var(--lane); }
+.bh-rail button [data-state=open] { border-style: dashed; font-size: 0; }
+.bh-rail button [data-state=stopped] { border: 0; font-size: 20px; }
+.bh-rail button[aria-pressed=true] span { outline: 2px solid var(--lane); outline-offset: 3px; }
+.bh-key { background: var(--paper); padding-top: 6px; border-bottom: 1px solid var(--rule); }
+.bh-plot { background: var(--bg); padding: 10px 14px 10px 0; position: relative; }
+.bh-timeline .bh-plot { padding-right: 0; }
+.bh-plot > .bh-flex { color: var(--sub); font-size: 13px; padding: 0 12px; }
+.bh-plot strong, .bh-nav strong, .bh-links a, .bh b { color: var(--lane); }
+.bh-field { position: relative; height: 145px; margin-left: 67px; }
+.bh-inset .bh-field { height: 120px; margin: 0; }
+.bh-back svg, .bh-field svg { width: 100%; height: 100%; position: absolute; pointer-events: none; }
+.bh-field svg { height: 120px; }
+.bh svg :is(path,polyline) { fill: none; stroke: var(--lane); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.bh-grid { position: absolute; width: 100%; border-top: 1px solid var(--rule); }
+.bh-grid span { white-space: nowrap; position: absolute; right: calc(100% + 10px); transform: translateY(-50%); }
+.bh-field :is(button,div[data-lane]) { width: 30px; height: 100%; padding: 0; }
+.bh-field i, .bh-dot { position: absolute; left: 50%; width: 2px; background: var(--lane); transform: translateX(-50%); }
+.bh-dot { width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%,-50%); }
+.bh-dot[data-ring=true] { width: 12px; height: 12px; border: 2px solid var(--lane); background: var(--bg); }
+.bh-field small { position: absolute; top: 114px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.bh-options, .bh-tree { padding: 10px 16px; }
+.bh-options > *, .bh-tree button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.bh-options b, .bh-tree b { text-align: right; min-width: 27%; }
+.bh-options [aria-pressed=true], .bh-tree [aria-pressed=true] { box-shadow: inset 3px 0 var(--lane); font-weight: bold; }
+.bh-options > div { padding: 6px 10px; }
+.bh-related { border-top: 1px solid var(--rule); padding: 8px 18px; color: var(--sub); font-size: 13px; }
+.bh-related button { color: var(--lane); text-align: left; text-decoration: underline; }
+.bh-tree p { margin-bottom: 10px; }
+.bh-tree ul ul { margin-left: 13px; padding-left: 13px; border-left: 1px solid rgb(var(--lab-line)); }
+.bh-tree ul ul > li { position: relative; }
+.bh-tree ul ul > li::before { content: ''; position: absolute; left: -13px; top: 50%; width: 12px; border-top: 1px solid rgb(var(--lab-line)); }
+.bh small { display: block; font-weight: normal; }
+.bh-nav { border-top: 1px solid var(--rule); font-size: 13px; }
+.bh-nav button { font-weight: bold; }
+.bh-detail { padding: 0 18px 18px; display: grid; gap: 18px; grid-template-columns: 1.2fr 1fr; align-items: start; overflow-wrap: anywhere; }
+.bh h3 { font-size: 20px; font-weight: bold; line-height: 1.3; }
+.bh-detail p { margin: 7px 0; }
+.bh-links { margin-top: 10px; }
+.bh-links a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.bh table { font-size: 13px; text-align: right; width: 100%; }
+.bh th { text-align: left; font-weight: 500; }
+.bh th, .bh td { padding: 6px 3px; border-bottom: 1px solid var(--rule); }
+.bh thead th { color: var(--sub); }
+.bh thead th:not(:first-child) { text-align: right; }
+@container (max-width:760px) {
+  .bh-detail { grid-template-columns: 1fr; }
+  .bh-toolbar select { width: 100%; }
+  .bh-timeline { --axis: 94px; }
+  .bh-track > :first-child, .bh-toolbar button { font-size: 13px; padding-inline: 5px; }
+  .bh-toolbar, .bh-key, .bh-nav, .bh-page, .bh-tree { padding: 9px; gap: 4px 10px; }
+  .bh-toolbar [role=group] { width: 100%; }
+  .bh-toolbar button { flex: auto; }
+  .bh-field small { display: none; }
+  .bh-tree ul ul { padding-left: 7px; margin-left: 5px; }
+  .bh-tree ul ul > li::before { left: -7px; width: 6px; }
+  .bh-tree button { font-size: 13px; }
+}
+@media (pointer:coarse) {
+  .bh button, .bh select { min-height: 44px; }
+  .bh-rail button, .bh-field :is(button,div[data-lane]) { width: 44px; }
+  .bh select { font-size: 16px; }
+}
