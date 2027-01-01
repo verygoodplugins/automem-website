@@ -158,6 +158,8 @@ test('the route picker and the embeddings note sit on the pages that explain the
   assert.match(wrapper, /\{isConnection && <SetupPicker \/>\}/u);
   assert.match(wrapper, /isEmbeddings = id === 'docs\/architecture\/embeddings'/u);
   assert.match(wrapper, /\{isEmbeddings && \(\s*<aside id="choose-how-embeddings-run"[\s\S]+<MemoryTrace \/>/u);
+  // The graphic shows without a click.
+  assert.doesNotMatch(wrapper, /<details/u);
   // This check also works for a connection that can only read, which the Quick Start test doesn't.
   assert.match(await repo('src/components/SetupPicker.astro'), /href: '\/docs\/getting-started\/choose-your-connection\/#check-that-it-works'/u);
   assert.ok(anchorsOf(await readDoc('getting-started/choose-your-connection.md')).has('check-that-it-works'));

@@ -60,7 +60,7 @@ The installer finds the apps you have and asks about each one. Say yes to the on
 
 Only using Claude Desktop? The installer doesn't ask about it. Say no to the other apps. If you get a list instead, select nothing, press Enter, then type `y` at **Continue anyway?**
 
-![The installer asking about Codex, Claude Code and Grok Build desktop, each answered Yes, then "Connect any other AI tools too?"](/img/docs/installer-local-agents.png)
+![The installer after asking about Codex, Claude Code and Grok Build desktop, each answered Yes. Its list of other apps is open, with OpenClaw selected above Hermes and Grok Build CLI](/img/docs/installer-local-agents.png)
 
 ### 4. Check the plan
 
