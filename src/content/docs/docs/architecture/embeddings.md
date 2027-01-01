@@ -112,7 +112,7 @@ Dimension reconciliation happens at startup — **not** on every write:
 - `validate_vector_dimensions()` is a [legacy wrapper](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/utils/validation.py#L100-L117) kept for backwards compatibility. `app.py` imports it but nothing calls it.
 - Length checks happen where vectors are produced, not at the Qdrant call. [`generate_real_embeddings_batch()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_helpers.py#L128-L179) compares every vector with the effective dimension, retries a failed or mismatched batch item by item, and replaces items that still fail with placeholder vectors (or raises when called with `allow_placeholder_fallback=False`). A client-supplied `embedding` with the wrong length is rejected with a 400 by [`coerce_embedding()`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_helpers.py#L30-L47) on `POST /memory`.
 - Together these checks prevent Qdrant collection corruption from mixed dimensions when switching providers.
-- FalkorDB writes always succeed regardless of embedding status — the graph never depends on a healthy vector path.
+- For an ordinary store without a supplied vector, the graph write precedes background embedding.
 
 ---
 
@@ -147,7 +147,7 @@ Dimension reconciliation happens at startup — **not** on every write:
 
 **Key implementation details:**
 - `dimensions` parameter sent only to native OpenAI endpoints
-- OpenAI-compatible providers do not support the `dimensions` parameter
+- For a custom base URL, the client leaves out `dimensions`. Check the model’s native output size against your collection.
 - Detection via `_is_openai_native()` helper function
 - Maximum batch size: 2048 texts per API call (use 20-32 to avoid timeout)
 
@@ -326,7 +326,7 @@ The system operates in multiple modes based on provider and storage availability
 5. **Minimal:** Placeholder without Qdrant = Graph-only keyword and relationship search
 
 :::note[Key principle]
-FalkorDB writes always succeed regardless of embedding or Qdrant status. This ensures the canonical memory record is never lost, even during provider outages.
+A failed background embedding does not undo a successful FalkorDB write. Check `embedding.exhausted` on [`/health`](/docs/reference/api/health/) to see whether jobs have run out of retries.
 :::
 
 ---
@@ -416,7 +416,7 @@ The embedding worker runs in a dedicated thread started during application initi
 - **Daemon thread:** Automatically terminates when main process exits
 - **Single worker:** One thread handles all embedding jobs
 - **Thread-safe queue:** Python `queue.Queue` provides synchronization
-- **No shared state:** Worker only accesses queue and external services
+- **Shared state:** The worker uses `embedding_lock` to update pending and in-flight IDs and embedding statistics
 
 ---
 
@@ -435,7 +435,7 @@ Embedding generation and enrichment run independently:
 | Embedding Worker | Memory created | None (immediate queue) |
 | Enrichment Worker | Memory created | **Uses Qdrant for similarity search** (uses existing embeddings) |
 
-The enrichment pipeline may query Qdrant for similar memories, so embedding generation should ideally complete before semantic neighbor relationships are created. In practice, they run concurrently and the enrichment worker uses whatever embeddings are already available.
+The enrichment pipeline may query Qdrant for similar memories, so embedding generation should ideally complete before semantic neighbor relationships are created. If the current memory has no vector yet, the enrichment worker skips semantic links for that run.
 
 ---
 

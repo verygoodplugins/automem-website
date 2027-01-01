@@ -21,13 +21,17 @@ The mcp-automem package provides three distinct integration strategies, each sui
 | **AI Integration** | Native tool calling | Instruction-based (rules) | Manual API calls in code |
 | **Examples** | Claude Desktop, Cursor | Cursor installer, Codex installer | OpenClaw plugin/skill |
 | **Best For** | MCP-native platforms | Platforms needing setup automation | Bots, scripts, non-MCP tools |
-| **Maintenance** | Automatic via server updates | Template updates needed | Manual client management |
+| **Maintenance** | Depends on host and install method | Template updates needed | Manual client management |
 
 ## MCP-Based Integration
 
+### Connect to a remote MCP bridge
+
+For a client that supports Streamable HTTP and OAuth, use the [MCP bridge](/docs/architecture/mcp-bridge/) URL, for example `https://memory.example.com/mcp`. Start sign-in in the client and enter the AutoMem key on the bridge's authorization page. With **Read only**, clients can recall memories and check health. Discover available tools with `tools/list` after sign-in.
+
 ### Server Configuration
 
-The MCP server starts in [`src/index.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/index.ts) and exposes six tools, defined in [`src/mcp-surface.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/mcp-surface.ts), via stdio transport. To integrate a new MCP-capable platform, point the platform at the mcp-automem binary without CLI arguments — this triggers server mode.
+The MCP server starts in [`src/index.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/index.ts) and exposes six tools, defined in [`src/mcp-surface.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/mcp-surface.ts), via stdio transport. Set `AUTOMEM_API_URL` to the REST API base URL and `AUTOMEM_API_KEY` to your server token. Keep `/mcp` out of this URL. To integrate a new MCP-capable platform, point the platform at the mcp-automem binary without CLI arguments — this triggers server mode.
 
 ### Platform-Specific Considerations
 
@@ -47,13 +51,13 @@ Most MCP platforms use a JSON configuration file. Key points:
 
 ### Process Lifecycle
 
-Important implementation details from [`src/index.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/index.ts):
+Important implementation details from [`src/index.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/index.ts):
 
-1. **Server mode detection** — Empty `process.argv[2]` triggers server mode (lines 30-31)
-2. **Console redirection** — All `console.log` calls redirected to stderr to prevent stdout pollution (lines 78-84)
-3. **Quiet dotenv** — Environment loading silenced to prevent debug output (lines 63-76 and 86)
-4. **EPIPE handling** — Graceful exit on broken pipe when a platform disconnects (`installStdioErrorGuards()`, defined lines 102-112, invoked at line 447)
-5. **Process tagging** — Optional `AUTOMEM_PROCESS_TAG` environment variable (also honors an undocumented `MCP_PROCESS_TAG` alias) for safe process management (lines 88-100)
+1. **Server mode detection** — Empty `process.argv[2]` triggers server mode (lines 44-45)
+2. **Console redirection** — All `console.log` calls redirected to stderr to prevent stdout pollution (lines 95-101)
+3. **Quiet dotenv** — Environment loading silenced to prevent debug output (lines 78-93 and 103-111)
+4. **EPIPE handling** — Graceful exit on broken pipe when a platform disconnects (`installStdioErrorGuards()`, defined lines 127-137, invoked at line 560)
+5. **Process tagging** — Optional `AUTOMEM_PROCESS_TAG` environment variable (also honors an undocumented `MCP_PROCESS_TAG` alias) for safe process management (lines 113-125)
 
 ## Template System for CLI Installers
 
@@ -66,8 +70,8 @@ Each template uses placeholder variables that are replaced during installation:
 | Variable | Description | Detection Method | Example Value |
 |---|---|---|---|
 | `{{PROJECT_NAME}}` | Project identifier for tagging | `package.json` name, git remote, or directory name | `my-app` |
-| `{{MCP_TOOL_PREFIX}}` | Platform-specific tool prefix | Hardcoded per platform | `mcp__memory__` |
-| `{{MCP_SERVER_NAME}}` | MCP server name in config | User-provided or default `"memory"` | `memory` |
+| `{{MCP_TOOL_PREFIX}}` | Grok Build desktop tool prefix in files mode | Derived from the configured server name | `mcp_memory_` |
+| `{{MCP_SERVER_NAME}}` | Grok Build desktop server name in files mode | From `~/.cursor/mcp.json` or default `"memory"` | `memory` |
 
 **Example template snippet** (before substitution):
 
@@ -77,11 +81,11 @@ Use tool: {{MCP_TOOL_PREFIX}}recall_memory
 Server: {{MCP_SERVER_NAME}}
 ```
 
-**After substitution** (if `PROJECT_NAME=my-app`, `MCP_TOOL_PREFIX=mcp__memory__`):
+**After substitution** (if `PROJECT_NAME=my-app`, `MCP_TOOL_PREFIX=mcp_memory_`):
 
 ```
 Project: my-app
-Use tool: mcp__memory__recall_memory
+Use tool: mcp_memory_recall_memory
 Server: memory
 ```
 
@@ -93,9 +97,9 @@ To add a new platform installer (e.g., for a hypothetical "MyIDE"):
 
 **2. Implement CLI command:** `src/cli/myide.ts`
 
-**3. Register command in main entry point** (`src/index.ts` — add an `if (command === "myide") {...}` block to the dispatch sequence after the existing `hermes`/`queue` checks, around line 371)
+**3. Register the client.** Add `myide` to `AGENT_CLIENTS` in [`src/cli/clients.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/cli/clients.ts), including the label, guide and supported remote connections. Add a dispatch branch in `src/index.ts`, wire up the guided installer in `src/cli/install.ts`, and handle removal in `src/cli/uninstall.ts`. Check the registration with `tests/docs/host-parity.test.ts`.
 
-**4. Update help text** (`src/index.ts`, the `COMMANDS:` list, lines 134-149):
+**4. Update the help text** in `src/index.ts`.
 
 ```
 COMMANDS:
@@ -104,7 +108,7 @@ COMMANDS:
   ...
 ```
 
-See [`src/cli/cursor.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/cli/cursor.ts) and [`src/cli/codex.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/cli/codex.ts) as reference implementations.
+See [`src/cli/cursor.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/cli/cursor.ts) and [`src/cli/codex.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/cli/codex.ts) as reference implementations.
 
 ### Template Best Practices
 
@@ -121,15 +125,16 @@ Based on existing templates in `templates/cursor/automem.mdc.template` and `temp
 
 ## Direct API Integration
 
-For platforms that don't support MCP or prefer direct HTTP communication, `AutoMemClient` provides a typed wrapper around the AutoMem REST API.
+For platforms that don't support MCP or prefer direct HTTP communication, `AutoMemClient` provides a typed wrapper around the AutoMem REST API. Use the REST base URL without `/mcp`.
 
 ### HTTP Endpoint Reference
 
-The AutoMem API endpoints called by `AutoMemClient` ([`src/automem-client.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts)):
+The AutoMem API endpoints called by `AutoMemClient` ([`src/automem-client.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/automem-client.ts)):
 
 | Method | Endpoint | Request Body | Response | Client Method |
 |---|---|---|---|---|
 | POST | `/memory` | `{content, tags, importance, embedding?, metadata?, timestamp?}` | `{status, memory_id, stored_at, type, confidence, qdrant, ...}` | `storeMemory()` |
+| POST | `/memory/batch` | `{memories: [...]}` | `{status, ...}` | `storeMemory({ memories })` |
 | GET | `/recall?query=...&tags=...&limit=...` | N/A (query params) | `{results[], count, dedup_removed?, ...}` | `recallMemory()` |
 | POST | `/associate` | `{memory1_id, memory2_id, type, strength}` | `{status, message, relation_type, strength, ...}` | `associateMemories()` |
 | PATCH | `/memory/:id` | `{content?, tags?, importance?, metadata?, ...}` | `{status, memory_id}` | `updateMemory()` |
@@ -146,9 +151,9 @@ The AutoMem API endpoints called by `AutoMemClient` ([`src/automem-client.ts`](h
 
 ### API Request Flow and Error Handling
 
-Error handling details from [`src/automem-client.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts#L155-L255) (`makeRequest()`, lines 155-255):
+Error handling details from [`src/automem-client.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/automem-client.ts#L463-L584) (`makeRequest()`, lines 463-584):
 
-- **Retryable errors**: Network errors, 5xx server errors (3 attempts max)
+- **Retryable errors**: Network errors and JSON 5xx responses get up to three retries after the initial attempt. A 2xx or 5xx response with invalid JSON is retried only for GET requests.
 - **Backoff**: Exponential — 500ms, 1s, 2s
 - **Non-retryable**: 4xx client errors (auth, validation)
 - **Auth hints**: 401/403 errors include message about checking `AUTOMEM_API_KEY`
@@ -167,13 +172,13 @@ MCP tool annotations provide hints to clients about tool behavior:
 | Field | Meaning | Example Usage |
 |---|---|---|
 | `readOnlyHint` | Tool doesn't modify state | `recall_memory`, `check_database_health` |
-| `destructiveHint` | Tool removes data | `delete_memory` |
-| `idempotentHint` | Multiple calls with same args produce same result | `update_memory` only — `delete_memory` sets `idempotentHint: false` since its bulk-by-tag mode is not idempotent |
-| `openWorldHint` | Results may reference external entities | Not used (memory IDs are self-contained) |
+| `destructiveHint` | Tool may perform destructive updates | `delete_memory` |
+| `idempotentHint` | Multiple calls with same args produce same result | `update_memory`, `associate_memories`, `recall_memory` and `check_database_health` |
+| `openWorldHint` | Results may reference external entities | `false` on every tool |
 
 ### Content Size Governance
 
-The MCP server enforces content size limits before calling the backend:
+For a single memory, the MCP server checks content length before calling the backend. In batch mode the API server checks each item against its own configured limits.
 
 - **Target**: 150-300 characters
 - **Soft limit**: 500 characters — Warning issued, backend may summarize
@@ -215,7 +220,7 @@ if (content.length > 500) {
 
 **Recommended tagging conventions:**
 
-- Always include project/workspace identifier
+- Include a project identifier for project-specific memories
 - Do not add date-stamped tags (such as `2025-01`); use the `timestamp` field and `time_query`
 - Use bare tags with no namespace prefixes: `auth`, not `auth/login`
 - Include type tags: `decision`, `pattern`, `bugfix`, `preference`
@@ -229,7 +234,7 @@ Start simple and expand as needed:
 const results = await client.recallMemory({ query: 'authentication decisions' });
 
 // Enhanced: semantic + tag filter
-const results = await client.recallMemory({
+const scopedResults = await client.recallMemory({
   query: 'authentication decisions',
   tags: ['my-project'],
   limit: 10
@@ -256,7 +261,7 @@ const [recent, projectDecisions, patterns] = await Promise.all([
 
 **For direct API integrations:**
 
-- Batch operations when possible (store multiple memories in sequence)
+- Store up to 500 memories in a single request with `storeMemory({ memories })`
 - Cache `recallMemory` results for repeated queries within a session
 - Use `recallMemory({ tags, exhaustive: true })` for pure tag-based filtering (faster than semantic search) — there is no separate `searchByTag()` method
 
@@ -313,7 +318,7 @@ If migrating from a different MCP memory implementation:
 - `memory_search` → `recall_memory`
 - `memory_create_relation` → `associate_memories`
 
-**Schema adaptation**: AutoMem expects `content`, `tags[]`, and `importance` (0.0-1.0). Map any confidence or priority fields to the importance scale.
+**Schema adaptation**: AutoMem expects `content`, `tags[]`, and `importance` (0.0-1.0). Keep `confidence` separate from priority and pass it with an explicit `type`.
 
 ## Troubleshooting
 
@@ -345,11 +350,11 @@ Custom integrations with mcp-automem can be implemented through three primary ap
 
 3. **Direct API Integration** — Ideal for non-MCP platforms or when full control is needed. Import `AutoMemClient`, call HTTP methods directly, handle retries and errors in application code.
 
-**Key integration points in the codebase** (anchors below are at mcp-automem 0.16.0, where `src/index.ts` is 496 lines and the tool surface lives in `src/mcp-surface.ts`):
+**Key integration points in the codebase** (mcp-automem 0.21.0):
 
-- Server entry / startup: [`src/index.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/index.ts#L30-L112) lines 30-112
-- Tool definitions: [`src/mcp-surface.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/mcp-surface.ts#L85-L1007) lines 85-1007
-- Tool handlers: [`src/mcp-surface.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/mcp-surface.ts#L1038-L1321) lines 1038-1321
-- HTTP client: [`src/automem-client.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/automem-client.ts) — `AutoMemClient` class starts at line 148 (894 lines total)
-- Templates: [`templates/`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/templates/)
-- CLI installers: [`src/cli/`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/cli/)
+- Server entry / startup: [`src/index.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/index.ts#L44-L137) lines 44-137
+- Tool definitions: [`src/mcp-surface.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/mcp-surface.ts#L84-L862) lines 84-862
+- Tool handlers: [`src/mcp-surface.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/mcp-surface.ts#L893-L1181) lines 893-1181
+- HTTP client: [`src/automem-client.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/automem-client.ts) — `AutoMemClient` class starts at line 310
+- Templates: [`templates/`](https://github.com/verygoodplugins/mcp-automem/tree/371bbefa84935daced05c380583f017fc7fd6e98/templates/)
+- CLI installers: [`src/cli/`](https://github.com/verygoodplugins/mcp-automem/tree/371bbefa84935daced05c380583f017fc7fd6e98/src/cli/)

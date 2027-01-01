@@ -203,12 +203,12 @@ export default defineConfig({
             { label: 'Claude Desktop', slug: 'docs/platforms/claude-desktop' },
             { label: 'Claude.ai & Mobile', slug: 'docs/platforms/claude-web' },
             { label: 'Claude Code', slug: 'docs/platforms/claude-code' },
-            { label: 'Cursor IDE', slug: 'docs/platforms/cursor' },
+            { label: 'Grok Build desktop (Cursor)', slug: 'docs/platforms/cursor' },
             { label: 'ChatGPT', slug: 'docs/platforms/chatgpt' },
             { label: 'OpenAI Codex', slug: 'docs/platforms/codex' },
 
             { label: 'GitHub Copilot', slug: 'docs/platforms/github-copilot' },
-            { label: 'Grok', slug: 'docs/platforms/grok' },
+            { label: 'Grok Bot, CLI & web', slug: 'docs/platforms/grok' },
             { label: 'ElevenLabs Agents', slug: 'docs/platforms/elevenlabs' },
             { label: 'OpenClaw', slug: 'docs/platforms/openclaw' },
             { label: 'Hermes', slug: 'docs/platforms/hermes' },
@@ -344,7 +344,9 @@ export default defineConfig({
         })]
       : []),
     mdx(),
-    sitemap(),
+    // Blog posts are rendered on request, so this plugin can't see them.
+    // src/pages/sitemap-blog.xml.ts lists them instead.
+    sitemap({ customSitemaps: ['https://automem.ai/sitemap-blog.xml'] }),
   ],
   server: {
     host: '0.0.0.0',

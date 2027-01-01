@@ -1,0 +1,19 @@
+---
+/**
+ * Link inside CMS text. Same behavior as EmDash's own link component, which
+ * puts line breaks around the text that browsers show as a stray underlined
+ * space ("two databases ."). Keep the <slot /> tight against the tags.
+ */
+import { sanitizeHref } from 'emdash';
+
+interface Props {
+  node: { markDef?: { href?: string; blank?: boolean; title?: unknown } };
+}
+
+const { markDef } = Astro.props.node;
+const href = sanitizeHref(markDef?.href);
+const blank = Boolean(markDef?.blank) && !href.startsWith('#');
+const title = typeof markDef?.title === 'string' && markDef.title.trim() ? markDef.title : undefined;
+---
+
+<a href={href} target={blank ? '_blank' : undefined} rel={blank ? 'noopener noreferrer' : undefined} title={title}><slot /></a>

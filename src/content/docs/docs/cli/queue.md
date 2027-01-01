@@ -46,7 +46,7 @@ graph TB
 
 ### UpdateMemoryArgs Parameters
 
-The `update_memory` tool accepts the following parameters (defined in [`src/types.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/types.ts)):
+The `update_memory` tool accepts the following parameters (defined in [`src/types.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/types.ts)):
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -138,7 +138,7 @@ graph TB
 
 ### DeleteMemoryArgs Parameters
 
-The `delete_memory` tool accepts the following parameters (defined in [`src/types.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/types.ts)). Use either `memory_id` or `tags` — they are mutually exclusive deletion modes:
+The `delete_memory` tool accepts the following parameters (defined in [`src/types.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/types.ts)). Use either `memory_id` or `tags` — they are mutually exclusive deletion modes:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -147,7 +147,7 @@ The `delete_memory` tool accepts the following parameters (defined in [`src/type
 
 ### Delete Implementation
 
-The `delete_memory` tool is marked with `destructiveHint: true` to indicate its irreversible nature. The handler validates the `memory_id` and delegates to the client, which makes a `DELETE` request:
+The `delete_memory` tool is marked with `destructiveHint: true` to indicate its irreversible nature. For bulk deletion the client sends `DELETE /memory/by-tag` with a repeated `tags` query parameter for each tag. For one memory the client uses the verified `memory_id`.
 
 ```
 DELETE /memory/{memory_id}
@@ -213,7 +213,7 @@ graph TB
 
 ### HealthStatus Response Structure
 
-The `check_database_health` tool returns a `HealthStatus` object (defined in [`src/types.ts`](https://github.com/verygoodplugins/mcp-automem/blob/9a0bbf754dd31db524da25638b0e97907e32ff37/src/types.ts)):
+The `check_database_health` tool returns a `HealthStatus` object (defined in [`src/types.ts`](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/types.ts)):
 
 | Field | Type | Description |
 |---|---|---|
@@ -322,7 +322,9 @@ npx @verygoodplugins/mcp-automem queue --dry-run
 npx @verygoodplugins/mcp-automem queue --limit 10
 ```
 
-The endpoint is resolved automatically using the priority chain: `AUTOMEM_API_URL` environment variable (or `AUTOMEM_ENDPOINT` legacy alias) → `~/.claude.json` MCP server config → default `http://127.0.0.1:8001`.
+Set `AUTOMEM_API_URL` (or its legacy alias `AUTOMEM_ENDPOINT`) and `AUTOMEM_API_KEY` together. If either the URL or key is present in the environment, the queue command skips `~/.claude.json`. With only a key it uses `http://127.0.0.1:8001`. Use the API URL here even if your agent normally uses OAuth through a bridge.
+
+Back up the JSONL file before replaying it. On a real run, malformed records and records without content are discarded. Failed stores stay in the queue, but a failed association after a successful store only generates a warning. A dry run prints the first 80 characters of each valid memory, so keep its output private.
 
 ### Queue Processing Architecture
 
@@ -330,7 +332,7 @@ The endpoint is resolved automatically using the priority chain: `AUTOMEM_API_UR
 graph TB
     subgraph "Queue Processing"
         QueueCmd["queue command<br/>src/cli/queue.ts"]
-        ConfigResolve["Config resolution<br/>AUTOMEM_API_URL → ~/.claude.json → default"]
+        ConfigResolve["Config resolution<br/>Environment → ~/.claude.json → default"]
         HealthCheck["Health check<br/>GET /health"]
         QueueEntries["Read pending entries<br/>local queue file"]
         ProcessEntry["Process each entry<br/>storeMemory(), then optional associateMemories()"]
@@ -338,7 +340,7 @@ graph TB
     end
 
     subgraph "Configuration Priority"
-        EnvVars["1. AUTOMEM_API_URL env var<br/>(or AUTOMEM_ENDPOINT legacy alias)"]
+        EnvVars["1. Environment<br/>API URL or key"]
         EnvFile["2. ~/.claude.json<br/>MCP server config"]
         Default["3. Default<br/>http://127.0.0.1:8001"]
     end

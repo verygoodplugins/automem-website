@@ -15,13 +15,13 @@ const rows = (text) => [...text.matchAll(/^\| (.+) \|$/gmu)]
 // Yes, No or Unverified for Local, OAuth and header, then the recommended mode for a hosted service.
 const EVERY = ['Yes', 'Yes', 'Yes', 'Remote, OAuth'];
 const HOSTS = {
-  'Claude Code': EVERY, 'Claude Desktop': EVERY, Codex: EVERY, Cursor: EVERY, 'Grok Build': EVERY,
+  'Claude Code': EVERY, 'Claude Desktop': EVERY, Codex: EVERY, 'Grok Build desktop (formerly Cursor)': EVERY, 'Grok Build CLI': EVERY,
   'Copilot CLI': EVERY, 'Copilot in VS Code': EVERY, Hermes: EVERY, Antigravity: EVERY,
   'Claude.ai and mobile': ['No', 'Yes', 'Yes', 'Remote, OAuth'],
   'ChatGPT on the web': ['No', 'Yes', 'No', 'Remote, OAuth'],
   'grok.com': ['No', 'Yes', 'No', 'Remote, OAuth'],
-  // The bridge's own guide says Grok Bot has no field for a static header.
-  'Grok Bot': ['Yes', 'Unverified', 'No', 'Local'],
+  // OAuth confirmed via the automem-remote plugin syncing from Cursor; header auth unverified.
+  'Grok Bot': ['Yes', 'Yes', 'Unverified', 'Remote, OAuth'],
   OpenClaw: ['Yes', 'Yes', 'Yes', 'Local'],
   // It can run the npx server itself, so Local comes first, as everywhere OAuth is not possible.
   'Copilot coding agent': ['Yes', 'No', 'Yes', 'Local'],
@@ -40,7 +40,7 @@ const SECTIONS = {
   'Two URLs': ['No field takes both', '| AutoMem API URL | `https://your-automem.up.railway.app` | `AUTOMEM_API_URL` | `AUTOMEM_API_KEY` |',
     '| Remote MCP URL | `https://your-mcp-bridge.up.railway.app/mcp` | `AUTOMEM_MCP_URL` | `AUTOMEM_MCP_TOKEN` |',
     // The installer reads these two from 0.20.0. The plugin's form has the same fields, but an export does not fill them.
-    'are for the installer in `mcp-automem` 0.20.0 or later', "The Cursor plugin doesn't use these variables"],
+    'are for the installer in `mcp-automem` 0.20.0 or later', "The Grok Build desktop marketplace plugin doesn't read these variables from your shell"],
   'Which one to use': ['never picks header mode on its own',
     'A run with `--yes` or without a terminal stays on Local unless you pass a flag',
     // The published installer sets up Local only, and ignores the 0.20.0 flags without an error.
@@ -74,9 +74,10 @@ test('every page the guide names for remote steps has the bridge URL to enter', 
   assert.equal(pages.length, 5);
   for (const page of pages) assert.match(await readDoc(`${page}.md`), /your-mcp-bridge[^\s`]*\/mcp/u, page);
 });
-test('the guide and the Grok page agree that Grok Bot over the bridge is unconfirmed', async () => {
+test('the guide and the Grok page document that Grok Bot OAuth is confirmed via the remote plugin', async () => {
   const grok = await readDoc('platforms/grok.md');
-  assert.match(grok.slice(grok.indexOf('## Remote MCP bridge')), /Grok Bot steps[^.]*have not been confirmed with AutoMem yet/u);
+  // automem-remote/README.md confirms OAuth on Grok Bot (src: plugins/automem-remote/README.md@371bbefa)
+  assert.match(grok.slice(grok.indexOf('## Remote MCP bridge')), /automem-remote.*Cursor|Grok Bot.*OAuth.*confirmed|confirmed.*Grok Bot/isu);
 });
 test('everything links here, and the old ChatGPT anchor survives', async () => {
   const url = '/docs/getting-started/choose-your-connection/';

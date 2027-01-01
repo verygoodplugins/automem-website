@@ -315,3 +315,166 @@ starlight-toc li a {
   max-width: 100%;
   overflow-x: hidden;
 }
+
+/* Figures written as HTML in docs pages. They use the --lab-* tokens, so they
+   follow the theme toggle. Gold marks the AutoMem API URL, violet the MCP
+   bridge URL. */
+.am-fig {
+  container-type: inline-size;
+  margin: 1.5rem 0;
+  color: rgb(var(--lab-text));
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.am-fig * {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.am-fig .fig-card {
+  padding: 1rem;
+  border: 1px solid rgb(var(--lab-border));
+  border-radius: 0.55rem;
+  background: rgb(var(--lab-surface));
+}
+
+.am-fig .fig-card + .fig-card {
+  margin-top: 0.65rem;
+}
+
+.am-fig code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.am-fig .muted {
+  color: rgb(var(--lab-muted));
+}
+
+.am-fig .gold {
+  color: rgb(var(--lab-accent-text));
+}
+
+.am-fig .violet {
+  color: rgb(var(--lab-secondary));
+}
+
+.connection-map .eyebrow {
+  color: rgb(var(--lab-muted));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.connection-map .flow {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.7rem 0 0.6rem;
+}
+
+.connection-map .node {
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid rgb(var(--lab-border));
+  border-radius: 0.4rem;
+  background: rgb(var(--lab-panel));
+}
+
+.connection-map .node b {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+}
+
+.connection-map .node.api {
+  border-color: rgb(var(--lab-accent-text));
+}
+
+.connection-map .node.mcp {
+  border-color: rgb(var(--lab-secondary));
+}
+
+.connection-map .arr {
+  color: rgb(var(--lab-muted));
+  font-family: 'JetBrains Mono', monospace;
+  text-align: center;
+}
+
+.connection-map .arr::before {
+  content: '→';
+}
+
+.connection-map .keep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.2rem;
+  color: rgb(var(--lab-muted));
+  font-size: 0.82rem;
+}
+
+.connection-map .keep b:not(.gold, .violet) {
+  color: rgb(var(--lab-text));
+}
+
+.connection-map .keep b {
+  font-weight: 600;
+}
+
+.connection-map .hint {
+  margin-top: 0.3rem;
+  font-size: 0.82rem;
+}
+
+@container (max-width: 34rem) {
+  .connection-map .flow {
+    grid-template-columns: 1fr;
+  }
+
+  .connection-map .arr::before {
+    content: '↓';
+  }
+}
+
+.oauth-log .state {
+  font-weight: 650;
+}
+
+.oauth-log .on .state {
+  /* The plain token is too light for small text on white. */
+  color: color-mix(in srgb, rgb(var(--lab-success)) 75%, rgb(var(--lab-text)));
+}
+
+.oauth-log .partial .state {
+  color: rgb(var(--lab-accent-text));
+}
+
+.oauth-log .off .state {
+  color: rgb(var(--lab-muted));
+}
+
+.oauth-log pre {
+  margin-top: 0.45rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid rgb(var(--lab-border));
+  border-radius: 0.4rem;
+  background: rgb(var(--lab-bg));
+  color: rgb(var(--lab-muted));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.oauth-log pre b {
+  color: rgb(var(--lab-text));
+}

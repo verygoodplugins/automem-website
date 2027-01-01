@@ -12,7 +12,7 @@ The graph viewer ships with `server.mjs` — a lightweight Node.js HTTP server t
 - Content-type detection for all common web assets
 - Immutable cache headers (`max-age=31536000`) on `/assets/*` (Vite hashed filenames)
 - `no-cache` for HTML and non-hashed files
-- SPA fallback — unknown routes serve `index.html` for client-side routing
+- SPA fallback — unknown routes serve `index.html` for client-side routing. Missing files under `/assets/` return 404
 - HEAD request support
 - Path traversal protection
 
@@ -46,14 +46,14 @@ Build and run:
 
 ```bash
 docker build -t automem-graph-viewer .
-docker run -p 3000:3000 automem-graph-viewer
+docker run --rm -p 127.0.0.1:3001:3000 automem-graph-viewer
 ```
 
 :::caution[Runtime API configuration]
 The viewer stores browser-side API config (`automem_server`, `automem_token`) — not build-time env vars. After deployment, users enter the AutoMem API URL and token in the viewer's connect form, or open a link that [carries both](/docs/graph-viewer/setup/#links-that-name-a-server). AutoMem's `/viewer` redirect adds the server to its links. Do not bake `VITE_API_TARGET` into production images expecting runtime changes; it is a dev-proxy setting only.
 :::
 
-If you run the viewer locally alongside the AutoMem Docker stack, note that FalkorDB's built-in browser also defaults to port `3000`. Set `PORT=3001` (or similar) on one service to avoid a collision.
+Open `http://localhost:3001`. The example maps host port `3001` to the viewer’s container port `3000` so the FalkorDB browser can keep its default host port `3000`.
 
 ---
 
@@ -84,7 +84,7 @@ Browser-to-API traffic must use the API's public domain — Railway private doma
 | `automem-graph-viewer` | `ghcr.io/verygoodplugins/automem-graph-viewer:stable` | Yes | Static React/Three.js UI; no DB secrets |
 | `mcp-automem` | `ghcr.io/verygoodplugins/mcp-automem:stable` | Yes | Remote MCP bridge for hosted clients |
 | `falkordb` | `falkordb/falkordb:v4.20.7` | No | Private graph database. Don't use `latest`. If it already holds data, keep the version that wrote it: see [Docker](/docs/deployment/docker/#service-details) |
-| `qdrant` | `qdrant/qdrant:latest` or Qdrant Cloud | No/External | Vector store |
+| `qdrant` | `qdrant/qdrant:v1.11.3` or Qdrant Cloud | No/External | Vector store |
 
 Keep the standalone viewer service served at `/`. Only set `VITE_BASE_PATH=/viewer/` when the built assets are actually served from the AutoMem API origin under `/viewer/`.
 

@@ -1,0 +1,2800 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AutoMem HTTP API",
+    "version": "0.18.0",
+    "summary": "Self-hosted memory API. The server is the caller's deployment.",
+    "description": "Call your own [AutoMem 0.18.0 server](https://github.com/verygoodplugins/automem/tree/d8cdaa09a8577a0112b926a04e6376194d4383ab). Set `baseUrl` to its origin, such as `http://localhost:8001`. The documentation site at https://automem.ai publishes this document and does not serve these routes or issue credentials.\n\nSend `AUTOMEM_API_TOKEN` in the Authorization header with the Bearer scheme or in `X-API-Key`. The API also accepts `api_key` in the query string, which can expose credentials in access logs. Missing or invalid credentials return 401. If the server has no `AUTOMEM_API_TOKEN` configured, protected routes and the public `/health` check return 503.\n\nAdmin operations also require `ADMIN_API_TOKEN` via `X-Admin-Token`, `X-Admin-Api-Key`, or `admin_token` in the query string. An unconfigured admin token returns 403. The backup route requires only the admin token. Viewer routes accept anonymous requests.\n\nThe [remote MCP bridge](https://github.com/verygoodplugins/automem/tree/d8cdaa09a8577a0112b926a04e6376194d4383ab/mcp-sse-server) ships with the server and handles OAuth at the bridge origin. Use the deployment API token for direct HTTP calls. The [local MCP client 0.21.0](https://github.com/verygoodplugins/mcp-automem/tree/371bbefa84935daced05c380583f017fc7fd6e98) accepts additional tool arguments. Fields such as `supersedes_memory_id`, `supersede_relation`, `supersede_reason`, `exhaustive`, `format`, and recall by `memory_id` belong to MCP tools. For direct lookup use `GET /memory/{memory_id}`. For exact tag enumeration use `GET /memory/by-tag`."
+  },
+  "externalDocs": {
+    "description": "Human-readable API reference",
+    "url": "https://automem.ai/docs/reference/api/direct-vs-mcp/"
+  },
+  "servers": [
+    {
+      "url": "{baseUrl}",
+      "description": "Your AutoMem deployment.",
+      "variables": {
+        "baseUrl": {
+          "default": "http://localhost:8001",
+          "description": "Deployment origin with no trailing slash."
+        }
+      }
+    }
+  ],
+  "tags": [
+    { "name": "Memories" },
+    { "name": "Recall" },
+    { "name": "Associations" },
+    { "name": "Graph" },
+    { "name": "Entities" },
+    { "name": "Admin" },
+    { "name": "Operations" },
+    { "name": "Viewer" }
+  ],
+  "security": [
+    { "bearerAuth": [] },
+    { "apiKeyHeader": [] },
+    { "apiKeyQuery": [] }
+  ],
+  "paths": {
+    "/memory": {
+      "post": {
+        "tags": ["Memories"],
+        "operationId": "storeMemory",
+        "summary": "Store one memory",
+        "description": "The server assigns a UUID. A caller-supplied id is ignored. Content above the soft limit (default 500) may be auto-summarized when `MEMORY_AUTO_SUMMARIZE` is on. Content above the hard limit (default 2000) is rejected with 400. Known type aliases are canonicalized. Any other non-empty type string is stored as a custom type.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StoreMemoryRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Memory stored",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/StoreMemoryResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/memory/batch": {
+      "post": {
+        "tags": ["Memories"],
+        "operationId": "storeMemoryBatch",
+        "summary": "Store up to 500 memories",
+        "description": "Each item uses `content` plus optional `tags`, `importance`, `metadata`, `timestamp`, `type`, and `confidence`. `id`, `embedding`, `t_valid`, and `t_invalid` are ignored. Invalid timestamps fall back to the current time.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreMemoryBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Batch stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreMemoryBatchResponse"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/memory/{memory_id}": {
+      "parameters": [{ "$ref": "#/components/parameters/MemoryId" }],
+      "get": {
+        "tags": ["Memories"],
+        "operationId": "getMemory",
+        "summary": "Fetch one memory by id",
+        "responses": {
+          "200": {
+            "description": "Memory found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GetMemoryResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "patch": {
+        "tags": ["Memories"],
+        "operationId": "updateMemory",
+        "summary": "Update one memory",
+        "description": "Send only the fields to change. Supplied metadata replaces the previous object. Changing content clears derived information and schedules enrichment again. To keep specific entity tags when replacing content, supply the tags explicitly.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateMemoryRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Memory updated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MemoryIdStatus" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "tags": ["Memories"],
+        "operationId": "deleteMemory",
+        "summary": "Delete one memory",
+        "responses": {
+          "200": {
+            "description": "Memory deleted",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MemoryIdStatus" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/memory/by-tag": {
+      "get": {
+        "tags": ["Memories"],
+        "operationId": "listMemoriesByTag",
+        "summary": "List memories by exact tag",
+        "description": "Exact, case-insensitive, any-of match. Ordered by importance, then timestamp, then id. This is the enumeration path the MCP client uses when `exhaustive` is true.",
+        "parameters": [
+          { "$ref": "#/components/parameters/Tags" },
+          { "$ref": "#/components/parameters/ByTagLimit" },
+          { "$ref": "#/components/parameters/Offset" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoriesByTagResponse"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "tags": ["Memories"],
+        "operationId": "deleteMemoriesByTag",
+        "summary": "Delete every memory matching any tag",
+        "description": "`limit` and `offset` are parsed and then ignored. The handler deletes every exact tag match.",
+        "parameters": [{ "$ref": "#/components/parameters/Tags" }],
+        "responses": {
+          "200": {
+            "description": "Memories deleted",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DeleteByTagResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/associate": {
+      "post": {
+        "tags": ["Associations"],
+        "operationId": "associateMemories",
+        "summary": "Create one association or a batch of up to 500",
+        "description": "Single mode requires `memory1_id` and `memory2_id`. `type` defaults to `RELATES_TO` and must be authorable. Batch mode sends `associations` and returns 207 when one or more items fail. The server also copies properties specific to each relation. These include PREFERS_OVER (`context`, `reason`), EXEMPLIFIES (`pattern_type`, `confidence`), CONTRADICTS (`resolution`, `reason`), REINFORCES (`observations`), INVALIDATED_BY (`reason`, `timestamp`), EVOLVED_INTO (`confidence`, `reason`), DERIVED_FROM (`transformation`, `confidence`), PART_OF (`role`, `context`). `strength` always applies. `SIMILAR_TO`, `PRECEDED_BY`, and `DISCOVERED` are system-generated and rejected.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  { "$ref": "#/components/schemas/AssociateRequest" },
+                  { "$ref": "#/components/schemas/AssociateBatchRequest" }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Association or batch created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AssociateResponse" },
+                    { "$ref": "#/components/schemas/AssociateBatchResponse" }
+                  ]
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Batch with at least one failure. Check failed for item indexes and reasons.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateBatchResponse"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/recall": {
+      "get": {
+        "tags": ["Recall"],
+        "operationId": "recallMemories",
+        "summary": "Ranked hybrid recall",
+        "description": "Query parameters only. Repeat tags for multiple values. Other list parameters also accept comma-separated values. Unrecognized `sort`, `tag_mode`, and `tag_match` fall back to their defaults. `state_mode` outside `current` or `history` is a 400. A time window with no query or embedding changes the default sort to `time_desc`.",
+        "parameters": [
+          { "$ref": "#/components/parameters/RecallQuery" },
+          { "$ref": "#/components/parameters/RecallQueries" },
+          { "$ref": "#/components/parameters/RecallLimit" },
+          { "$ref": "#/components/parameters/RecallSort" },
+          { "$ref": "#/components/parameters/RecallEmbedding" },
+          { "$ref": "#/components/parameters/TimeQuery" },
+          { "$ref": "#/components/parameters/TimeStart" },
+          { "$ref": "#/components/parameters/TimeEnd" },
+          { "$ref": "#/components/parameters/RecallTags" },
+          { "$ref": "#/components/parameters/TagMode" },
+          { "$ref": "#/components/parameters/TagMatch" },
+          { "$ref": "#/components/parameters/ExcludeTags" },
+          { "$ref": "#/components/parameters/ExpandRelations" },
+          { "$ref": "#/components/parameters/ExpandRespectTags" },
+          { "$ref": "#/components/parameters/ExpandEntities" },
+          { "$ref": "#/components/parameters/RelationLimit" },
+          { "$ref": "#/components/parameters/ExpansionLimit" },
+          { "$ref": "#/components/parameters/ExpandMinImportance" },
+          { "$ref": "#/components/parameters/ExpandMinStrength" },
+          { "$ref": "#/components/parameters/ScopeFallback" },
+          { "$ref": "#/components/parameters/RecencyBias" },
+          { "$ref": "#/components/parameters/StateMode" },
+          { "$ref": "#/components/parameters/CurrentOnly" },
+          { "$ref": "#/components/parameters/StateDebug" },
+          { "$ref": "#/components/parameters/MinScore" },
+          { "$ref": "#/components/parameters/AdaptiveFloor" },
+          { "$ref": "#/components/parameters/AutoDecompose" },
+          { "$ref": "#/components/parameters/Context" },
+          { "$ref": "#/components/parameters/Language" },
+          { "$ref": "#/components/parameters/ActivePath" },
+          { "$ref": "#/components/parameters/ContextTags" },
+          { "$ref": "#/components/parameters/ContextTypes" },
+          { "$ref": "#/components/parameters/PriorityIds" },
+          { "$ref": "#/components/parameters/PerQueryLimit" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranked results",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RecallResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/startup-recall": {
+      "get": {
+        "tags": ["Recall"],
+        "operationId": "startupRecall",
+        "summary": "Fetch critical lessons and system rules",
+        "responses": {
+          "200": {
+            "description": "Startup packet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartupRecallResponse"
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/HandlerFailure" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/analyze": {
+      "get": {
+        "tags": ["Recall"],
+        "operationId": "analyzeMemories",
+        "summary": "Aggregate memory analytics",
+        "responses": {
+          "200": {
+            "description": "Analytics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "const": "success" },
+                    "analytics": {
+                      "type": "object",
+                      "properties": {
+                        "memory_types": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "count": { "type": "integer" },
+                              "average_confidence": { "type": "number" }
+                            },
+                            "required": ["count", "average_confidence"]
+                          }
+                        },
+                        "patterns": {
+                          "type": "array",
+                          "items": { "type": "object" }
+                        },
+                        "preferences": {
+                          "type": "array",
+                          "items": { "type": "object" }
+                        },
+                        "temporal_insights": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "count": { "type": "integer" },
+                              "avg_importance": { "type": "number" }
+                            },
+                            "required": ["count", "avg_importance"]
+                          }
+                        },
+                        "entity_frequency": {
+                          "type": "object",
+                          "additionalProperties": { "type": "integer" }
+                        },
+                        "confidence_distribution": {
+                          "type": "object",
+                          "additionalProperties": { "type": "integer" }
+                        }
+                      },
+                      "required": [
+                        "memory_types",
+                        "patterns",
+                        "preferences",
+                        "temporal_insights",
+                        "entity_frequency",
+                        "confidence_distribution"
+                      ]
+                    },
+                    "elapsed_ms": { "type": "number" }
+                  },
+                  "required": ["status", "analytics"]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/HandlerFailure" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/memories/{memory_id}/related": {
+      "get": {
+        "tags": ["Recall"],
+        "operationId": "getRelatedMemories",
+        "summary": "Traverse relationships from one memory",
+        "parameters": [
+          { "$ref": "#/components/parameters/MemoryId" },
+          {
+            "name": "relationship_types",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "Comma-separated relation names. Unknown names are dropped. An empty result falls back to the default expand set."
+          },
+          {
+            "name": "max_depth",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 5
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Related memories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatedMemoriesResponse"
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "health",
+        "summary": "Deployment health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Health payload. `status` is `healthy` or `degraded`.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": {
+            "description": "AUTOMEM_API_TOKEN is unset on the server.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": {
+                  "status": "error",
+                  "code": 503,
+                  "message": "API token not configured"
+                }
+              }
+            }
+          }
+        },
+        "description": "No client credentials required. The server must have AUTOMEM_API_TOKEN configured. Check the response body for degraded service even on HTTP 200."
+      }
+    },
+    "/backup": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "downloadBackup",
+        "summary": "Download a gzip backup",
+        "description": "Admin token only. The API token is not checked. `include` defaults to both stores.",
+        "security": [
+          { "adminToken": [] },
+          { "adminApiKey": [] },
+          { "adminTokenQuery": [] }
+        ],
+        "parameters": [
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "examples": ["falkordb,qdrant", "falkordb", "qdrant"]
+            },
+            "description": "Comma-separated subset of `falkordb` and `qdrant`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gzip tar archive",
+            "content": {
+              "application/gzip": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/gzip"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/consolidate": {
+      "post": {
+        "tags": ["Operations"],
+        "operationId": "consolidate",
+        "summary": "Run consolidation",
+        "description": "The default full dry run computes statistics without writing scores or run history. Set dry_run to false to apply changes. Check consolidation.success and individual steps for failures even on HTTP 200.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "default": "full",
+                    "enum": [
+                      "full",
+                      "decay",
+                      "creative",
+                      "cluster",
+                      "forget",
+                      "identity"
+                    ]
+                  },
+                  "dry_run": { "type": "boolean", "default": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Consolidation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "const": "success" },
+                    "consolidation": {
+                      "type": "object",
+                      "properties": {
+                        "mode": { "type": "string" },
+                        "dry_run": { "type": "boolean" },
+                        "started_at": { "type": "string" },
+                        "completed_at": { "type": "string" },
+                        "success": { "type": "boolean" },
+                        "steps": {
+                          "type": "object",
+                          "additionalProperties": { "type": "object" }
+                        },
+                        "error": { "type": "string" }
+                      },
+                      "required": [
+                        "mode",
+                        "dry_run",
+                        "started_at",
+                        "completed_at",
+                        "success",
+                        "steps"
+                      ]
+                    }
+                  },
+                  "required": ["status", "consolidation"]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/HandlerFailure" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/consolidate/status": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "consolidationStatus",
+        "summary": "Consolidation scheduler status",
+        "responses": {
+          "200": {
+            "description": "Scheduler status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "const": "success" },
+                    "next_runs": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "thread_alive": { "type": "boolean" },
+                    "tick_seconds": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/HandlerFailure" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/enrichment/status": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "enrichmentStatus",
+        "summary": "Enrichment queue status",
+        "responses": {
+          "200": {
+            "description": "Queue status",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EnrichmentStatus" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/enrichment/reprocess": {
+      "post": {
+        "tags": ["Admin"],
+        "operationId": "reprocessEnrichment",
+        "summary": "Queue memories for enrichment again",
+        "security": [
+          { "bearerAuth": [], "adminToken": [] },
+          { "apiKeyHeader": [], "adminToken": [] },
+          { "apiKeyQuery": [], "adminToken": [] },
+          { "bearerAuth": [], "adminApiKey": [] },
+          { "apiKeyHeader": [], "adminApiKey": [] },
+          { "apiKeyQuery": [], "adminApiKey": [] },
+          { "bearerAuth": [], "adminTokenQuery": [] },
+          { "apiKeyHeader": [], "adminTokenQuery": [] },
+          { "apiKeyQuery": [], "adminTokenQuery": [] }
+        ],
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "Comma-separated ids. The JSON body `ids` array or string is also accepted."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "oneOf": [
+                      { "type": "array", "items": { "type": "string" } },
+                      { "type": "string" }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "const": "queued" },
+                    "count": { "type": "integer" },
+                    "ids": { "type": "array", "items": { "type": "string" } }
+                  },
+                  "required": ["status", "count", "ids"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        },
+        "description": "Provide at least one memory ID in the JSON body or ids query parameter. A nonempty body field takes precedence."
+      }
+    },
+    "/admin/reembed": {
+      "post": {
+        "tags": ["Admin"],
+        "operationId": "reembedMemories",
+        "summary": "Re-embed stored memories",
+        "security": [
+          { "bearerAuth": [], "adminToken": [] },
+          { "apiKeyHeader": [], "adminToken": [] },
+          { "apiKeyQuery": [], "adminToken": [] },
+          { "bearerAuth": [], "adminApiKey": [] },
+          { "apiKeyHeader": [], "adminApiKey": [] },
+          { "apiKeyQuery": [], "adminApiKey": [] },
+          { "bearerAuth": [], "adminTokenQuery": [] },
+          { "apiKeyHeader": [], "adminTokenQuery": [] },
+          { "apiKeyQuery": [], "adminTokenQuery": [] }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "batch_size": {
+                    "type": "integer",
+                    "default": 32,
+                    "maximum": 100,
+                    "minimum": 1
+                  },
+                  "limit": { "type": "integer", "minimum": 1 },
+                  "force": { "type": "boolean", "default": false }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reembed finished",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReembedResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/admin/sync": {
+      "post": {
+        "tags": ["Admin"],
+        "operationId": "syncEmbeddings",
+        "summary": "Embed memories missing from Qdrant",
+        "security": [
+          { "bearerAuth": [], "adminToken": [] },
+          { "apiKeyHeader": [], "adminToken": [] },
+          { "apiKeyQuery": [], "adminToken": [] },
+          { "bearerAuth": [], "adminApiKey": [] },
+          { "apiKeyHeader": [], "adminApiKey": [] },
+          { "apiKeyQuery": [], "adminApiKey": [] },
+          { "bearerAuth": [], "adminTokenQuery": [] },
+          { "apiKeyHeader": [], "adminTokenQuery": [] },
+          { "apiKeyQuery": [], "adminTokenQuery": [] }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "batch_size": {
+                    "type": "integer",
+                    "default": 32,
+                    "maximum": 100,
+                    "minimum": 1
+                  },
+                  "dry_run": { "type": "boolean", "default": false }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A dry run includes missing and orphaned ID samples. A live run adds missing vectors and reports orphaned vectors without deleting them.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SyncResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/stream": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "streamEvents",
+        "summary": "Server-sent memory events",
+        "responses": {
+          "200": {
+            "description": "Server-sent events begin with a connected comment. Each data line carries a JSON object with type, timestamp and data. A memory.recall event includes result_count and up to 25 result_ids. The server sends a keepalive comment after 30 idle seconds and drops events if the client queue fills.",
+            "content": {
+              "text/event-stream": { "schema": { "type": "string" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/stream/status": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "streamStatus",
+        "summary": "SSE subscriber count",
+        "responses": {
+          "200": {
+            "description": "Subscriber count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "subscribers": { "type": "integer" } },
+                  "required": ["subscribers"]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/graph/snapshot": {
+      "get": {
+        "tags": ["Graph"],
+        "operationId": "graphSnapshot",
+        "summary": "Graph snapshot for visualization",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50000,
+              "default": 500
+            },
+            "description": "Use 0 for all matches. Positive limits are capped at 50000. An unparsable limit falls back to 500."
+          },
+          {
+            "name": "min_importance",
+            "in": "query",
+            "schema": { "type": "number", "default": 0 }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "Comma-separated memory types."
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "ISO timestamp lower bound on `timestamp`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nodes, edges, and stats",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GraphSnapshot" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/graph/neighbors/{memory_id}": {
+      "get": {
+        "tags": ["Graph"],
+        "operationId": "graphNeighbors",
+        "summary": "Graph and semantic neighbors",
+        "parameters": [
+          { "$ref": "#/components/parameters/MemoryId" },
+          {
+            "name": "depth",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 1
+            },
+            "description": "Values above 3 are capped at 3."
+          },
+          {
+            "name": "include_semantic",
+            "in": "query",
+            "schema": { "type": "boolean", "default": true }
+          },
+          {
+            "name": "semantic_limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "default": 5,
+              "minimum": 0
+            },
+            "description": "The server caps this value at 20 and requests one extra point to exclude the center."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Center node plus neighbors",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GraphNeighbors" }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error",
+            "description": "depth must be a positive integer and semantic_limit must be a nonnegative integer."
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/graph/stats": {
+      "get": {
+        "tags": ["Graph"],
+        "operationId": "graphStats",
+        "summary": "Graph counts",
+        "responses": {
+          "200": {
+            "description": "Totals, type counts, and relationship counts",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GraphStats" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/graph/types": {
+      "get": {
+        "tags": ["Graph"],
+        "operationId": "graphTypes",
+        "summary": "Canonical memory types and colors",
+        "responses": {
+          "200": {
+            "description": "Type catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "types": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/MemoryType" }
+                    },
+                    "colors": {
+                      "type": "object",
+                      "additionalProperties": { "type": "string" }
+                    }
+                  },
+                  "required": ["types", "colors"]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/graph/relations": {
+      "get": {
+        "tags": ["Graph"],
+        "operationId": "graphRelations",
+        "summary": "Public relationship types and colors",
+        "responses": {
+          "200": {
+            "description": "Public relations. `DISCOVERED` is omitted because it is not public.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "relations": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "colors": {
+                      "type": "object",
+                      "additionalProperties": { "type": "string" }
+                    }
+                  },
+                  "required": ["relations", "colors"]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/entities": {
+      "get": {
+        "tags": ["Entities"],
+        "operationId": "listEntities",
+        "summary": "List entities",
+        "parameters": [
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Entities ordered by reference count",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EntityListResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/entities/merge-candidates": {
+      "get": {
+        "tags": ["Entities"],
+        "operationId": "entityMergeCandidates",
+        "summary": "Suggested entity merges",
+        "responses": {
+          "200": {
+            "description": "Candidates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "const": "success" },
+                    "candidates": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/MergeCandidate" }
+                    },
+                    "count": { "type": "integer" }
+                  },
+                  "required": ["status", "candidates", "count"]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/HandlerFailure" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/entities/audit": {
+      "get": {
+        "tags": ["Admin"],
+        "operationId": "auditEntities",
+        "summary": "Dry-run entity cleanup audit",
+        "security": [
+          { "bearerAuth": [], "adminToken": [] },
+          { "apiKeyHeader": [], "adminToken": [] },
+          { "apiKeyQuery": [], "adminToken": [] },
+          { "bearerAuth": [], "adminApiKey": [] },
+          { "apiKeyHeader": [], "adminApiKey": [] },
+          { "apiKeyQuery": [], "adminApiKey": [] },
+          { "bearerAuth": [], "adminTokenQuery": [] },
+          { "apiKeyHeader": [], "adminTokenQuery": [] },
+          { "apiKeyQuery": [], "adminTokenQuery": [] }
+        ],
+        "parameters": [
+          {
+            "name": "summary",
+            "in": "query",
+            "schema": { "type": "boolean", "default": false }
+          },
+          {
+            "name": "include_merge_candidates",
+            "in": "query",
+            "schema": { "type": "boolean", "default": false },
+            "description": "Include merge candidates even in summary mode. A full audit always includes candidates."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "default": 100,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "reason", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit report. `dry_run` is always true.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EntityAudit" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/HandlerFailure" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/entity/{slug}": {
+      "get": {
+        "tags": ["Entities"],
+        "operationId": "getEntity",
+        "summary": "Fetch one entity by slug or alias",
+        "parameters": [{ "$ref": "#/components/parameters/EntitySlug" }],
+        "responses": {
+          "200": {
+            "description": "Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "const": "success" },
+                    "entity": { "$ref": "#/components/schemas/Entity" }
+                  },
+                  "required": ["status", "entity"]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/entity/{slug}/merge": {
+      "post": {
+        "tags": ["Admin"],
+        "operationId": "mergeEntity",
+        "summary": "Merge an entity into another",
+        "security": [
+          { "bearerAuth": [], "adminToken": [] },
+          { "apiKeyHeader": [], "adminToken": [] },
+          { "apiKeyQuery": [], "adminToken": [] },
+          { "bearerAuth": [], "adminApiKey": [] },
+          { "apiKeyHeader": [], "adminApiKey": [] },
+          { "apiKeyQuery": [], "adminApiKey": [] },
+          { "bearerAuth": [], "adminTokenQuery": [] },
+          { "apiKeyHeader": [], "adminTokenQuery": [] },
+          { "apiKeyQuery": [], "adminTokenQuery": [] }
+        ],
+        "parameters": [{ "$ref": "#/components/parameters/EntitySlug" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "merge_into": { "type": "string" } },
+                "required": ["merge_into"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Merge result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "const": "success" },
+                    "merge": {
+                      "type": "object",
+                      "properties": {
+                        "canonical": { "type": "string" },
+                        "alias": { "type": "string" },
+                        "alias_slug": { "type": "string" },
+                        "edges_moved": { "type": "integer" }
+                      },
+                      "required": [
+                        "canonical",
+                        "alias",
+                        "alias_slug",
+                        "edges_moved"
+                      ]
+                    }
+                  },
+                  "required": ["status", "merge"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/HandlerFailure" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/viewer/": {
+      "get": {
+        "tags": ["Viewer"],
+        "operationId": "viewerBootstrap",
+        "summary": "Graph viewer compatibility page",
+        "description": "HTML bootstrap that redirects to `GRAPH_VIEWER_URL` when that variable is set. Asset paths under `/viewer/{path}` redirect with 302. Missing configuration returns 503 text/plain. No API token.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "HTML bootstrap",
+            "content": { "text/html": { "schema": { "type": "string" } } }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error",
+            "description": "The viewer route is disabled with ENABLE_GRAPH_VIEWER=false."
+          },
+          "503": {
+            "description": "GRAPH_VIEWER_URL is unset",
+            "content": { "text/plain": { "schema": { "type": "string" } } }
+          }
+        }
+      }
+    },
+    "/viewer/{path}": {
+      "get": {
+        "tags": ["Viewer"],
+        "operationId": "viewerPath",
+        "summary": "Graph viewer asset redirect or bootstrap",
+        "security": [],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML bootstrap for a non-asset path",
+            "content": { "text/html": { "schema": { "type": "string" } } }
+          },
+          "302": {
+            "description": "Redirect for an asset path",
+            "headers": {
+              "Location": {
+                "schema": { "type": "string" },
+                "description": "Asset URL on the standalone viewer."
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error",
+            "description": "The viewer route is disabled with ENABLE_GRAPH_VIEWER=false."
+          },
+          "503": {
+            "description": "GRAPH_VIEWER_URL is unset",
+            "content": { "text/plain": { "schema": { "type": "string" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Deployment AUTOMEM_API_TOKEN. Checked first."
+      },
+      "apiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "Deployment AUTOMEM_API_TOKEN. Used when no Bearer header is present."
+      },
+      "apiKeyQuery": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "api_key",
+        "description": "Deployment AUTOMEM_API_TOKEN. Query tokens can appear in access logs. Prefer Authorization."
+      },
+      "adminToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Admin-Token",
+        "description": "ADMIN_API_TOKEN."
+      },
+      "adminApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Admin-Api-Key",
+        "description": "ADMIN_API_TOKEN, equivalent to X-Admin-Token."
+      },
+      "adminTokenQuery": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "admin_token",
+        "description": "ADMIN_API_TOKEN. Query tokens can appear in access logs."
+      }
+    },
+    "parameters": {
+      "MemoryId": {
+        "name": "memory_id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" },
+        "description": "UUID accepted by Python uuid.UUID."
+      },
+      "EntitySlug": {
+        "name": "slug",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string" }
+      },
+      "Tags": {
+        "name": "tags",
+        "in": "query",
+        "required": true,
+        "schema": { "type": "array", "items": { "type": "string" } },
+        "style": "form",
+        "explode": true,
+        "description": "Repeat the tags parameter for multiple values, as in tags=design&tags=review. A comma in a value is part of the tag."
+      },
+      "ByTagLimit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 20
+        }
+      },
+      "Offset": {
+        "name": "offset",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 0, "default": 0 }
+      },
+      "RecallQuery": {
+        "name": "query",
+        "in": "query",
+        "schema": { "type": "string" }
+      },
+      "RecallQueries": {
+        "name": "queries",
+        "in": "query",
+        "schema": { "type": "array", "items": { "type": "string" } },
+        "style": "form",
+        "explode": true,
+        "description": "A nonempty list replaces `query` for ranked search. Include the primary term in the list to search for it too. Repeat the parameter or send a comma-separated list."
+      },
+      "RecallLimit": {
+        "name": "limit",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 1, "default": 5 },
+        "description": "Maximum number of returned results including expansions. Capped at RECALL_MAX_LIMIT, which defaults to 100."
+      },
+      "RecallSort": {
+        "name": "sort",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "score",
+            "time_desc",
+            "time_asc",
+            "updated_desc",
+            "updated_asc"
+          ],
+          "default": "score"
+        },
+        "description": "`order_by` is an alias. Any other value becomes `score`."
+      },
+      "RecallEmbedding": {
+        "name": "embedding",
+        "in": "query",
+        "schema": { "type": "string" },
+        "description": "Comma-separated numbers matching vector_dimensions.effective from /health."
+      },
+      "TimeQuery": {
+        "name": "time_query",
+        "in": "query",
+        "schema": { "type": "string" },
+        "description": "Natural-language window. `time` is an alias."
+      },
+      "TimeStart": {
+        "name": "start",
+        "in": "query",
+        "schema": { "type": "string", "format": "date-time" }
+      },
+      "TimeEnd": {
+        "name": "end",
+        "in": "query",
+        "schema": { "type": "string", "format": "date-time" }
+      },
+      "RecallTags": {
+        "name": "tags",
+        "in": "query",
+        "schema": { "type": "array", "items": { "type": "string" } },
+        "style": "form",
+        "explode": true,
+        "description": "Repeat the tags parameter for multiple values, as in tags=design&tags=review. A comma in a value is part of the tag."
+      },
+      "TagMode": {
+        "name": "tag_mode",
+        "in": "query",
+        "schema": { "type": "string", "enum": ["any", "all"], "default": "any" }
+      },
+      "TagMatch": {
+        "name": "tag_match",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": ["prefix", "exact"],
+          "default": "prefix"
+        },
+        "description": "Prefix matching treats slash and colon as hierarchy separators. The by-tag endpoint always uses exact matches."
+      },
+      "ExcludeTags": {
+        "name": "exclude_tags",
+        "in": "query",
+        "schema": { "type": "array", "items": { "type": "string" } },
+        "style": "form",
+        "explode": true
+      },
+      "ExpandRelations": {
+        "name": "expand_relations",
+        "in": "query",
+        "schema": { "type": "boolean", "default": false },
+        "description": "`expand_associations` and `expand` are aliases."
+      },
+      "ExpandRespectTags": {
+        "name": "expand_respect_tags",
+        "in": "query",
+        "schema": { "type": "boolean", "default": false }
+      },
+      "ExpandEntities": {
+        "name": "expand_entities",
+        "in": "query",
+        "schema": { "type": "boolean", "default": false },
+        "description": "`entity_expansion` is an alias."
+      },
+      "RelationLimit": {
+        "name": "relation_limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 5
+        }
+      },
+      "ExpansionLimit": {
+        "name": "expansion_limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 25
+        },
+        "description": "`relation_expansion_limit` is an alias."
+      },
+      "ExpandMinImportance": {
+        "name": "expand_min_importance",
+        "in": "query",
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "ExpandMinStrength": {
+        "name": "expand_min_strength",
+        "in": "query",
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "ScopeFallback": {
+        "name": "scope_fallback",
+        "in": "query",
+        "schema": { "type": "boolean", "default": false },
+        "description": "Fill unused slots with unscoped vector matches flagged outside_tag_scope when a tag-filtered semantic search returns too few results."
+      },
+      "RecencyBias": {
+        "name": "recency_bias",
+        "in": "query",
+        "schema": { "type": "string", "enum": ["auto", "on", "off"] },
+        "description": "Unrecognized values use the server default, which ships as `off`."
+      },
+      "StateMode": {
+        "name": "state_mode",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": ["current", "history"],
+          "default": "current"
+        },
+        "description": "Invalid values return 400. When omitted, current memories are returned."
+      },
+      "CurrentOnly": {
+        "name": "current_only",
+        "in": "query",
+        "schema": { "type": "boolean" },
+        "description": "When present, overrides `state_mode`."
+      },
+      "StateDebug": {
+        "name": "state_debug",
+        "in": "query",
+        "schema": { "type": "boolean", "default": false }
+      },
+      "MinScore": {
+        "name": "min_score",
+        "in": "query",
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "AdaptiveFloor": {
+        "name": "adaptive_floor",
+        "in": "query",
+        "schema": { "type": "boolean" },
+        "description": "Server default is on (`RECALL_ADAPTIVE_FLOOR`)."
+      },
+      "AutoDecompose": {
+        "name": "auto_decompose",
+        "in": "query",
+        "schema": { "type": "boolean", "default": false }
+      },
+      "Context": {
+        "name": "context",
+        "in": "query",
+        "schema": { "type": "string" }
+      },
+      "Language": {
+        "name": "language",
+        "in": "query",
+        "schema": { "type": "string" },
+        "description": "`lang` is an alias."
+      },
+      "ActivePath": {
+        "name": "active_path",
+        "in": "query",
+        "schema": { "type": "string" },
+        "description": "`file_path` and `focus_path` are aliases."
+      },
+      "ContextTags": {
+        "name": "context_tags",
+        "in": "query",
+        "schema": { "type": "array", "items": { "type": "string" } },
+        "style": "form",
+        "explode": true
+      },
+      "ContextTypes": {
+        "name": "context_types",
+        "in": "query",
+        "schema": { "type": "array", "items": { "type": "string" } },
+        "style": "form",
+        "explode": true
+      },
+      "PriorityIds": {
+        "name": "priority_ids",
+        "in": "query",
+        "schema": { "type": "array", "items": { "type": "string" } },
+        "style": "form",
+        "explode": true
+      },
+      "PerQueryLimit": {
+        "name": "per_query_limit",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 1 },
+        "description": "Defaults to `limit` and is clamped to RECALL_MAX_LIMIT."
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "JSON error from the server. The code matches the HTTP status.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "HandlerFailure": {
+        "description": "JSON error returned by a handler that caught an exception.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/HandlerFailure" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "error" },
+          "code": { "type": "integer" },
+          "message": { "type": "string" }
+        },
+        "required": ["status", "code", "message"],
+        "examples": [
+          { "status": "error", "code": 401, "message": "Unauthorized" }
+        ]
+      },
+      "HandlerFailure": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "details": { "type": "string" }
+        },
+        "required": ["error", "details"]
+      },
+      "MemoryType": {
+        "type": "string",
+        "enum": [
+          "Decision",
+          "Pattern",
+          "Preference",
+          "Style",
+          "Habit",
+          "Insight",
+          "Context"
+        ],
+        "description": "Canonical types. Store and update also accept aliases, which are rewritten, and unknown non-empty strings, which are kept."
+      },
+      "AuthorableRelation": {
+        "type": "string",
+        "enum": [
+          "RELATES_TO",
+          "LEADS_TO",
+          "OCCURRED_BEFORE",
+          "PREFERS_OVER",
+          "EXEMPLIFIES",
+          "CONTRADICTS",
+          "REINFORCES",
+          "INVALIDATED_BY",
+          "EVOLVED_INTO",
+          "DERIVED_FROM",
+          "PART_OF"
+        ]
+      },
+      "Importance": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "default": 0.5
+      },
+      "Memory": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "content": { "type": "string" },
+          "summary": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "tag_prefixes": { "type": "array", "items": { "type": "string" } },
+          "importance": { "type": "number" },
+          "type": { "type": "string" },
+          "confidence": { "type": "number" },
+          "timestamp": { "type": "string" },
+          "t_valid": { "type": "string" },
+          "t_invalid": { "type": ["string", "null"] },
+          "updated_at": { "type": "string" },
+          "last_accessed": { "type": "string" },
+          "metadata": { "type": ["object", "null"], "additionalProperties": true },
+          "processed": { "type": "boolean" },
+          "archived": { "type": "boolean" }
+        }
+      },
+      "StoreMemoryRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "content": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "tags": {
+            "oneOf": [
+              { "type": "array", "items": { "type": "string" } },
+              { "type": "string" }
+            ],
+            "description": "Use an array for multiple tags. A string creates one tag."
+          },
+          "importance": { "$ref": "#/components/schemas/Importance" },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Known aliases map to canonical types. Custom nonblank strings are preserved."
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "With an explicit type, confidence defaults to 0.9. Otherwise the classifier supplies both values."
+          },
+          "metadata": { "type": "object", "additionalProperties": true },
+          "timestamp": { "type": "string" },
+          "t_valid": { "type": "string" },
+          "t_invalid": { "type": "string" },
+          "updated_at": { "type": "string" },
+          "last_accessed": { "type": "string" },
+          "embedding": {
+            "oneOf": [
+              { "type": "array", "items": { "type": "number" } },
+              { "type": "string" }
+            ],
+            "description": "A numeric array or comma-separated numbers. Length must match the effective vector dimension reported by /health."
+          }
+        },
+        "required": ["content"]
+      },
+      "StoreMemoryResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "memory_id": { "type": "string", "format": "uuid" },
+          "stored_at": { "type": "string" },
+          "type": { "type": "string" },
+          "confidence": { "type": "number" },
+          "qdrant": {
+            "type": ["string", "null"],
+            "description": "Null when the caller supplied an embedding and Qdrant is not configured.",
+            "enum": ["stored", "queued", "unconfigured", "failed", null]
+          },
+          "embedding_status": {
+            "type": "string",
+            "enum": ["provided", "queued", "skipped"]
+          },
+          "enrichment": { "type": "string", "enum": ["queued", "disabled"] },
+          "metadata": { "type": "object", "additionalProperties": true },
+          "timestamp": { "type": "string" },
+          "updated_at": { "type": "string" },
+          "last_accessed": { "type": "string" },
+          "query_time_ms": { "type": "number" },
+          "summarized": { "type": "boolean" },
+          "original_length": { "type": "integer" },
+          "summarized_length": { "type": "integer" }
+        },
+        "required": [
+          "status",
+          "memory_id",
+          "stored_at",
+          "type",
+          "confidence",
+          "qdrant",
+          "embedding_status",
+          "enrichment",
+          "metadata",
+          "timestamp",
+          "updated_at",
+          "last_accessed",
+          "query_time_ms"
+        ]
+      },
+      "BatchMemoryInput": {
+        "type": "object",
+        "properties": {
+          "content": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "tags": {
+            "oneOf": [
+              { "type": "array", "items": { "type": "string" } },
+              { "type": "string" }
+            ],
+            "description": "Use an array for multiple tags. A string creates one tag."
+          },
+          "importance": { "$ref": "#/components/schemas/Importance" },
+          "metadata": { "type": "object", "additionalProperties": true },
+          "timestamp": { "type": "string" },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Known aliases map to canonical types. Custom nonblank strings are preserved."
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "With an explicit type, confidence defaults to 0.9. Otherwise the classifier supplies both values."
+          }
+        },
+        "required": ["content"]
+      },
+      "StoreMemoryBatchRequest": {
+        "type": "object",
+        "properties": {
+          "memories": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": { "$ref": "#/components/schemas/BatchMemoryInput" }
+          }
+        },
+        "required": ["memories"]
+      },
+      "StoreMemoryBatchResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "stored": { "type": "integer" },
+          "memory_ids": {
+            "type": "array",
+            "items": { "type": "string", "format": "uuid" }
+          },
+          "qdrant": { "type": "string" },
+          "enrichment": { "type": "string", "enum": ["queued", "disabled"] },
+          "query_time_ms": { "type": "number" }
+        },
+        "required": [
+          "status",
+          "stored",
+          "memory_ids",
+          "qdrant",
+          "enrichment",
+          "query_time_ms"
+        ]
+      },
+      "UpdateMemoryRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "content": { "type": "string" },
+          "tags": {
+            "oneOf": [
+              { "type": "array", "items": { "type": "string" } },
+              { "type": "string" }
+            ],
+            "description": "Use an array for multiple tags. A string is split on commas."
+          },
+          "importance": { "$ref": "#/components/schemas/Importance" },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Known aliases map to canonical types. Custom nonblank strings are preserved."
+          },
+          "confidence": { "type": "number" },
+          "timestamp": { "type": "string" },
+          "metadata": {
+            "type": ["object", "null"],
+            "additionalProperties": true
+          },
+          "t_valid": { "type": "string" },
+          "t_invalid": { "type": ["string", "null"] },
+          "updated_at": { "type": "string" },
+          "last_accessed": { "type": "string" }
+        }
+      },
+      "MemoryIdStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "memory_id": { "type": "string", "format": "uuid" }
+        },
+        "required": ["status", "memory_id"]
+      },
+      "GetMemoryResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "memory": { "$ref": "#/components/schemas/Memory" }
+        },
+        "required": ["status", "memory"]
+      },
+      "MemoriesByTagResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "count": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" },
+          "has_more": { "type": "boolean" },
+          "memories": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Memory" }
+          }
+        },
+        "required": [
+          "status",
+          "tags",
+          "count",
+          "limit",
+          "offset",
+          "has_more",
+          "memories"
+        ]
+      },
+      "DeleteByTagResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "deleted_count": { "type": "integer" }
+        },
+        "required": ["status", "tags", "deleted_count"]
+      },
+      "AssociateRequest": {
+        "type": "object",
+        "properties": {
+          "memory1_id": { "type": "string", "format": "uuid" },
+          "memory2_id": { "type": "string", "format": "uuid" },
+          "type": { "$ref": "#/components/schemas/AuthorableRelation" },
+          "strength": { "$ref": "#/components/schemas/Importance" },
+          "context": { "type": "string" },
+          "reason": { "type": "string" },
+          "pattern_type": { "type": "string" },
+          "confidence": { "type": "number" },
+          "resolution": { "type": "string" },
+          "observations": {},
+          "timestamp": { "type": "string" },
+          "transformation": { "type": "string" },
+          "role": { "type": "string" }
+        },
+        "required": ["memory1_id", "memory2_id"]
+      },
+      "AssociateBatchRequest": {
+        "type": "object",
+        "properties": {
+          "associations": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": { "$ref": "#/components/schemas/AssociateRequest" }
+          }
+        },
+        "required": ["associations"]
+      },
+      "AssociateResponse": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "status": { "const": "success" },
+          "message": { "type": "string" },
+          "relation_type": {
+            "$ref": "#/components/schemas/AuthorableRelation"
+          },
+          "strength": { "type": "number" },
+          "context": { "type": "string" },
+          "reason": { "type": "string" },
+          "pattern_type": { "type": "string" },
+          "confidence": { "type": "number" },
+          "resolution": { "type": "string" },
+          "observations": {},
+          "timestamp": { "type": "string" },
+          "transformation": { "type": "string" },
+          "role": { "type": "string" }
+        },
+        "required": ["status", "message", "relation_type", "strength"]
+      },
+      "AssociateBatchResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["success", "partial_success"]
+          },
+          "created_count": { "type": "integer" },
+          "failed_count": { "type": "integer" },
+          "succeeded": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": { "type": "integer" },
+                "memory1_id": { "type": "string" },
+                "memory2_id": { "type": "string" },
+                "relation_type": {
+                  "$ref": "#/components/schemas/AuthorableRelation"
+                },
+                "strength": { "type": "number" }
+              },
+              "required": [
+                "index",
+                "memory1_id",
+                "memory2_id",
+                "relation_type",
+                "strength"
+              ]
+            }
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": { "type": "integer" },
+                "reason": { "type": "string" }
+              },
+              "required": ["index", "reason"]
+            }
+          },
+          "summary": { "type": "string" }
+        },
+        "required": [
+          "status",
+          "created_count",
+          "failed_count",
+          "succeeded",
+          "failed",
+          "summary"
+        ]
+      },
+      "RecallResult": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "id": { "type": "string" },
+          "memory": { "$ref": "#/components/schemas/Memory" },
+          "match_type": { "type": "string" },
+          "match_score": { "type": "number" },
+          "final_score": { "type": "number" },
+          "score_components": {
+            "type": "object",
+            "properties": {
+              "relevance_gated": { "type": "boolean" },
+              "temporal": { "type": "number" }
+            },
+            "additionalProperties": { "type": "number" }
+          },
+          "source": { "type": "string" },
+          "relations": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true }
+          },
+          "outside_tag_scope": { "type": "boolean" },
+          "jit_enriched": { "type": "boolean" },
+          "state_replaces": { "type": "string" },
+          "score": { "type": "number" }
+        }
+      },
+      "RecallResponse": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "status": { "const": "success" },
+          "query": { "type": "string" },
+          "queries": { "type": "array", "items": { "type": "string" } },
+          "results": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/RecallResult" }
+          },
+          "count": { "type": "integer" },
+          "dedup_removed": { "type": "integer" },
+          "sort": { "type": "string" },
+          "state_mode": { "type": "string", "enum": ["current", "history"] },
+          "tag_mode": { "type": "string" },
+          "tag_match": { "type": "string" },
+          "vector_search": {
+            "type": "object",
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "matched": { "type": "boolean" }
+            },
+            "required": ["enabled", "matched"]
+          },
+          "query_time_ms": { "type": "number" },
+          "keywords": { "type": "array", "items": { "type": "string" } },
+          "time_window": {
+            "type": "object",
+            "properties": {
+              "start": { "type": ["string", "null"] },
+              "end": { "type": ["string", "null"] }
+            },
+            "required": ["start", "end"]
+          },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "exclude_tags": { "type": "array", "items": { "type": "string" } },
+          "tag_scope": {
+            "type": "object",
+            "properties": {
+              "filtered": { "type": "boolean" },
+              "pool_size_hint": { "type": ["integer", "null"] },
+              "gated_low_evidence": { "type": "integer" }
+            },
+            "required": ["filtered", "pool_size_hint", "gated_low_evidence"]
+          },
+          "expansion": {
+            "type": "object",
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "seed_count": { "type": "integer" },
+              "expanded_count": { "type": "integer" },
+              "candidate_count": { "type": "integer" },
+              "relation_limit": { "type": "integer" },
+              "expansion_limit": { "type": "integer" },
+              "respect_tags": { "type": "boolean" }
+            },
+            "required": [
+              "enabled",
+              "seed_count",
+              "expanded_count",
+              "candidate_count",
+              "relation_limit",
+              "expansion_limit",
+              "respect_tags"
+            ]
+          },
+          "entity_expansion": {
+            "type": "object",
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "expanded_count": { "type": "integer" },
+              "candidate_count": { "type": "integer" },
+              "entities_found": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            },
+            "required": [
+              "enabled",
+              "expanded_count",
+              "candidate_count",
+              "entities_found"
+            ]
+          },
+          "state_filter": { "type": "object", "additionalProperties": true },
+          "score_filter": { "type": "object", "additionalProperties": true },
+          "context_priority": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "entities": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true }
+          },
+          "score_weights": {
+            "type": "object",
+            "additionalProperties": { "type": "number" }
+          },
+          "scope_fallback": { "type": "boolean" },
+          "recency_bias": { "const": "on" },
+          "jit_enriched_count": { "type": "integer" }
+        },
+        "required": [
+          "status",
+          "query",
+          "results",
+          "count",
+          "score_weights",
+          "dedup_removed",
+          "sort",
+          "state_mode",
+          "vector_search",
+          "tag_mode",
+          "tag_match",
+          "query_time_ms"
+        ]
+      },
+      "StartupRecallResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "critical_lessons": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true }
+          },
+          "system_rules": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true }
+          },
+          "lesson_count": { "type": "integer" },
+          "has_critical": { "type": "boolean" },
+          "summary": { "type": "string" }
+        },
+        "required": [
+          "status",
+          "critical_lessons",
+          "system_rules",
+          "lesson_count",
+          "has_critical",
+          "summary"
+        ]
+      },
+      "HealthResponse": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "status": { "type": "string", "enum": ["healthy", "degraded"] },
+          "falkordb": {
+            "type": "string",
+            "enum": ["connected", "disconnected"]
+          },
+          "qdrant": { "type": "string", "enum": ["connected", "disconnected"] },
+          "memory_count": { "type": ["integer", "null"] },
+          "vector_count": { "type": ["integer", "null"] },
+          "sync_status": {
+            "type": "string",
+            "enum": ["synced", "drift_detected", "orphaned_vectors", "unknown"]
+          },
+          "vector_dimensions": {
+            "type": "object",
+            "properties": {
+              "configured": { "type": "integer" },
+              "effective": { "type": ["integer", "null"] },
+              "collection": { "type": ["integer", "null"] },
+              "mismatch": { "type": "boolean" }
+            },
+            "required": ["configured", "effective", "collection", "mismatch"]
+          },
+          "enrichment": {
+            "type": "object",
+            "properties": {
+              "status": { "type": "string", "enum": ["running", "stopped"] },
+              "queue_depth": { "type": "integer" },
+              "pending": { "type": "integer" },
+              "inflight": { "type": "integer" },
+              "processed": { "type": "integer" },
+              "failed": { "type": "integer" }
+            },
+            "required": [
+              "status",
+              "queue_depth",
+              "pending",
+              "inflight",
+              "processed",
+              "failed"
+            ]
+          },
+          "embedding": {
+            "type": "object",
+            "properties": {
+              "queue_depth": { "type": "integer" },
+              "pending": { "type": "integer" },
+              "inflight": { "type": "integer" }
+            },
+            "required": ["queue_depth", "pending", "inflight"]
+          },
+          "timestamp": { "type": "string" },
+          "graph": { "type": "string" },
+          "original_text_index": {
+            "type": "string",
+            "enum": ["ready", "building", "failed", "unavailable", "unknown"]
+          },
+          "mcp_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The public HTTPS bridge URL ending in /mcp. Present only when AUTOMEM_MCP_URL passes validation."
+          }
+        },
+        "required": [
+          "status",
+          "falkordb",
+          "qdrant",
+          "memory_count",
+          "vector_count",
+          "sync_status",
+          "vector_dimensions",
+          "enrichment",
+          "embedding",
+          "timestamp",
+          "graph",
+          "original_text_index"
+        ]
+      },
+      "EnrichmentStatus": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "status": { "type": "string", "enum": ["running", "stopped"] },
+          "queue_size": { "type": "integer" },
+          "pending": { "type": "integer" },
+          "inflight": { "type": "integer" },
+          "max_attempts": { "type": "integer" },
+          "stats": { "type": "object", "additionalProperties": true },
+          "classification": { "type": "object", "additionalProperties": true },
+          "circuit": { "type": "object", "additionalProperties": true }
+        },
+        "required": [
+          "status",
+          "queue_size",
+          "pending",
+          "inflight",
+          "max_attempts",
+          "stats",
+          "classification",
+          "circuit"
+        ]
+      },
+      "ReembedResponse": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "status": { "const": "complete" },
+          "processed": { "type": "integer" },
+          "failed": { "type": "integer" },
+          "total": { "type": "integer" },
+          "batch_size": { "type": "integer" },
+          "metadata_preserved": { "type": "boolean" },
+          "failed_ids": {
+            "type": "array",
+            "items": { "type": "string" },
+            "maxItems": 10
+          },
+          "failed_ids_truncated": { "type": "boolean" },
+          "message": {
+            "type": "string",
+            "description": "Present when there are no memories to reembed."
+          }
+        },
+        "required": ["status", "processed", "total"]
+      },
+      "RelatedMemoriesResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "memory_id": { "type": "string" },
+          "count": { "type": "integer" },
+          "related_memories": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true }
+          },
+          "relationship_types": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "max_depth": { "type": "integer" },
+          "limit": { "type": "integer" }
+        },
+        "required": [
+          "status",
+          "memory_id",
+          "count",
+          "related_memories",
+          "relationship_types",
+          "max_depth",
+          "limit"
+        ]
+      },
+      "Entity": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "id": { "type": "string" },
+          "slug": { "type": "string" },
+          "category": { "type": "string" },
+          "name": { "type": "string" },
+          "aliases": { "type": "array", "items": { "type": "string" } },
+          "identity": {},
+          "reference_count": { "type": "integer" },
+          "identity_version": { "type": "integer" },
+          "identity_updated_at": { "type": ["string", "null"] },
+          "identity_source_count": { "type": "integer" },
+          "created_at": { "type": ["string", "null"] },
+          "last_referenced_at": { "type": ["string", "null"] }
+        },
+        "required": [
+          "id",
+          "slug",
+          "category",
+          "name",
+          "aliases",
+          "identity",
+          "reference_count",
+          "identity_version",
+          "identity_updated_at",
+          "identity_source_count",
+          "created_at",
+          "last_referenced_at"
+        ]
+      },
+      "EntityListResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "entities": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Entity" }
+          },
+          "count": { "type": "integer" }
+        },
+        "required": ["status", "entities", "count"]
+      },
+      "SyncResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["dry_run", "already_synced", "complete"]
+          },
+          "falkordb_count": { "type": "integer" },
+          "qdrant_count": { "type": "integer" },
+          "orphaned_count": { "type": "integer" },
+          "missing_count": { "type": "integer" },
+          "missing_sample": {
+            "type": "array",
+            "items": { "type": "string" },
+            "maxItems": 10
+          },
+          "orphaned_sample": {
+            "type": "array",
+            "items": { "type": "string" },
+            "maxItems": 10
+          },
+          "synced": { "type": "integer" },
+          "failed": { "type": "integer" },
+          "failed_ids": {
+            "type": "array",
+            "items": { "type": "string" },
+            "maxItems": 10
+          },
+          "failed_ids_truncated": { "type": "boolean" }
+        },
+        "required": [
+          "status",
+          "falkordb_count",
+          "qdrant_count",
+          "orphaned_count"
+        ]
+      },
+      "GraphNode": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "content": { "type": "string" },
+          "type": { "type": "string" },
+          "importance": { "type": "number" },
+          "confidence": { "type": "number" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "timestamp": { "type": ["string", "null"] },
+          "updated_at": { "type": ["string", "null"] },
+          "metadata": { "type": ["object", "string"] },
+          "color": { "type": "string" },
+          "radius": { "type": "number", "minimum": 0.5, "maximum": 2 },
+          "opacity": { "type": "number", "minimum": 0.4, "maximum": 1 }
+        },
+        "required": [
+          "id",
+          "content",
+          "type",
+          "importance",
+          "confidence",
+          "tags",
+          "timestamp",
+          "updated_at",
+          "metadata",
+          "color",
+          "radius",
+          "opacity"
+        ]
+      },
+      "GraphEdge": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "source": { "type": "string" },
+          "target": { "type": "string" },
+          "type": { "type": "string" },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Derived from strength, score, confidence or similarity, then from a positive count. Defaults to 0.5."
+          },
+          "color": { "type": "string" },
+          "properties": { "type": "object" }
+        },
+        "required": [
+          "id",
+          "source",
+          "target",
+          "type",
+          "strength",
+          "color",
+          "properties"
+        ]
+      },
+      "GraphMeta": {
+        "type": "object",
+        "properties": {
+          "type_colors": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "relation_colors": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "query_time_ms": { "type": "number" },
+          "archive_threshold": { "type": "number" }
+        },
+        "required": [
+          "type_colors",
+          "relation_colors",
+          "query_time_ms",
+          "archive_threshold"
+        ]
+      },
+      "GraphSnapshot": {
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GraphNode" }
+          },
+          "edges": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GraphEdge" }
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "total_nodes": { "type": "integer" },
+              "total_edges": { "type": "integer" },
+              "returned_nodes": { "type": "integer" },
+              "returned_edges": { "type": "integer" },
+              "sampled": { "type": "boolean" },
+              "sample_ratio": { "type": "number" }
+            },
+            "required": [
+              "total_nodes",
+              "total_edges",
+              "returned_nodes",
+              "returned_edges",
+              "sampled",
+              "sample_ratio"
+            ]
+          },
+          "meta": { "$ref": "#/components/schemas/GraphMeta" }
+        },
+        "required": ["nodes", "edges", "stats", "meta"]
+      },
+      "GraphNeighbors": {
+        "type": "object",
+        "properties": {
+          "center": { "$ref": "#/components/schemas/GraphNode" },
+          "graph_neighbors": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GraphNode" }
+          },
+          "semantic_neighbors": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                { "$ref": "#/components/schemas/GraphNode" },
+                {
+                  "type": "object",
+                  "properties": { "similarity": { "type": "number" } },
+                  "required": ["similarity"]
+                }
+              ]
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GraphEdge" }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "depth": { "type": "integer" },
+              "query_time_ms": { "type": "number" }
+            },
+            "required": ["depth", "query_time_ms"]
+          }
+        },
+        "required": [
+          "center",
+          "graph_neighbors",
+          "semantic_neighbors",
+          "edges",
+          "meta"
+        ]
+      },
+      "GraphStats": {
+        "type": "object",
+        "properties": {
+          "totals": {
+            "type": "object",
+            "properties": {
+              "nodes": { "type": "integer" },
+              "edges": { "type": "integer" }
+            },
+            "required": ["nodes", "edges"]
+          },
+          "by_type": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" }
+          },
+          "by_relationship": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" }
+          },
+          "importance_distribution": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" }
+          },
+          "recent_activity": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": { "type": "string" },
+                "count": { "type": "integer" }
+              },
+              "required": ["date", "count"]
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/GraphMeta" }
+        },
+        "required": [
+          "totals",
+          "by_type",
+          "by_relationship",
+          "importance_distribution",
+          "recent_activity",
+          "meta"
+        ]
+      },
+      "MergeCandidate": {
+        "type": "object",
+        "properties": {
+          "entity_a": { "type": "string" },
+          "entity_b": { "type": "string" },
+          "canonical": { "type": "string" },
+          "alias": { "type": "string" },
+          "confidence": { "type": "number" },
+          "reason": { "type": "string" },
+          "auto_merge": { "type": "boolean" }
+        },
+        "required": [
+          "entity_a",
+          "entity_b",
+          "canonical",
+          "alias",
+          "confidence",
+          "reason",
+          "auto_merge"
+        ]
+      },
+      "EntityAudit": {
+        "type": "object",
+        "properties": {
+          "status": { "const": "success" },
+          "dry_run": { "const": true },
+          "summary": { "type": "boolean" },
+          "merge_candidates": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/MergeCandidate" }
+          },
+          "merge_candidates_skipped": { "type": "boolean" },
+          "counts": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" }
+          },
+          "counts_by_reason": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" }
+          },
+          "counts_by_category": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": { "type": "integer" }
+            }
+          },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" },
+          "accepted_sample": { "type": "array", "items": { "type": "object" } },
+          "rejected_sample": { "type": "array", "items": { "type": "object" } },
+          "accepted": { "type": "array", "items": { "type": "object" } },
+          "rejected_entities": {
+            "type": "array",
+            "items": { "type": "object" }
+          }
+        },
+        "required": [
+          "status",
+          "dry_run",
+          "summary",
+          "merge_candidates",
+          "merge_candidates_skipped",
+          "counts",
+          "counts_by_reason",
+          "counts_by_category",
+          "limit",
+          "offset"
+        ]
+      }
+    }
+  }
+}

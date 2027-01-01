@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-ChatGPT connects to AutoMem through a **remote MCP bridge** — a separately deployed HTTP service that translates MCP protocol requests to AutoMem API calls. This is required because ChatGPT is cloud-based and cannot spawn local processes.
+ChatGPT connects to AutoMem through a **remote MCP bridge** — a separately deployed HTTP service that translates MCP protocol requests to AutoMem API calls. These steps cover a custom MCP server on the web. The [AutoMem marketplace plugin for ChatGPT desktop](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/plugins/automem/README.md#codex-and-grok-build) adds memory instructions and skills only. It needs a separate MCP connection.
 
 :::note[Needs AutoMem v0.17.0 or later]
 ChatGPT signs in with OAuth, which the bridge supports from [v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0). Update the bridge before you start. Older versions have no safe way to connect ChatGPT, because it has no field for a request header and a token must never go in the URL.
@@ -89,12 +89,18 @@ OAuth is off until you set `MCP_OAUTH_SECRET` on the bridge: follow [Turn on OAu
 
 ### Add AutoMem to ChatGPT
 
-1. In ChatGPT on the web, open **Plugins**, select **Add**, then **Add custom MCP server**.
-2. Enter a name and the server URL `https://your-mcp-bridge.up.railway.app/mcp`. Nothing goes after `/mcp`.
-3. Set **Authentication** to **OAuth** and select **Create as a plugin**.
+1. In ChatGPT on the web, open [**Plugins**](https://chatgpt.com/plugins), select **Add**, then **Add custom MCP server**.
+
+   <img src="/img/docs/chatgpt-add-mcp.png" width="243" height="197" loading="lazy" alt="The Add menu in ChatGPT. Add custom MCP server is the last option, below Upload plugin archive." />
+
+2. Name the plugin **AutoMem**. The description is optional. Under **Connection**, select **Server URL** and enter the bridge’s public server URL `https://your-mcp-bridge.up.railway.app/mcp`. Nothing goes after `/mcp`.
+3. Set **Authentication** to **OAuth**. Check the domain and read the warning. If you trust this server, select **I understand and want to continue**, then **Create as a plugin**.
+
+   <img src="/img/docs/chatgpt-oauth.png" width="582" height="169" loading="lazy" alt="ChatGPT connection settings with Server URL selected instead of Tunnel and Authentication set to OAuth" />
+
 4. On the AutoMem page that opens, choose **Read and write** or **Read only**, paste your AutoMem API token and select **Connect**.
 
-These are the labels ChatGPT showed on 2026-12-24.
+Review the tools and install the plugin. In a new conversation, type `@` and select AutoMem. See [OpenAI’s connection guide](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt/) for the current steps.
 
 ### If you already connected ChatGPT with a token in the URL
 
@@ -130,7 +136,7 @@ Test the connection by asking ChatGPT:
 Check the health of the AutoMem service
 ```
 
-Then test storing and recalling:
+Ask ChatGPT to call `recall_memory`. A successful recall verifies sign-in even if it returns no memories. With **Read and write**, also test storing and recalling:
 
 ```
 Store a memory: I prefer dark mode in all applications

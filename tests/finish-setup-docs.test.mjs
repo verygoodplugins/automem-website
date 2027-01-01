@@ -67,7 +67,7 @@ test('Cursor: no restart, no promise to hide delete_memory, and both ways to kee
     assert.doesNotMatch(await readDoc(path), /fully restart Cursor|exposes five tools/iu, path);
   }
   assert.match(text, /all six tools, `delete_memory` included/u);
-  assert.match(text, /\| \*\*Remote MCP URL\*\* \|/u);
+  assert.match(text, /\| \*\*Remote MCP URL(?: \(required\))?\*\* \|/u);
   assert.match(finish(text, 'cursor'), /claude plugin disable automem@verygoodplugins-mcp-automem --scope user/u);
   // A blank marketplace form uses the connection of the Local copy, so the order matters.
   const keep = text.slice(text.indexOf('**To keep the marketplace copy:**'));
@@ -82,4 +82,44 @@ test('Claude Code: the ~/.claude.json entry has its own heading, linked from the
   assert.match(finish(text, 'claude-code'), /\(#step-1-add-the-mcp-server-to-claudejson\)/u);
   // Up to 0.19 the installer does not save the token in the plugin.
   assert.match(finish(text, 'claude-code'), /Before `mcp-automem` 0\.20\.0, the plugin doesn't get the token/u);
+});
+
+test('Grok Build keeps the desktop marketplace, Bot OAuth and CLI setup distinct', async () => {
+  const desktop = await page('cursor');
+  const bot = await page('grok');
+  assert.ok(desktop.includes('Grok Build desktop app (formerly Cursor)'));
+  assert.ok(desktop.includes('**Repository** to `https://github.com/verygoodplugins/mcp-automem`'));
+  assert.ok(desktop.includes('AutoMem (remote)'));
+  assert.ok(desktop.includes('Leave **Remote MCP token** (or **API token**) empty'));
+  assert.ok(bot.includes('The plugin syncs automatically to Grok Bot as an HTTP connector'));
+  assert.ok(bot.includes('connect card, click to sign in again'));
+  assert.ok(bot.includes('Grok Bot exposes `delete_memory` with **Read and write**'));
+  assert.ok(bot.includes('`--clients cursor`') && bot.includes('`--clients grok`'));
+});
+
+test('connector screenshots have readable alternatives and preserve the original proportions', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const guides = {
+    'platforms/cursor.md': ['grok-build-marketplace', 'grok-build-remote'],
+    'platforms/grok.md': ['grok-bot-connected'],
+    'platforms/chatgpt.md': ['chatgpt-add-mcp', 'chatgpt-oauth'],
+    'platforms/claude-web.md': ['claude-connector'],
+    'getting-started/choose-your-connection.md': ['bridge-oauth-access'],
+  };
+  for (const [guide, names] of Object.entries(guides)) {
+    const text = await readDoc(guide);
+    for (const name of names) {
+      const src = `/img/docs/${name}.png`;
+      const image = text.match(/<img\b[^>]+>/gu)?.find((tag) => tag.includes(`src="${src}"`));
+      assert.ok(image, `${guide} should show ${src}`);
+      assert.match(image, /alt="[^"]*\S[^"]*"/u);
+      const png = await readFile(new URL(`../public${src}`, import.meta.url));
+      const width = Number(image.match(/width="(\d+)"/u)?.[1]);
+      const height = Number(image.match(/height="(\d+)"/u)?.[1]);
+      const naturalWidth = png.readUInt32BE(16);
+      const naturalHeight = png.readUInt32BE(20);
+      assert.ok(width > 0 && width <= naturalWidth, `${src} should not be upscaled`);
+      assert.ok(Math.abs(width * naturalHeight / naturalWidth - height) < 1, `${src} should keep its aspect ratio`);
+    }
+  }
 });

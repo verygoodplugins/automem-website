@@ -53,3 +53,11 @@ test('cli setup docs match the audited 0.17.0 setup and config surfaces', async 
     assert.match(page, new RegExp(String.raw`${templateDir}\/`, 'u'));
   }
 });
+
+test('installer describes Docker-first defaults and a bridge-only install', async () => {
+  const page = await readPage();
+  assert.ok(page.includes('**On this computer** *(default)*'));
+  assert.ok(page.includes('If all selected tools use the bridge, the installer skips the project `.env`'));
+  assert.ok(page.includes('Name Hermes (`hermes`) and Grok Build CLI (`grok`) explicitly'));
+  assert.doesNotMatch(page, /Hosted cloud, fully interactive \(default\)|install can still finish, because the `\/health` check passes/u);
+});

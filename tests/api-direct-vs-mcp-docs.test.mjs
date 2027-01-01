@@ -69,20 +69,20 @@ test('tool definitions and handlers are attributed to mcp-surface.ts, not the en
 
   assert.match(registration, /live in `src\/mcp-surface\.ts`/);
   assert.match(registration, /`createAutoMemMcpServer\(\)`/);
-  assert.match(registration, /`ListToolsRequestSchema` handler \(`src\/mcp-surface\.ts` line 1034\)/);
-  assert.match(registration, /`CallToolRequestSchema` handler \(`src\/mcp-surface\.ts` lines 1038-1321\)/);
-  assert.match(registration, /`tools` array \(`src\/mcp-surface\.ts` lines 85-1007\)/);
+  assert.match(registration, /`ListToolsRequestSchema` handler \(`src\/mcp-surface\.ts` line 889\)/);
+  assert.match(registration, /`CallToolRequestSchema` handler \(`src\/mcp-surface\.ts` lines 893-1181\)/);
+  assert.match(registration, /`tools` array \(`src\/mcp-surface\.ts` lines 84-862\)/);
   assert.doesNotMatch(registration, /line 669|671–826|177–667/);
 
   assert.match(page, /MCP Tools \(createAutoMemMcpServer\)/);
   assert.doesNotMatch(page, /buildMcpServer/);
 });
 
-test('process lifecycle ranges describe the 496-line entry point', async () => {
+test('process lifecycle ranges describe the 609-line entry point', async () => {
   const page = await readPage();
   const lifecycle = between(page, /### Process Lifecycle/, /### Error Resilience/);
 
-  for (const range of ['1–28', '30–84', '86–125', '127–411', '413–433', '435–439', '441–496']) {
+  for (const range of ['1–42', '44–101', '103–150', '152–476', '478–546', '548–552', '554–609']) {
     assert.ok(lifecycle.includes(`| ${range} |`), `expected lifecycle range ${range}`);
   }
   assert.doesNotMatch(lifecycle, /785|795|178–783|119–177|63–118|58–62/);
@@ -90,9 +90,9 @@ test('process lifecycle ranges describe the 496-line entry point', async () => {
   assert.doesNotMatch(lifecycle, /Configuration[^\n]*stdio guards/);
   assert.match(lifecycle, /Main Loop[^\n]*install stdio guards/);
 
-  assert.match(page, /\/\/ src\/index\.ts lines 30-31/);
-  assert.match(page, /\/\/ src\/index\.ts lines 102-112/);
-  assert.match(page, /\/\/ src\/index\.ts lines 78-84/);
+  assert.match(page, /\/\/ src\/index\.ts lines 44-45/);
+  assert.match(page, /\/\/ src\/index\.ts lines 127-137/);
+  assert.match(page, /\/\/ src\/index\.ts lines 95-101/);
   assert.match(page, /logToStderr/);
   assert.doesNotMatch(page, /process\.stderr\.write\(args\.join/);
 });

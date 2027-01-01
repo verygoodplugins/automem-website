@@ -141,7 +141,7 @@ test('health structured logging section reports what the endpoints really log', 
 test('performance memory-create diagram shows the 201 the route returns', async () => {
   const page = await readDoc('performance.md');
 
-  assert.match(page, /Return\["Return 201 Created<br\/>100-150ms total"\]/);
+  assert.match(page, /Return\["Return 201 Created"\]/);
   assert.doesNotMatch(page, /Return 200 OK/);
 });
 

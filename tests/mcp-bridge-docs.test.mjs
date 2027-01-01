@@ -18,16 +18,16 @@ async function readResultFormatting() {
   return resultFormatting[1];
 }
 
-test('MCP bridge result-formatting links use a recorded AutoMem release pin', async () => {
+test('MCP bridge result-formatting links use a recorded mcp-automem release pin', async () => {
   const section = await readResultFormatting();
   const sourceLinks = [
-    ...section.matchAll(/https:\/\/github\.com\/verygoodplugins\/automem\/blob\/([^/]+)\/mcp-sse-server\/server\.js#L\d+-L\d+/g),
+    ...section.matchAll(/https:\/\/github\.com\/verygoodplugins\/mcp-automem\/blob\/([^/]+)\/src\/recall-memory\.ts#L\d+-L\d+/g),
   ];
 
-  assert.ok(sourceLinks.length >= 2, 'expected pinned server.js source links');
+  assert.ok(sourceLinks.length >= 2, 'expected pinned recall-memory.ts source links');
   assert.ok(
-    sourceLinks.every(([, sha]) => isPinnedSha('automem', sha)),
-    'result-formatting links must use a recorded AutoMem release pin',
+    sourceLinks.every(([, sha]) => isPinnedSha('mcp-automem', sha)),
+    'result-formatting links must use a recorded mcp-automem release pin',
   );
 });
 

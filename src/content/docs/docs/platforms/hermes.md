@@ -7,11 +7,11 @@ sidebar:
 
 [Hermes](https://github.com/NousResearch/hermes) is Nous Research's terminal agent. AutoMem plugs into it three ways:
 
-- **MCP tools** — AutoMem registers as a standard MCP server (`mcp_servers.automem`), exposing explicit `mcp_automem_*` tools.
+- **MCP tools** — AutoMem registers as a standard MCP server (`mcp_servers.automem`), exposing explicit `mcp__automem__*` tools.
 - **Native memory provider** — AutoMem becomes Hermes' `memory.provider`, injecting ambient recall into the model payload before each turn.
 - **Both** — ambient recall from the provider, plus explicit MCP tools for writes and targeted recalls.
 
-The default is **MCP-only**: it exposes one explicit tool path and avoids collisions with Hermes' built-in memory tools. Choose **provider** when you want AutoMem to act as Hermes' native memory, with recall injected automatically instead of through an MCP server.
+The `hermes` command defaults to **MCP-only**: it exposes one explicit tool path and avoids collisions with Hermes' built-in memory tools. Choose **provider** when you want AutoMem to act as Hermes' native memory, with recall injected automatically instead of through an MCP server.
 
 ---
 
@@ -52,7 +52,7 @@ It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the *
 
 - **Railway:** open the `automem` service, then **Variables**.
 - **Docker, set up by the installer:** look in `~/.automem/server/.env`.
-- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **Downloaded Compose file:** use the key you set in `.env` beside `compose.yaml`. Only the source checkout defaults to `test-token`.
 - **InstaPods:** it is the key in the email you got.
 
 Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
@@ -63,7 +63,7 @@ Never put the token in a URL. If you don't know which connection you have, see [
 
 | Mode | Flag | What it does | Best for |
 |---|---|---|---|
-| **MCP** *(default)* | `--mode mcp` | Registers `mcp_servers.automem` in `config.yaml`; exposes explicit `mcp_automem_*` tools | One clear tool path; running alongside Hermes' built-in memory |
+| **MCP** *(default)* | `--mode mcp` | Registers `mcp_servers.automem` in `config.yaml`; exposes explicit `mcp__automem__*` tools | One clear tool path; running alongside Hermes' built-in memory |
 | **Provider** *(recommended for native memory)* | `--mode provider` | Sets `memory.provider: automem` and installs the provider plugin; recall is injected automatically | Hands-off, ambient memory that replaces Hermes' built-in provider |
 | **Both** | `--mode both` | Provider ambient recall **and** the MCP tools, with duplicate provider tools disabled | Ambient recall plus explicit write/recall control |
 
@@ -76,7 +76,7 @@ Hermes memory providers are **exclusive plugins** — they activate through `mem
 Run the installer for the mode you want:
 
 ```bash
-# MCP tools only (default): mcp_automem_recall_memory, mcp_automem_store_memory, …
+# MCP tools only (default): mcp__automem__recall_memory, mcp__automem__store_memory, …
 npx @verygoodplugins/mcp-automem hermes --mode mcp
 
 # Native memory provider: ambient recall via memory.provider
@@ -86,7 +86,11 @@ npx @verygoodplugins/mcp-automem hermes --mode provider
 npx @verygoodplugins/mcp-automem hermes --mode both
 ```
 
-Hermes is also one of the agents offered by the [guided installer](/docs/getting-started/quick-start/) (`curl -fsSL get.automem.ai | sh`) — select **Hermes**, then pick a mode.
+Hermes is also one of the agents offered by the [guided installer](/docs/getting-started/quick-start/) (`curl -fsSL get.automem.ai | sh`) — select **Hermes**, then pick a mode:
+
+![The installer asks how AutoMem should integrate with Hermes. MCP tools only is selected and marked recommended; Native memory provider and Both are below](/img/docs/installer-hermes-mode.png)
+
+It starts on **MCP tools only**, the same default as the `hermes` command. Before `mcp-automem` 0.21.0, it starts on **Native memory provider**. If you connect through an MCP bridge, choose **MCP tools only**.
 
 **CLI options:**
 
@@ -95,14 +99,16 @@ Hermes is also one of the agents offered by the [guided installer](/docs/getting
 | `--mode <mode>` | — | `mcp`, `provider`, or `both` | `mcp` |
 | `--endpoint <url>` | `AUTOMEM_API_URL` | AutoMem HTTP API endpoint | `http://127.0.0.1:8001` |
 | `--api-key <token>` | `AUTOMEM_API_KEY` | The server's `AUTOMEM_API_TOKEN` | — |
-| `--rules <path>` | — | Rules file to update | `$HERMES_HOME/AGENTS.md` |
+| `--rules <path>` | — | Rules file to update | `$HERMES_HOME/SOUL.md` |
 | `--dry-run` | — | Print the plan; write nothing | Off |
 | `--yes` / `-y` | — | Skip prompts (CI) | Off |
 | `--quiet` | — | Suppress output | Off |
 
 Of the flags above, only `--endpoint` and `--api-key` have environment-variable equivalents: when omitted, they fall back to `AUTOMEM_API_URL` (or `AUTOMEM_ENDPOINT`) and `AUTOMEM_API_KEY` (or `AUTOMEM_API_TOKEN`). `--mode`, `--dry-run`, and `--yes` are command-line flags only. `AUTOMEM_HERMES_MODE`, `AUTOMEM_DRY_RUN`, and `AUTOMEM_YES` are read by the [guided installer](/docs/getting-started/quick-start/) (`npx @verygoodplugins/mcp-automem install`), which takes the mode as `--hermes-mode`.
 
-Re-running is safe: existing AutoMem credentials are preserved (so switching `--mode` won't reset your endpoint or key), and when an existing `config.yaml`, rules file, or provider plugin file changes, the previous copy is saved next to it as `.bak` (`.bak.1`, `.bak.2`, … if one already exists). `$HERMES_HOME/.env` is the exception: it is edited in place with no backup.
+Switching to MCP-only mode removes the old provider settings from `$HERMES_HOME/.env` so they cannot override the MCP connection. Before the first change to an existing `$HERMES_HOME/.env` in a run, the installer creates an owner-only backup. Keep it private because it may contain keys.
+
+When an existing `config.yaml`, rules file, or provider plugin file changes, the previous copy is saved next to it as `.bak` (`.bak.1`, `.bak.2`, … if one already exists).
 
 ---
 
@@ -113,7 +119,7 @@ Hermes config lives under `$HERMES_HOME` (default `~/.hermes`, override with the
 | File | Written when | Purpose |
 |---|---|---|
 | `~/.hermes/config.yaml` | All modes | `mcp_servers.automem` (MCP/both) and/or `memory.provider: automem` (provider/both) |
-| `~/.hermes/AGENTS.md` | All modes | AutoMem rules block, fenced by `<!-- BEGIN/END AUTOMEM HERMES RULES -->` |
+| `~/.hermes/SOUL.md` | All modes | AutoMem rules block, fenced by `<!-- BEGIN/END AUTOMEM HERMES RULES -->` (Hermes injects SOUL.md into every session; legacy AGENTS.md rules are migrated on re-run) |
 | `~/.hermes/plugins/automem/` | Provider, both | Provider plugin (`__init__.py`, `plugin.yaml`, `cli.py`, `automem_policy.py`) |
 | `~/.hermes/.env` | Provider, both | `AUTOMEM_API_URL`, `AUTOMEM_API_KEY`, `AUTOMEM_HERMES_PROVIDER_TOOLS` (written `0600`) |
 
@@ -125,7 +131,7 @@ mcp_servers:
     command: npx
     args:
       - "-y"
-      - "@verygoodplugins/mcp-automem"
+      - "@verygoodplugins/mcp-automem@latest"
     env:
       AUTOMEM_API_URL: http://127.0.0.1:8001
       AUTOMEM_API_KEY: your-token
@@ -163,7 +169,7 @@ hermes automem doctor
 
 Restart Hermes, then ask it to check AutoMem health.
 
-- In **MCP mode**, Hermes should expose `mcp_automem_check_database_health` and should **not** expose `delete_memory` by default.
+- In **MCP mode**, Hermes should expose `mcp__automem__check_database_health` and should **not** expose `delete_memory` by default.
 - In **provider mode**, `hermes memory status` shows `Provider: automem` and `Status: available`. `hermes automem doctor` checks the configured AutoMem `/health` endpoint and runs a small recall-prefetch probe.
 
 ### Inspect what recall injects
@@ -180,15 +186,15 @@ Add `--raw` for the unfenced text. Hermes' own debug logs intentionally report o
 
 ## Available tools
 
-In **MCP / both** modes, Hermes exposes five tools under the `mcp_automem_*` prefix:
+In **MCP / both** modes, Hermes exposes five tools under the `mcp__automem__*` prefix:
 
 | Tool | Purpose |
 |---|---|
-| `mcp_automem_recall_memory` | Hybrid search across the graph + vector store |
-| `mcp_automem_store_memory` | Save a memory with type, tags, importance, metadata |
-| `mcp_automem_associate_memories` | Create typed relationships between memories |
-| `mcp_automem_update_memory` | Modify fields on an existing memory |
-| `mcp_automem_check_database_health` | Verify FalkorDB + Qdrant connectivity |
+| `mcp__automem__recall_memory` | Hybrid search across the graph + vector store |
+| `mcp__automem__store_memory` | Save a memory with type, tags, importance, metadata |
+| `mcp__automem__associate_memories` | Create typed relationships between memories |
+| `mcp__automem__update_memory` | Modify fields on an existing memory |
+| `mcp__automem__check_database_health` | Verify FalkorDB + Qdrant connectivity |
 
 `delete_memory` is intentionally **not** included in Hermes' default tool surface. For the full tool semantics, see [Memory Operations](/docs/reference/api/memory-operations/) and [Recall Operations](/docs/reference/api/recall-operations/).
 
@@ -213,7 +219,7 @@ The smaller provider limits keep injected context compact while preserving the s
 
 The installed rules use **bare tags** (no namespace prefixes):
 
-- `automem`, `hermes` — system + platform
+- Skip platform tags such as `hermes` and date-stamped tags. Put source details in metadata.
 - a project slug (auto-detected from `package.json` or git)
 - a language (`typescript`, `python`, …) and a category (`bugfix`, `decision`, `preference`, `pattern`)
 

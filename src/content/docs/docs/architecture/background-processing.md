@@ -149,6 +149,7 @@ All background workers run in daemon threads started during Flask application in
 | `enrichment_worker` | [automem/enrichment/runtime_queue_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/enrichment/runtime_queue_bindings.py) | Yes | Runs until app shutdown |
 | `embedding_worker` | [automem/embedding/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/embedding/runtime_bindings.py) | Yes | Runs until app shutdown |
 | Consolidation scheduler | [automem/consolidation/runtime_bindings.py](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/consolidation/runtime_bindings.py) | Yes | Custom thread-based scheduler |
+| Sync worker | [automem/sync/runtime_worker.py](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/sync/runtime_worker.py#L9-L30) | Yes | Starts when `SYNC_AUTO_REPAIR` is enabled |
 
 **Thread Safety:**
 - `enrichment_queue` and `embedding_queue` use Python's thread-safe `Queue` class
@@ -180,7 +181,7 @@ All background threads are daemon threads, meaning they terminate automatically 
 - In-flight enrichment/embedding jobs may be lost on shutdown
 - Consolidation tasks may be interrupted mid-run
 - Queue contents are not persisted between restarts
-- Restarting the service will reprocess queued items from scratch (new memories will be re-enqueued on next access or re-enrichment trigger)
+- The sync worker can enqueue missing vectors after restart when `SYNC_AUTO_REPAIR` is enabled. To queue enrichment again, use [`POST /enrichment/reprocess`](/docs/reference/api/admin/)
 
 ---
 
@@ -309,10 +310,10 @@ Consolidation tasks catch exceptions and continue:
 - Single API call generates embeddings for entire batch
 - Timeout ensures responsiveness (max 2s delay)
 
-**Relationship Count Caching (80% consolidation speedup):**
+**Relationship Count Caching:**
 - LRU cache with 10,000 entry capacity
 - Hourly cache invalidation via timestamp key
-- Dramatically reduces graph queries during decay cycles ([consolidation.py:203-218](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L203-L218))
+- Saves repeat count queries when one run scores the same memories twice, such as a `full` run; the daily decay pass still runs one per memory ([consolidation.py:203-218](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L203-L218))
 
 ---
 

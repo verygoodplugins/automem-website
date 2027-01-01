@@ -599,38 +599,17 @@ test('cursor recall_memory parameter list includes sort and expand_respect_tags'
   }
 });
 
-// Item 15: at the mcp-automem pin the Codex, Cursor, Grok, and Claude Desktop rules, the Claude
-// Code plugin (skill, /memory-store, README), and the OpenClaw plugin policy ban platform and date
-// tags. The CLAUDE.md rules template and the Copilot rules are silent; the Hermes rules
-// list `hermes` as an example bare tag; the OpenClaw MCP and legacy skills avoid platform tags only.
-test('memory rules page names the hosts that state the platform and date tag bans and the ones that stay silent', async () => {
+// Item 15: The shared memory policy now covers the host templates too.
+test('memory rules reflect the shared platform and date tag bans across hosts', async () => {
   const page = await readDoc('best-practices/memory-rules.md');
   const caution = page.match(/:::caution\[Bare tags only\]\n([\s\S]*?)\n:::/u);
 
   assert.ok(caution, 'expected the Bare tags only caution');
-  assert.match(
-    caution[1],
-    /The Codex, Cursor, Grok, and Claude Desktop rules spell the convention out: no `project\/` or `lang\/` prefixes, no platform tags/u,
-  );
-  assert.match(
-    caution[1],
-    /The Claude Code plugin \(its memory-management skill and `\/memory-store` command\) and the OpenClaw plugin policy ban platform and date tags too\./u,
-  );
-  assert.match(caution[1], /Not every host's rules say that much\./u);
-  assert.match(
-    caution[1],
-    /The Claude Code `CLAUDE\.md` rules template and the Copilot rules say `automem`, not `project\/automem`, and do not mention platform or date tags/u,
-  );
-  assert.match(caution[1], /the OpenClaw MCP and legacy skills only say to avoid platform tags like `openclaw`/u);
-  assert.match(caution[1], /the Hermes rules list `hermes` among their example bare tags/u);
-  assert.doesNotMatch(caution[1], /The Claude Code and Copilot rules say/u);
-  assert.doesNotMatch(page, /^The shipped memory policy has agents write \*\*bare string tags\*\*: no `project\/`/mu);
-
-  assert.match(
-    page,
-    /Don't put dates in tags; the Codex, Cursor, Grok, and Claude Desktop rules, the Claude Code plugin, and the OpenClaw plugin policy rule out date-stamped tags\./u,
-  );
-  assert.doesNotMatch(page, /the shipped templates rule out date-stamped tags/u);
+  assert.match(caution[1], /no platform tags.*no date-stamped tags/u);
+  for (const host of ['Claude Code', 'CLAUDE.md', 'Claude Desktop', 'Codex', 'Grok Build', 'Copilot', 'Hermes', 'OpenClaw']) {
+    assert.ok(caution[1].includes(host), `missing shared policy for ${host}`);
+  }
+  assert.doesNotMatch(page, /do not mention platform or date tags|list `hermes` among their example bare tags/u);
 });
 
 test('Claude Code and Copilot pages attribute the platform-tag ban to the sources that state it', async () => {
@@ -641,7 +620,7 @@ test('Claude Code and Copilot pages attribute the platform-tag ban to the source
   assert.match(tagging[1], /Do not add a platform tag \(such as `claude-code`\) or date tags/u);
   assert.match(
     tagging[1],
-    /The plugin's memory-management skill and `\/memory-store` command state the platform-tag and date-tag ban\. The `CLAUDE\.md` rules template says `automem`, not `project\/automem`, and not to author `entity:\*:\*` tags, and does not mention platform or date tags\./u,
+    /The plugin skill, `\/memory-store` command and \[Claude Code rules template\].*all follow this convention/u,
   );
   assert.doesNotMatch(claudeCode, /that advice follows the Codex, Cursor, Grok, and Claude Desktop rules/u);
   assert.doesNotMatch(claudeCode, /The generated Claude Code rules themselves/u);
@@ -649,14 +628,14 @@ test('Claude Code and Copilot pages attribute the platform-tag ban to the source
   const copilot = await readDoc('platforms/github-copilot.md');
   assert.match(
     copilot,
-    /Those bans are spelled out in the Cursor, Codex, Grok, and Claude Desktop rules and in the Claude Code and OpenClaw plugins; the Copilot instructions template itself says `automem`, not `project\/automem`, and not to author `entity:\*:\*` tags, and does not mention platform or date tags\./u,
+    /rules out platform tags.*date-stamped tags.*\[Copilot instructions template\].*follows the same rules/u,
   );
 });
 
-test('Hermes keeps its own platform tag and the Hermes page still lists it', async () => {
+test('Hermes rules omit platform and date tags', async () => {
   const hermes = await readDoc('platforms/hermes.md');
-
-  assert.match(hermes, /- `automem`, `hermes` — system \+ platform/u);
+  assert.match(hermes, /Skip platform tags such as `hermes` and date-stamped tags/u);
+  assert.doesNotMatch(hermes, /- `automem`, `hermes`/u);
 });
 
 // Item 16: facts that were already believed correct, confirmed against the pins, plus the stray
@@ -845,13 +824,13 @@ test('recall limit facts that remain on the docs match the pinned server behavio
 });
 
 // Fix round 1: memory-operations.md keeps the substring that tests/memory-operations-docs.test.mjs
-// asserts, but names the hosts whose shipped policy actually states the ban.
+// asserts, and names the templates that share the policy.
 test('memory operations scopes the platform and date tag ban to the hosts that state it', async () => {
   const page = await readDoc('reference/api/memory-operations.md');
 
   assert.match(
     page,
-    /The memory policy shipped for Codex, Cursor, Grok, Claude Desktop, the Claude Code plugin, and the OpenClaw plugin forbids platform and date-stamped tags \(the Claude Code `CLAUDE\.md` rules template and the Copilot rules do not mention them\)/u,
+    /The shared memory policy forbids platform and date-stamped tags, including in the Claude Code `CLAUDE\.md` template and Copilot rules/u,
   );
   assert.doesNotMatch(page, /The shipped memory policy forbids platform and date-stamped tags/u);
 });
@@ -887,14 +866,13 @@ test('introduction no longer says a missing OPENAI_API_KEY means placeholder emb
   );
 });
 
-// Fix round 1: on a fresh deploy the post-provisioning wait runs the same authenticated probe
-// but reports "isn't responding yet" (mcp-automem src/cli/install.ts:2228-2244).
-test('guided cloud setup says a rejected key on a fresh deploy shows as isn\'t responding yet', async () => {
+// A fresh deployment retries before it prints a command to reconnect.
+test('guided cloud setup explains a rejected key on a fresh deploy', async () => {
   const page = await readDoc('cli/guided-cloud-setup.md');
 
   assert.match(
     page,
-    /On a fresh InstaPods or Railway deploy the wait step runs the same probe, so a rejected key shows there as "`<endpoint>` isn't responding yet" after the wait/u,
+    /On a fresh InstaPods or Railway deploy the installer retries the probe.*AutoMem deployed, but `<endpoint>` isn't ready yet/u,
   );
 });
 

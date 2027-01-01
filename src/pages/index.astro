@@ -18,7 +18,7 @@ const RAILWAY_DEPLOY_URL =
   'https://railway.com/deploy/automem-ai-memory-service?referralCode=VuFE6g&utm_medium=integration&utm_source=template&utm_campaign=generic';
 const SKILL_URL = 'https://automem.ai/skill.md';
 const homepageDescription =
-  'AutoMem gives Claude, Cursor, Copilot, Codex, ChatGPT, and MCP-compatible AI tools persistent memory through MCP and Streamable HTTP.';
+  'AutoMem gives Claude, Grok Build (formerly Cursor), Copilot, Codex, ChatGPT, and MCP-compatible AI tools persistent memory through MCP and Streamable HTTP.';
 
 const terminalChecks = ['detect environment', 'choose local or cloud', 'provision AutoMem', 'wire MCP clients'];
 
@@ -29,7 +29,7 @@ const LAUNCH_POST_URL = '/blog/automem-amb-neutral-numbers';
 const agentClients = [
   { name: 'Codex', mark: '⌬' },
   { name: 'Claude Code', mark: 'AI' },
-  { name: 'Cursor', mark: '◈' },
+  { name: 'Grok Build', mark: '◈' },
   { name: 'ChatGPT', mark: '◌' },
 ];
 
@@ -40,7 +40,7 @@ const setupPaths = [
     badge: 'recommended',
     icon: '▱',
     detail: 'Run everything on your machine.',
-    bullets: ['Full control, no external deps', 'Data stays local', 'Works offline'],
+    bullets: ['Docker Compose', 'Local storage', 'Local embeddings available'],
     command: 'curl -fsSL get.automem.ai | AUTOMEM_INSTALL_TARGET=local sh',
   },
   {
@@ -48,7 +48,7 @@ const setupPaths = [
     tone: 'violet',
     icon: '▤',
     detail: 'Managed cloud in minutes.',
-    bullets: ['One-command deploy', 'Auto updates & backups', 'Global availability'],
+    bullets: ['Prebuilt images', 'Persistent volumes', 'Optional MCP bridge'],
     command: 'curl -fsSL get.automem.ai | AUTOMEM_INSTALL_TARGET=cloud sh',
     href: RAILWAY_DEPLOY_URL,
   },
@@ -56,23 +56,27 @@ const setupPaths = [
     title: 'InstaPods',
     tone: 'gold',
     icon: '⬡',
-    detail: 'Self-hosted cloud in your infra.',
-    bullets: ['Your VPC, your data', 'K8s native', 'Enterprise ready'],
+    detail: 'Run AutoMem on a hosted pod.',
+    bullets: ['Public HTTPS endpoint', 'SSH access', 'Generated MCP config'],
     command: 'curl -fsSL get.automem.ai | AUTOMEM_INSTALL_TARGET=cloud sh',
     href: INSTAPODS_REFERRAL_URL,
   },
 ];
 
 const compatibilityRows = [
-  ['Codex (CLI)', 'MCP'],
-  ['Claude Code', 'MCP'],
-  ['Cursor', 'MCP'],
-  ['ChatGPT (Code Interpreter)', 'MCP'],
-  ['Custom MCP Clients', 'MCP'],
-];
+  ['Codex', 'codex', 'Guided installer', 'Local or remote MCP'],
+  ['Claude Code', 'claude-code', 'Marketplace plugin', 'Local or remote MCP'],
+  ['Grok Build desktop (formerly Cursor)', 'cursor', 'Installer or marketplace', 'Local or remote MCP'],
+  ['Grok Build CLI', 'grok/#grok-build', 'Guided installer', 'Local or remote MCP'],
+  ['Grok Bot', 'grok/#grok-bot', 'Sync from Grok Build desktop', 'Remote MCP with separate OAuth sign-in'],
+  ['ChatGPT', 'chatgpt', 'Add custom MCP server', 'Remote MCP with OAuth'],
+  ['Claude web and mobile', 'claude-web', 'Add custom connector', 'Remote MCP with OAuth or a header'],
+].map(([name, path, setup, connection]) => ({
+  name, href: `/docs/platforms/${path.includes('#') ? path : path + '/'}`, setup, connection,
+}));
 
 const extendedClients =
-  'Claude Desktop, Claude Code, Cursor, GitHub Copilot, Codex, Windsurf, ChatGPT, Any MCP-compatible client';
+  'Claude Desktop, GitHub Copilot, Hermes, OpenClaw, Windsurf and other MCP-compatible clients';
 ---
 
 <Layout title="Home" description={homepageDescription}>
@@ -196,7 +200,7 @@ const extendedClients =
               <div>
                 <h3 class="text-sm font-bold text-lab-text">Speaks remote MCP</h3>
                 <p class="mt-1.5 text-sm leading-6 text-lab-muted">
-                  AutoMem runs behind an HTTPS endpoint and speaks remote MCP — so any client that supports it can connect, including the ChatGPT and Claude mobile apps, not just desktop CLIs.
+                  A public HTTPS bridge lets ChatGPT and Claude on the web connect to AutoMem. With OAuth, each app gets its own sign-in.
                 </p>
               </div>
             </div>
@@ -336,34 +340,28 @@ SEARCH "install script errors WSL" LIMIT 20;</code></pre>
       <div class="mx-auto max-w-[1360px]">
         <h2 class="text-2xl font-bold">Works where agents already run</h2>
         <div class="mt-4 overflow-x-auto rounded border border-lab-line bg-lab-surface/72">
-          <table class="w-full min-w-[900px] border-collapse text-sm">
+          <table class="w-full border-collapse text-sm">
             <thead>
-              <tr class="border-b border-lab-line text-lab-text">
-                <th class="border-r border-lab-border px-4 py-3 text-left font-bold">Client / Platform</th>
-                <th class="border-r border-lab-border px-4 py-3 text-center font-bold">AutoMem MCP</th>
-                <th class="border-r border-lab-border px-4 py-3 text-center font-bold">macOS</th>
-                <th class="border-r border-lab-border px-4 py-3 text-center font-bold">Linux</th>
-                <th class="border-r border-lab-border px-4 py-3 text-center font-bold">Windows (WSL2)</th>
-                <th class="border-r border-lab-border px-4 py-3 text-center font-bold">Docker</th>
-                <th class="px-4 py-3 text-center font-bold">Kubernetes</th>
+              <tr class="border-b border-lab-border text-lab-text">
+                {['Client', 'Setup', 'Connection'].map((label) => (
+                  <th scope="col" class="px-2 py-3 text-left sm:px-4">{label}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {compatibilityRows.map(([client, mcp]) => (
+              {compatibilityRows.map(({ name, href, setup, connection }) => (
                 <tr class="border-b border-lab-border last:border-b-0">
-                  <td class="border-r border-lab-border px-4 py-2 text-lab-text">{client}</td>
-                  <td class="border-r border-lab-border px-4 py-2 text-center text-lab-text">{mcp}</td>
-                  {[0, 1, 2, 3, 4].map(() => (
-                    <td class="border-r border-lab-border px-4 py-2 text-center text-lg font-bold text-lab-success last:border-r-0">✓</td>
-                  ))}
+                  <th scope="row" class="px-2 py-3 text-left sm:px-4"><a class="text-lab-accent-text hover:underline" href={href}>{name}</a></th>
+                  <td class="px-2 py-3 sm:px-4">{setup}</td>
+                  <td class="px-2 py-3 sm:px-4">{connection}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p class="mt-4 text-center text-sm text-lab-muted">
-          If your client supports MCP, AutoMem works.
-          <a href="/docs/platforms/codex/" class="ml-3 font-bold text-lab-secondary no-underline hover:underline">See full compatibility guide →</a>
+          Choose a client above for setup instructions.
+          <a href="/docs/getting-started/choose-your-connection/#what-each-host-supports" class="ml-3 font-bold text-lab-secondary no-underline hover:underline">See full compatibility guide →</a>
         </p>
         <p class="mt-3 text-center text-xs text-lab-muted">Extended compatibility: {extendedClients}.</p>
       </div>
@@ -400,8 +398,8 @@ SEARCH "install script errors WSL" LIMIT 20;</code></pre>
           ))}
         </div>
         <p class="mt-5 text-center text-sm text-lab-muted">
-          All options expose the same MCP endpoint, including the Existing Endpoint path.
-          <span class="ml-2">Self-hosted / Docker remains available for teams that want full control.</span>
+          Already running AutoMem? Choose Existing Endpoint. A remote MCP connection needs a separate bridge.
+          <span class="ml-2">Local Docker runs without a bridge.</span>
           <a href="/install" class="ml-2 font-bold text-lab-secondary no-underline hover:underline">Learn more in the install guide →</a>
         </p>
       </div>

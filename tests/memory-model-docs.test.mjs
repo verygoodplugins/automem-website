@@ -145,7 +145,7 @@ test('core and temporal properties document server-side ids and creation default
   assert.doesNotMatch(core, /auto-generated if not provided/);
   assert.match(
     tableRow(core, 'type'),
-    /or the `Memory` fallback\. An explicit `type` in the request is stored as sent/,
+    /or the `Memory` fallback\. The server normalizes known aliases and preserves custom type names/,
   );
   assert.match(
     tableRow(core, 'confidence'),
@@ -206,20 +206,20 @@ test('the Memory fallback type is documented as stored as returned, not normaliz
   assert.match(taxonomy, /classifier assigns one of seven semantic types/);
   assert.match(
     taxonomy,
-    /`POST \/memory` stores it as returned: nothing in the store path maps it to `"Context"`/,
+    /The server keeps that fallback as `"Memory"`/,
   );
-  assert.match(taxonomy, /an explicit `type` in the request is stored exactly as sent/);
+  assert.match(taxonomy, /explicitly send lowercase `"memory"`.*alias for `"Context"`/);
   assert.doesNotMatch(taxonomy, /immediately normalized/);
   assert.doesNotMatch(taxonomy, /will always have one of the seven canonical types/);
 
   assert.doesNotMatch(page, /→ normalized to Context/);
   assert.doesNotMatch(page, /normalized to `"Context"` via `TYPE_ALIASES` during storage/);
   assert.doesNotMatch(architecture, /Valid<br\/>type\?/);
-  assert.match(architecture, /Explicit -->\|"Yes: stored as sent"\| Decision/);
+  assert.match(architecture, /Explicit -->\|"Yes: normalize known aliases"\| Decision/);
   assert.match(architecture, /Fallback\["Memory \(fallback\)<br\/>confidence: 0\.3"\]/);
   assert.match(
     architecture,
-    /It is stored as sent, with confidence `0\.9` unless the request sets `confidence`/,
+    /The server normalizes known aliases, with confidence `0\.9` unless the request sets `confidence`/,
   );
   assert.match(architecture, /classifier returns `Memory` with confidence `0\.3`/);
   assert.match(classification, /Classifier-->>API: "Memory \(fallback\), 0\.3"/);
@@ -295,7 +295,7 @@ test('validation rules match what POST /memory enforces', async () => {
   );
   assert.match(
     types,
-    /An explicit `type` is not checked: `POST \/memory` and `POST \/memory\/batch` store whatever string the request sends/,
+    /`POST \/memory`, `POST \/memory\/batch` and `PATCH \/memory\/:id`.*must be a non-empty string.*`decision` becomes `Decision` and `analysis` becomes `Insight`.*Unknown strings are preserved as custom types/,
   );
   assert.match(
     types,

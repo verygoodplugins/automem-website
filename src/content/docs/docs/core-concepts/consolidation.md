@@ -85,7 +85,7 @@ The `MemoryConsolidator` class implements the four core consolidation tasks plus
 | Parameter | Default | Purpose |
 |---|---|---|
 | `base_decay_rate` | 0.01 | Daily exponential decay rate |
-| `reinforcement_bonus` | 0.2 | Strength added when memory accessed |
+| `importance_floor_factor` | 0.3 | Minimum relevance as a fraction of importance |
 | `relationship_preservation` | 0.3 | Extra weight for connected memories |
 | `min_cluster_size` | 3 | Minimum memories for a group to be reported as a cluster (`CONSOLIDATION_MIN_CLUSTER_SIZE`); a MetaPattern summary is created only for clusters of 5 or more |
 | `similarity_threshold` | 0.75 | Cosine similarity for clustering (`CONSOLIDATION_CLUSTER_SIMILARITY_THRESHOLD`) |
@@ -114,7 +114,7 @@ The scheduler constructor defines fallback intervals, then `automem/consolidatio
 
 ## Decay Task: Relevance Score Calculation
 
-The decay task updates `relevance_score` for all memories using exponential decay based on age, access patterns, relationships, importance, and confidence.
+The decay task updates `relevance_score` for active memories. The scheduled decay pass skips memories below `CONSOLIDATION_DECAY_IMPORTANCE_THRESHOLD` (default 0.3). A `full` run skips this threshold.
 
 ### Relevance Score Algorithm
 
@@ -124,7 +124,7 @@ graph LR
 
     subgraph "Factors"
         Age["Age Factor<br/>exp(-0.01 * days)"]
-        Access["Access Factor<br/>exp(-0.05 * days_since_access)"]
+        Access["Access Factor<br/>0.3 + 0.3 * exp(-0.05 * days_since_access)"]
         Rel["Relationship Factor<br/>1 + 0.3 * log(1 + rel_count)"]
         Imp["Importance<br/>0.5 + user_importance"]
         Conf["Confidence<br/>0.7 + 0.3 * confidence"]
@@ -148,7 +148,7 @@ graph LR
 **Calculation Steps:**
 
 1. **Age-based decay:** `exp(-0.01 * age_days)` — Exponential decay from creation timestamp (gentler than older rates to preserve mid-life memories)
-2. **Access reinforcement:** `1.0` if accessed within 24 hours, else `exp(-0.05 * days_since_access)`
+2. **Access reinforcement:** `0.3 + 0.3 * recency`, where `recency` is `1.0` if accessed within 24 hours, else `exp(-0.05 * days_since_access)`. The factor is `0.6` for a memory read in the last day and falls toward `0.3`
 3. **Relationship preservation:** `1 + 0.3 * log(1 + relationship_count)` — Connected memories decay slower
 4. **Importance scaling:** `0.5 + importance` (scales from 0.5 to 1.5)
 5. **Confidence bonus:** `0.7 + 0.3 * confidence` (adds up to 30%)
@@ -165,7 +165,7 @@ RETURN m.id, m.timestamp, m.importance, m.last_accessed, m.relevance_score
 ```
 
 :::note[Archived memories are skipped]
-The decay task, recall, and consolidation queries all filter out memories where `archived = true`. The forget task archives rather than deleting, so a consolidator that wakes up mid-way through a long-running pass cannot re-process the same memory twice, and archived memories stop contributing to ranking or appearing in results.
+The decay pass and ranked recall skip archived memories. The [forget task](#forget-task-controlled-memory-pruning) still examines them, so an archived memory can later be deleted if you enable deletion.
 :::
 
 The consolidator then updates each memory with:
@@ -177,12 +177,12 @@ SET m.relevance_score = $score
 
 ### Relationship Count Caching Optimization
 
-To avoid O(N) graph queries during decay, relationship counts are cached with hourly invalidation:
+Relationship counts are cached for one consolidation run, which means one scheduler check or one manual request. Each run creates its own `MemoryConsolidator`, so it starts without any saved counts. The `hour_key` parameter also makes counts expire every hour, in case a run lasts that long.
 
-The `hour_key` parameter causes automatic cache invalidation every hour, balancing freshness with an **80% query reduction**.
+This doesn't shorten the daily decay pass, which scores each memory once and so runs one count query per memory. The cache helps when one run scores the same memories twice. That happens when decay and forget run together, such as in a manual `full` run. It holds 10,000 counts. With more memories than that, a `full` run saves little or nothing, because counts are dropped before they're needed again.
 
 :::note
-The relationship count cache is an LRU cache keyed by `(memory_id, hour_key)`. Each new hour, cached counts are considered stale and re-queried from FalkorDB. This design intentionally accepts slightly stale counts to avoid N+1 graph queries during every decay cycle.
+The relationship count cache is an LRU cache keyed by `(memory_id, hour_key)` and by the run's own `MemoryConsolidator`. If links change during a run, a saved count can be slightly out of date.
 :::
 
 ---
@@ -195,7 +195,7 @@ The creative task discovers non-obvious connections between memories by randomly
 
 ```mermaid
 graph TB
-    Sample["Sample Memories<br/>WHERE relevance_score > 0.3<br/>ORDER BY rand()<br/>LIMIT 20"]
+    Sample["Sample Memories<br/>WHERE relevance_score > 0.3<br/>ORDER BY rand()<br/>LIMIT 30"]
 
     subgraph "Pairwise Analysis"
         Check["Check Existing Edges<br/>MATCH (m1)-[r]-(m2)"]
@@ -218,13 +218,13 @@ graph TB
     Type --> R3
     Type --> R4
 
-    R1 --> Create["CREATE typed edge (m1)-[r]->(m2)"]
+    R1 --> Create["MERGE typed edge (m1)-[r]->(m2)"]
     R2 --> Create
     R3 --> Create
     R4 --> Create
 ```
 
-In `v0.15.1`, the creative pass prefers vectors retrieved from Qdrant and only falls back to legacy graph-stored embeddings when they already exist on memory nodes.
+The creative pass prefers vectors retrieved from Qdrant and only falls back to legacy graph-stored embeddings when they already exist on memory nodes.
 
 **Connection Types Discovered:**
 
@@ -241,9 +241,10 @@ Contrastive decision pairs are normalized into the public `CONTRADICTS` relation
 
 ```json
 {
-  "confidence": 0.6,
-  "discovered_at": "2025-01-15T10:00:00Z",
-  "algorithm": "creative_association"
+  "kind": "explains",
+  "confidence": 0.7,
+  "updated_at": "2025-01-15T10:00:00Z",
+  "origin": "consolidation"
 }
 ```
 
@@ -291,7 +292,7 @@ graph TB
 - **Minimum cluster size:** 3 memories (configurable via `CONSOLIDATION_MIN_CLUSTER_SIZE`) — components smaller than this are discarded during clustering; MetaMemory nodes are created only when [`cluster["size"] >= 5`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L942-L943).
 - **Relevance filter:** Only clusters memories with `relevance_score > 0.3`
 
-The primary clustering path in `v0.15.1` loads memory metadata from FalkorDB and scrolls vectors from Qdrant. Reading `m.embeddings` from graph nodes remains a legacy/test fallback when no vector store is available.
+The primary clustering path loads memory metadata from FalkorDB and scrolls vectors from Qdrant. Reading `m.embeddings` from graph nodes remains a legacy/test fallback when no vector store is available.
 
 **MetaMemory Node Properties:**
 
@@ -328,63 +329,30 @@ The forget task archives low-relevance memories and permanently deletes very low
 
 ```mermaid
 graph LR
-    Memory["Memory<br/>relevance_score"]
-
-    High["relevance >= 0.0<br/>PRESERVE<br/>Update score only (archiving disabled by default)"]
-    Archive["archive_threshold > 0.0<br/>ARCHIVE<br/>SET archived = true (if configured)"]
-    Delete["delete_threshold > 0.0<br/>DELETE<br/>DETACH DELETE + vector delete (if configured)"]
-
-    Memory -->|"Calculate current relevance"| High
-    Memory --> Archive
-    Memory --> Delete
-
-    Archive --> Graph["Mark in FalkorDB<br/>SET m.archived = true<br/>SET m.archived_at = now()"]
-    Delete --> GraphDel["Delete from FalkorDB<br/>DETACH DELETE m"]
-    Delete --> VectorDel["Delete from Qdrant<br/>vector_store.delete()"]
+    Score["Calculate current relevance"] --> Protected{"Protected?"}
+    Protected -->|Yes| Preserve["Keep and update score"]
+    Protected -->|No| Delete{"Below delete threshold?"}
+    Delete -->|Yes| Remove["Delete node and vector"]
+    Delete -->|No| Archive{"Below archive threshold?"}
+    Archive -->|Yes| Mark["Mark archived"]
+    Archive -->|No| Preserve
 ```
 
 **Forgetting Lifecycle:**
 
-By default both `archive_threshold` and `delete_threshold` are `0.0`, meaning forgetting and archiving are **disabled**. Memory protection is the primary mechanism preventing unbounded growth:
+By default both `archive_threshold` and `delete_threshold` are `0.0`, meaning forgetting and archiving are **disabled**. If you enable pruning, the following safeguards protect memories.
 
 - **Grace period:** Memories younger than `CONSOLIDATION_GRACE_PERIOD_DAYS` (default: 90) are never archived or deleted
 - **Importance protection:** Memories with `importance >= 0.7` are protected from archiving/deletion
 - **Protected types:** Types in `CONSOLIDATION_PROTECTED_TYPES` (default: `"Decision,Insight"`) are never archived or deleted
 
-When thresholds are configured above `0.0`:
+The [forget task](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/consolidation.py#L621-L824) recalculates each memory's relevance, including archived memories. An explicit `protected` flag also prevents pruning. For unprotected memories, the order matters.
 
-1. **Fresh/protected memories**: Updated but preserved
-2. **Low-relevance memories** (below `archive_threshold`): Archived (kept in graph, marked `archived = true`)
-3. **Very low-relevance memories** (below `delete_threshold`): Permanently deleted from both stores
+1. Below `delete_threshold`, delete the memory from the graph and remove its vector if a vector store is configured. This can happen without an archive step.
+2. Otherwise, below `archive_threshold`, mark the memory as archived and keep it in the graph.
+3. Otherwise, preserve the memory and update its score.
 
-**Archive Query (when `archive_threshold > 0.0`):**
-
-```cypher
-MATCH (m:Memory)
-WHERE (m.archived IS NULL OR m.archived = false)
-  AND m.relevance_score < $archive_threshold
-  AND m.importance < 0.7
-  AND NOT m.type IN ['Decision', 'Insight']
-  AND m.timestamp < $grace_cutoff
-SET m.archived = true,
-    m.archived_at = $now
-```
-
-**Delete Queries (when `delete_threshold > 0.0`):**
-
-```cypher
--- FalkorDB deletion
-MATCH (m:Memory)
-WHERE m.relevance_score < $delete_threshold
-  AND (m.archived IS NULL OR m.archived = false)
-  AND m.importance < 0.7
-  AND NOT m.type IN ['Decision', 'Insight']
-  AND m.timestamp < $grace_cutoff
-DETACH DELETE m
-
--- Qdrant deletion (for each deleted memory ID)
-vector_store.delete(memory_id)
-```
+Preview the outcome with a [dry run](/docs/reference/api/consolidation/) before applying it. Changing the schedule alone does not enable pruning.
 
 :::caution
 Deletion from both stores is permanent and irreversible. Both `archive_threshold` and `delete_threshold` default to `0.0` (disabled). When enabled, the memory protection system (90-day grace period, importance >= 0.7 threshold, and protected types Decision/Insight) prevents accidental loss of important memories.
@@ -467,6 +435,9 @@ Each execution is also recorded as a separate `ConsolidationRun` node, which all
 | `CONSOLIDATION_IDENTITY_INTERVAL_SECONDS` | 0 | How often identity synthesis runs (0 = disabled; defaults to 604800 when identity synthesis is enabled) |
 | `CONSOLIDATION_DECAY_IMPORTANCE_THRESHOLD` | 0.3 | Optional: Only decay memories with importance >= threshold |
 | `CONSOLIDATION_HISTORY_LIMIT` | 20 | Max consolidation runs to keep in history |
+| `CONSOLIDATION_BASE_DECAY_RATE` | 0.01 | Daily decay rate |
+| `CONSOLIDATION_IMPORTANCE_FLOOR_FACTOR` | 0.3 | Lower bound as a fraction of importance |
+| `CONSOLIDATION_IMPORTANCE_PROTECTION_THRESHOLD` | 0.7 | Preserve memories at or above this importance |
 | `CONSOLIDATION_PROTECTED_TYPES` | `"Decision,Insight"` | Comma-separated memory types never archived or deleted |
 | `CONSOLIDATION_GRACE_PERIOD_DAYS` | 90 | Memories younger than this are never archived or deleted |
 | `CONSOLIDATION_ARCHIVE_THRESHOLD` | 0.0 | Archive memories below this relevance score (0.0 = disabled) |
@@ -489,13 +460,13 @@ CONSOLIDATION_FORGET_INTERVAL_SECONDS=86400    # Daily (keep at 24 hours)
 CONSOLIDATION_DECAY_INTERVAL_SECONDS=3600      # Every hour
 CONSOLIDATION_CREATIVE_INTERVAL_SECONDS=3600   # Every hour
 CONSOLIDATION_CLUSTER_INTERVAL_SECONDS=86400   # Daily
-CONSOLIDATION_FORGET_INTERVAL_SECONDS=604800   # Weekly (longer retention)
+CONSOLIDATION_FORGET_INTERVAL_SECONDS=604800   # Weekly check
 ```
 
 **Memory-Constrained Environments:**
 
 ```bash
-CONSOLIDATION_FORGET_INTERVAL_SECONDS=43200    # Every 12 hours (aggressive pruning)
+CONSOLIDATION_FORGET_INTERVAL_SECONDS=43200    # Every 12 hours, no pruning with default thresholds
 CONSOLIDATION_DECAY_IMPORTANCE_THRESHOLD=0.3   # Skip memories with importance below this (0.3 is the default)
 ```
 
@@ -503,21 +474,34 @@ CONSOLIDATION_DECAY_IMPORTANCE_THRESHOLD=0.3   # Skip memories with importance b
 
 ## Performance Characteristics
 
+### Decay Timing
+
+Decay time grows with the number of memories. For each one, the pass reads its relationship count, then saves the new score to FalkorDB and Qdrant.
+
+| Memories scored | Time for one decay pass |
+|---|---|
+| 500 | 2.2-4.2s |
+| 2,500 | 10.8-17.1s |
+| 5,000 | 22.8-26.0s |
+
+These are the fastest and slowest passes from two test runs on 27 December 2026. They used made-up memories on a cloud server with 4 virtual CPUs, with both databases on the same machine. At the 5,000-memory rate, 10,000 memories would take around 50 seconds on that server, though we haven't timed that size.
+
+Your hardware makes a big difference. In our other test setups, 2,500 memories took 4 to 25 seconds and 5,000 took 20 to 68. The slowest pass ran on a desktop that was busy with other work. A remote database adds network time to every read and write.
+
 ### Execution Time Estimates
+
+These are rough estimates, not measurements.
 
 | Task | Complexity | 1k Memories | 10k Memories | 100k Memories |
 |---|---|---|---|---|
-| Decay | O(N) | <1s | ~1s | ~10s |
 | Creative | O(N²) sample | <1s | <2s | <5s |
 | Cluster | O(N²) edges | 2-3s | 10-15s | 60-90s |
-| Forget | O(N) | <1s | ~2s | ~15s |
 
 **Notes:**
 
-- Decay benefits from 80% cache hit rate via relationship count caching
 - Creative samples only 20-30 memories, so scales with sample size not total memories
 - Cluster complexity depends on embedding similarity distribution
-- Forget includes vector store deletions which add latency
+- Forget (off by default) does about the same work per memory as decay. It scores every memory, including the archived and low-importance ones that the daily decay pass skips, so plan for your full store
 
 ### Memory Usage
 
@@ -598,13 +582,13 @@ The consolidation engine implements memory principles from neuroscience research
 | **Decay** | Synaptic weakening over time | Exponential relevance decay based on age and access |
 | **Creative** | REM sleep association formation | Random memory sampling + similarity analysis |
 | **Cluster** | Memory compression during sleep | Semantic grouping + meta-pattern creation |
-| **Forget** | Controlled forgetting during consolidation | Archival before deletion, importance-weighted |
+| **Forget** | Controlled forgetting during consolidation | Separate archive and delete thresholds with importance protection |
 
 **Key Research Connections:**
 
 - **Exponential decay** mirrors [forgetting curves](https://en.wikipedia.org/wiki/Forgetting_curve) (Ebbinghaus, 1885)
 - **REM-like processing** inspired by [memory replay during sleep](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4648295/)
-- **Clustering** implements principles from MELODI (DeepMind, 2024) for memory compression
+- **Clustering** groups similar memories and adds a summary while keeping the individual records. See [Research & Motivation](/docs/research/) for related compression research.
 - **Controlled forgetting** follows [active forgetting research](https://www.nature.com/articles/nrn.2016.147) showing forgetting aids learning
 
 For related API operations (triggering consolidation manually, viewing status), see [Consolidation Operations](/docs/reference/api/consolidation/).

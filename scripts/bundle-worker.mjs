@@ -260,6 +260,7 @@ const routesJson = JSON.stringify({
     '/pages/*',
     '/search',
     '/rss.xml',
+    '/sitemap-blog.xml',
     '/confirm',
     '/unsubscribe',
   ],

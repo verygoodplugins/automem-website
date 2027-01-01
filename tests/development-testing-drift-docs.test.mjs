@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 // Drift fixes for the Testing page. Facts were verified against the release
 // sources recorded in scripts/docs-source-pins.json (AutoMem Makefile, tests/ and
-// mcp-sse-server/; mcp-automem Vitest configs and tests, same on 0.16.0 and 0.17.0).
+// mcp-sse-server/; mcp-automem Vitest configs and tests, through 0.21.0).
 
 const pagePath = fileURLToPath(
   new URL('../src/content/docs/docs/development/testing.md', import.meta.url),
@@ -61,6 +61,7 @@ test('MCP bridge is documented as tested, not manual-only', async () => {
   assert.match(uncovered, /`\.github\/workflows\/mcp-parity\.yml`/);
   // v0.17.0 mcp-parity.yml: `on: workflow_dispatch` only, no continue-on-error.
   assert.match(uncovered, /From v0\.17\.0 that workflow is started by hand only/);
+  assert.match(uncovered, /all six tools share the package implementation/);
   assert.doesNotMatch(uncovered, /`continue-on-error`/);
   assert.doesNotMatch(uncovered, /only checked by/);
 
@@ -93,9 +94,11 @@ test('Vitest integration tests name the one service-backed file and the real env
   assert.match(organization, /`vitest\.integration\.config\.ts` runs only this file/);
   assert.match(organization, /`mcp-tools\.test\.ts`, needs no service and runs with the unit tests/);
 
-  assert.match(requirements, /^AUTOMEM_TEST_API_URL=http:\/\/localhost:8001$/m);
+  assert.match(requirements, /^export AUTOMEM_TEST_API_URL=http:\/\/localhost:8001$/m);
   assert.match(requirements, /`AUTOMEM_TEST_ENDPOINT` is the deprecated alias/);
-  assert.match(requirements, /sends no API key/);
+  assert.match(requirements, /AUTOMEM_TEST_API_KEY.*AUTOMEM_TEST_API_TOKEN/);
+  assert.match(requirements, /AUTOMEM_REQUIRE_SERVICE=1 npm run test:integration/);
+  assert.doesNotMatch(requirements, /sends no API key/);
   assert.doesNotMatch(requirements, /AUTOMEM_API_URL=/);
   assert.doesNotMatch(requirements, /AUTOMEM_API_KEY/);
 });

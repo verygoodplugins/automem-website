@@ -214,7 +214,7 @@ test('Copilot remote MCP examples send the token in a header from a COPILOT_MCP_
   );
   for (const { mcpServers } of configs) {
     assert.deepEqual(mcpServers.memory.headers, { Authorization: '$COPILOT_MCP_AUTOMEM_AUTH_HEADER' });
-    assert.deepEqual(mcpServers.memory.tools, ['*']);
+    assert.deepEqual(mcpServers.memory.tools, ['recall_memory', 'check_database_health']);
   }
   assert.match(remote, /secret named `COPILOT_MCP_AUTOMEM_AUTH_HEADER` that holds the full header value/u);
   assert.doesNotMatch(page, /URL-encoded in the query parameter/u);

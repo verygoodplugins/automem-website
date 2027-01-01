@@ -40,17 +40,17 @@ test('consolidation intro and architecture diagram include the identity task', a
   assert.match(diagram, /Consolidator -->\|"Merge entities, synthesize identities"\| FalkorGraph/);
 });
 
-test('consolidation dry_run does not claim decay is simulated', async () => {
+test('consolidation dry_run includes decay as of AutoMem 0.18.0', async () => {
   const page = await readDoc('consolidation.md');
 
   const params = section(page, /^### Parameters$/m, /^### Task Types$/m);
-  assert.match(params, /`decay` has no dry-run guard and always updates relevance scores/);
-  assert.match(params, /`mode="decay"` and `mode="full"` write even with the default `dry_run: true`/);
-  assert.doesNotMatch(page, /If `true`, simulate without making changes/);
+  assert.match(params, /From v0\.18\.0 this includes decay scores in both `decay` and `full` runs/);
+  assert.match(params, /Earlier releases wrote those scores even during a dry run/);
+  assert.doesNotMatch(page, /always updates relevance scores/);
 
   const flow = section(page, /^### Execution Flow$/m, /^### Response Format$/m);
-  assert.match(flow, /Results \(no writes, except decay scores\)/);
-  assert.doesNotMatch(page, /Simulated results \(no writes\)/);
+  assert.doesNotMatch(flow, /except decay scores/);
+  assert.match(flow, /Simulated results \(no writes\)/);
 });
 
 test('consolidation status example uses the real next_runs strings and run record fields', async () => {

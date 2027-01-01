@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-For a local setup, use the published Docker image below. If you want to change the server code, use the [source checkout](#starting-the-stack).
+For a local setup, use the published Docker image below. To have the [guided installer](/docs/cli/setup/) build the stack and configure your apps together, choose **Local Docker** in [Quick Start](/docs/getting-started/quick-start/). Choose one route to avoid running two stacks on the same port. If you want to change the server code, use the [source checkout](#starting-the-stack).
 
 ## Prebuilt image
 
@@ -40,9 +40,13 @@ curl http://localhost:8001/health
 npx @verygoodplugins/mcp-automem install --target existing
 ```
 
+If `curl` says `Empty reply from server`, the API is still starting. Wait a few seconds and run it again. Continue when it answers with `"status":"healthy"`. In this recording the images are already downloaded, so your first start takes longer:
+
+<video controls muted playsinline preload="none" width="1200" height="740" style="width: 100%; height: auto" poster="/img/docs/docker-start-still.png" src="/img/docs/docker-start.mp4" aria-label="Recording of docker compose up. The first health check gets an empty reply, and the same check a few seconds later reports healthy"></video>
+
 The last command needs Node.js and npm. Enter `http://localhost:8001` and the value of `AUTOMEM_API_TOKEN`. Then [store and recall your first memory](/docs/getting-started/quick-start/#try-it-end-to-end).
 
-The API is bound to localhost and database ports stay inside the Compose network. This differs from the source-development Compose file described below. Keep the directory and volumes between restarts. `docker compose down` stops the stack while retaining its data. Inspect startup with `docker compose logs automem` if the health check cannot connect yet.
+The API is bound to localhost and database ports stay inside the Compose network. This differs from the source-development Compose file described below. Keep the directory and volumes between restarts. `docker compose down` stops the stack while retaining its data. If the health check still fails after a minute, look at `docker compose logs automem`.
 
 To update AutoMem, back up your data, run `docker compose pull automem`, then `docker compose up -d`. This leaves FalkorDB and Qdrant on the images you have. Keep the `compose.yaml` you already have. Keep an existing model and dimension unless you are following a [re-embedding migration](/docs/architecture/embeddings/#manual-re-embedding).
 
@@ -53,6 +57,8 @@ The file now pins `falkordb/falkordb:v4.20.7`. Copies downloaded before 2026-12-
 ---
 
 ## Installation Method Comparison
+
+The rest of this guide covers development from a source checkout. Its Compose file publishes different ports from the prebuilt stack above.
 
 | Feature | Docker Compose | Bare Metal |
 |---------|---------------|-----------|
@@ -70,9 +76,11 @@ The file now pins `falkordb/falkordb:v4.20.7`. Copies downloaded before 2026-12-
 
 ---
 
-## Docker Compose (Recommended)
+<span id="docker-compose-recommended"></span>
 
-Docker Compose provides a complete, isolated stack with FalkorDB, Qdrant, and the Flask API running in containers with persistent volumes.
+## Docker Compose for source development
+
+Use Docker Compose v2.24 or newer for the optional `.env.bench` file in the source checkout. Docker Compose provides a complete, isolated stack with FalkorDB, Qdrant, and the Flask API running in containers with persistent volumes.
 
 ```mermaid
 graph TB
@@ -115,7 +123,7 @@ graph TB
 ### Prerequisites
 
 - Docker 20.10+
-- Docker Compose 2.0+
+- [Docker Compose 2.24.0 or later](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/)
 - Git
 
 ### Starting the Stack
@@ -169,7 +177,7 @@ Since v0.17.0, AutoMem's `docker-compose.yml` pins `falkordb/falkordb:v4.20.7`. 
 docker compose exec falkordb redis-cli MODULE LIST
 ```
 
-If you set a FalkorDB password, add `-a` and the password after `redis-cli`. The `ver` of the `graph` module is the version as one number: `42007` is 4.20.7 and `60004` is 6.0.4.
+With password protection, use `redis-cli --askpass` to enter the password at the prompt. The `ver` of the `graph` module is the version as one number: `42007` is 4.20.7 and `60004` is 6.0.4.
 
 - **4.x:** use a `v4.x` tag no older than that version. FalkorDB 6 can't start on data that AutoMem wrote with 4.x. The container restarts in a loop and the API stays down.
 - **6.x:** set the image to that exact version, for example `falkordb/falkordb:6.0.4`. FalkorDB 4.x may not start on this data. From 6.2, the default images also can't read data from earlier 6.x images.
@@ -203,6 +211,8 @@ Docker Compose defines named volumes for persistent data and a bind mount for th
 - `--save 60 1` — Create RDB snapshot every 60 seconds if at least 1 key changed
 - `--appendonly yes` — Enable AOF for durability
 - `--appendfsync everysec` — Sync AOF to disk every second
+
+From AutoMem v0.18.0, the **source** Compose file adds `--requirepass` when you set `FALKORDB_PASSWORD`. Use a value without spaces, tabs or line breaks. The downloadable prebuilt stack keeps FalkorDB on the internal network and does not pass this variable.
 
 The persistence directory itself is set separately via `FALKORDB_DATA_PATH=/data` (not via a `--dir` flag in `REDIS_ARGS`): FalkorDB's container entrypoint always appends `--dir $FALKORDB_DATA_PATH` after `REDIS_ARGS`, so any `--dir` value inside `REDIS_ARGS` would be silently overridden.
 

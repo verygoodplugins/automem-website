@@ -110,43 +110,17 @@ Internal hostnames follow the pattern `{service-name}.railway.internal`. The tem
 FALKORDB_HOST=${{falkordb.RAILWAY_PRIVATE_DOMAIN}}
 ```
 
-#### Root Cause: Template Syntax in Manual Configuration
+#### Check the service and variable names
 
-**Problem:** Railway's `${{...}}` variable reference syntax only works in Railway templates, not manual service configuration.
+[Railway variable references](https://docs.railway.com/variables#reference-variables) work in manual deployments and templates. Use the autocomplete menu in **automem → Variables** to select the exact service and variable names. For the default service, enter these settings and deploy the changes.
 
-```mermaid
-flowchart TD
-    Start["Variable not resolving?"]
-
-    Start --> Check1{"Using Railway<br/>template deploy?"}
-    Check1 -->|Yes| Check2{"Variable shows<br/>literal ${{...}}?"}
-    Check1 -->|No| UseHardcoded["Use hardcoded values<br/>NOT template syntax"]
-
-    Check2 -->|Yes| Bug["Template bug<br/>Report to Railway"]
-    Check2 -->|No| Working["Working correctly"]
-
-    UseHardcoded --> SetVars["Set variables:<br/>FALKORDB_HOST=falkordb.railway.internal<br/>FALKORDB_PASSWORD=(copy from falkordb)"]
-
-    SetVars --> Verify["Test connection:<br/>railway run redis-cli ping"]
-
-    Bug --> Workaround["Workaround:<br/>Use hardcoded values"]
-    Workaround --> SetVars
-```
-
-**Solution:** Use hardcoded values for manual deployments:
-
-```bash
-# Set these directly in Railway Dashboard → automem → Variables
-FALKORDB_HOST=falkordb.railway.internal
+```text
+FALKORDB_HOST=${{falkordb.RAILWAY_PRIVATE_DOMAIN}}
 FALKORDB_PORT=6379
-FALKORDB_PASSWORD=(copy exact value from falkordb service variables)
+FALKORDB_PASSWORD=${{falkordb.FALKOR_PASSWORD}}
 ```
 
-**Benefits:**
-- More stable and predictable
-- Easier to debug
-- Works across redeployments
-- Clear in logs
+[Check the database password](/docs/deployment/railway/#step-1-falkordb-service) before enabling any TCP proxy. The API should report `"falkordb": "connected"` on `/health`.
 
 ---
 
@@ -156,38 +130,18 @@ FALKORDB_PASSWORD=(copy exact value from falkordb service variables)
 
 #### Symptom: 401 Unauthorized
 
-**Error response:**
+When the API rejects a key, it returns an error like this.
 
 ```json
 {"status": "error", "code": 401, "message": "Unauthorized"}
 ```
 
-#### Diagnosis Flow
+Start by checking which URL the client uses.
 
-```mermaid
-flowchart TD
-    Error["401 Unauthorized Error"]
-
-    Error --> Check1{"Which endpoint<br/>failing?"}
-
-    Check1 -->|"/admin/*"| AdminToken["Check ADMIN_API_TOKEN"]
-    Check1 -->|"Other endpoints"| StdToken["Check AUTOMEM_API_TOKEN"]
-
-    AdminToken --> Verify1["Compare token in request<br/>vs Railway variables"]
-    StdToken --> Verify2["Compare token in request<br/>vs Railway variables"]
-
-    Verify1 --> Match1{"Tokens match?"}
-    Verify2 --> Match2{"Tokens match?"}
-
-    Match1 -->|No| Rotate1["Update token in:<br/>1. Railway variables<br/>2. Client config<br/>3. MCP bridge"]
-    Match2 -->|No| Rotate2["Update token in:<br/>1. Railway variables<br/>2. Client config<br/>3. MCP bridge"]
-
-    Match1 -->|Yes| CheckMethod1["Check auth method"]
-    Match2 -->|Yes| CheckMethod2["Check auth method"]
-
-    CheckMethod1 --> Methods["Supported methods:<br/>1. Authorization: Bearer TOKEN<br/>2. X-API-Key: TOKEN<br/>3. ?api_key=TOKEN"]
-    CheckMethod2 --> Methods
-```
+- **Local MCP package or Graph Viewer** — Use the API base URL, typically `http://127.0.0.1:8001` for Docker. The guided installer stores the port and key in `~/.automem/server/.env` by default. Check `AUTOMEM_API_HOST_PORT` if port 8001 was in use.
+- **Remote MCP** — Use the bridge URL ending in `/mcp`. A plugin can appear before you have signed in. Choose the client’s sign-in action and enter the API key on the bridge’s approval page. For example, [Grok Bot](/docs/platforms/grok/) still needs sign-in after the remote plugin syncs from Grok Build desktop.
+- **No sign-in offered** — Check that the [bridge has OAuth enabled](/docs/getting-started/choose-your-connection/#turn-on-oauth). The bridge ignores tokens in URLs. A client using header authentication sends `Authorization: Bearer <key>` instead.
+- **Admin operations** — Most require both `X-Admin-Token` and the normal API token. `/backup` requires only the admin token. See [Authentication](/docs/reference/authentication/) for exceptions.
 
 #### Solution: Verify Token Configuration
 
@@ -207,11 +161,9 @@ curl -i -H "Authorization: Bearer your-token" \
 
 A `401 Unauthorized` response means the service rejected the token. Do not test the token against `/health`: it skips the API token check, so it succeeds even with a wrong token.
 
-**Step 3: If tokens don't match, update everywhere:**
+**Step 3: Refresh the client credentials**
 
-1. **Railway variable** (source of truth): Update `AUTOMEM_API_TOKEN` in Railway Dashboard
-2. **MCP bridge** (if using): Update the `Authorization` header value in each cloud client (Claude.ai connector, ElevenLabs agent). The bridge service shouldn't hold a copy of the token (see [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge))
-3. **Client configuration** (Claude Desktop, Cursor, etc.): Update `.env` or platform config file with the copied token value
+Copy the value of `AUTOMEM_API_TOKEN` from the API service to the local client’s `AUTOMEM_API_KEY` or the remote client’s authentication header. For OAuth, reconnect and sign in with the current key. Keep `AUTOMEM_API_TOKEN` off the bridge itself. See [Close an open MCP bridge](/docs/reference/authentication/#close-an-open-mcp-bridge).
 
 **Code reference:** [`automem/api/auth_helpers.py`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/automem/api/auth_helpers.py) — `require_api_token` validates tokens (invoked from `app.py`'s `@app.before_request` hook).
 
@@ -293,7 +245,7 @@ FALKORDB_PASSWORD = (same password as the Railway service variable)
 
 ```bash
 # From local machine with redis-cli
-redis-cli -h monorail.proxy.rlwy.net -p 12345 -a your-password ping
+redis-cli -h monorail.proxy.rlwy.net -p 12345 --askpass ping
 ```
 
 **Debug checklist:**
@@ -594,7 +546,7 @@ curl https://your-service.up.railway.app/health | jq '.enrichment.queue_depth'
 
 **1. Check relationship cache:**
 
-The LRU cache in [`consolidation.py:203-218`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L203-L218) (the repo-root consolidation engine, imported by `automem/consolidation/runtime_bindings.py` — not itself inside the `automem/consolidation/` package) should have an 80% hit rate during normal operation. If consolidation is running frequently, the cache may be continuously invalidated.
+The LRU cache in [`consolidation.py:203-218`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/consolidation.py#L203-L218) (the repo-root consolidation engine, imported by `automem/consolidation/runtime_bindings.py` — not itself inside the `automem/consolidation/` package) only lasts for one run, so it doesn't speed up the daily decay pass. A low hit rate there is normal. To see whether your decay times are typical, compare them with the [measured ones](/docs/core-concepts/consolidation/#decay-timing).
 
 **2. Verify indexes:**
 
@@ -604,7 +556,7 @@ Ensure the Qdrant payload indexes are set up correctly. The index setup is in [`
 
 **4. Check batch processing:**
 
-A high `queue_depth` in `/health` indicates the embedding worker is backlogged. Increase `EMBEDDING_BATCH_SIZE` or reduce `EMBEDDING_BATCH_TIMEOUT_SECONDS`.
+Check `embedding.queue_depth` in `/health` for an embedding backlog. The separate `enrichment.queue_depth` tracks enrichment work. Increase `EMBEDDING_BATCH_SIZE` or reduce `EMBEDDING_BATCH_TIMEOUT_SECONDS`.
 
 ---
 
@@ -633,7 +585,7 @@ curl https://your-service.up.railway.app/health | jq '{
 curl https://your-service.up.railway.app/health
 
 # Test FalkorDB via TCP proxy (external)
-redis-cli -h monorail.proxy.rlwy.net -p 12345 -a your-password ping
+redis-cli -h monorail.proxy.rlwy.net -p 12345 --askpass ping
 
 # Test Qdrant
 curl https://your-qdrant-url/collections/memories

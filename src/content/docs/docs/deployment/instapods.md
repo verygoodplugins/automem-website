@@ -5,14 +5,14 @@ sidebar:
   order: 1
 ---
 
-InstaPods is the fastest hosted deployment path for AutoMem. Use it when you want a public HTTPS AutoMem endpoint, SSH access, custom domains, and generated MCP configuration without wiring the infrastructure yourself.
+Use InstaPods when you want a public HTTPS AutoMem endpoint, SSH access, custom domains, and generated MCP configuration without wiring the infrastructure yourself.
 
 <a href="https://instapods.com/apps/automem/?ref=jack" target="_blank" rel="noopener noreferrer" class="btn-lab-accent shadow-hard not-content" style="display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; color: #1a1a1a;">
   Deploy AutoMem on InstaPods
 </a>
 
 :::tip[Prefer the guided installer?]
-`curl -fsSL get.automem.ai | sh` can drive this InstaPods flow and wire your agents in one pass — see [Guided Cloud Setup](/docs/cli/guided-cloud-setup/).
+Run `npx @verygoodplugins/mcp-automem install` and choose the cloud option, then **InstaPods**. The installer offers to open the setup page in your browser. Deploy there, then return to the terminal and paste the API URL and key from the email. See [Guided Cloud Setup](/docs/cli/guided-cloud-setup/).
 :::
 
 ## When to Use InstaPods
@@ -34,7 +34,7 @@ If you need full infrastructure control, use [Railway](/docs/deployment/railway/
 2. Choose the Grow plan for the flat $15/mo AutoMem setup.
 3. Deploy the pod and wait for the AutoMem service to come online.
 4. Copy the generated MCP configuration after deploy.
-5. Paste the config into your MCP-compatible client, such as Claude Desktop, Claude Code, Cursor, Codex, or GitHub Copilot.
+5. Paste the config into your MCP-compatible client, such as Claude Desktop, Claude Code, Grok Build desktop (formerly Cursor), Codex, or GitHub Copilot.
 
 ## What InstaPods Provides
 
@@ -55,10 +55,10 @@ After deployment, InstaPods gives you the pieces the MCP client needs:
 - `AUTOMEM_API_KEY` - the token used by MCP clients to authenticate
 - MCP client config - generated for copy/paste into supported tools
 
-For manual configuration, run the guided installer and use the InstaPods endpoint and token when prompted. `setup` is an alias of `install`:
+If the pod is already running, select the existing server option. Use the API URL and key from the email. A remote plugin instead needs an [MCP bridge URL](/docs/getting-started/choose-your-connection/) ending in `/mcp` with OAuth enabled for sign-in.
 
 ```bash
-npx @verygoodplugins/mcp-automem install
+npx @verygoodplugins/mcp-automem install --target existing
 ```
 
 For platform-specific config locations, see [Setup & Installation](/docs/cli/setup/) and the individual [Platform Guides](/docs/platforms/claude-desktop/).

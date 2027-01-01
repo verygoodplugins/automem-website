@@ -49,13 +49,13 @@ After you choose **In the cloud**, the installer asks how to set it up:
 ?  AutoMem API key (leave blank only for AutoMem 0.16.3 or older)  ›  ••••••••
 ```
 
-The installer verifies the endpoint's `/health` before touching any agent config.
+The installer checks `/health` and a recall before writing your client configuration.
 
 ### Railway (guided)
 
 1. The installer uses the `railway` CLI and its authenticated session to create a fresh AutoMem deployment.
 2. It waits for the deployment's generated domain, reads the AutoMem API token, and verifies the endpoint before it configures agents.
-3. If the guided flow cannot complete, provide the endpoint and key manually instead.
+3. If the terminal deployment fails, the installer can open the browser deployment page and use `railway link` to read the new credentials. If the guided flow cannot complete, provide the endpoint and key manually instead.
 
 ### Existing Railway deployments
 
@@ -65,13 +65,10 @@ Railway (guided) does not discover or reuse an existing Railway deployment in th
 
 ## What the installer captures
 
-Once it has an endpoint, the installer:
+Review the plan before provisioning a new server. Use `--dry-run` to preview without deploying.
 
-1. **Uses the endpoint + token** it read from guided Railway setup or that you pasted for InstaPods/Other.
-2. **Writes them to a `.env`** in the current directory (`AUTOMEM_API_URL` and `AUTOMEM_API_KEY`). A key you left blank isn't written, and memory calls then fail with `401`, so enter the server's `AUTOMEM_API_TOKEN` when it asks.
-3. **Wires your agents** — review the plan, approve, and it registers the MCP server for each selected agent, backing up every file it changes with a `.bak`.
-
-Nothing is written until you approve the plan, so a cloud run is as safe to preview as a local one.
+- **Local MCP or API connection.** After verifying the endpoint and key, the installer saves `AUTOMEM_API_URL` and `AUTOMEM_API_KEY` in the current directory’s `.env`. A blank key isn't written. A current server rejects the recall with `401`, so enter the server's `AUTOMEM_API_TOKEN` to finish.
+- **MCP bridge.** If Railway reports a bridge address, the installer can offer it to compatible clients. For OAuth, follow the client sign-in steps and enter the key on your own bridge's page. If every selected client uses the bridge, the installer skips the project `.env`. See [Choose Your Connection](/docs/getting-started/choose-your-connection/).
 
 ---
 
@@ -92,7 +89,7 @@ curl -fsSL get.automem.ai | \
 curl -fsSL get.automem.ai | \
   AUTOMEM_INSTALL_TARGET=existing \
   AUTOMEM_API_URL=https://memory.example \
-  AUTOMEM_API_KEY=sk-... \
+  AUTOMEM_API_KEY="$AUTOMEM_API_KEY" \
   AUTOMEM_YES=1 sh
 
 # Preview the whole plan, write nothing
@@ -107,7 +104,7 @@ The same flags work on the npm package, e.g. `npx @verygoodplugins/mcp-automem i
 | `--cloud-provider` | `AUTOMEM_CLOUD_PROVIDER` | `instapods`, `railway`, or `other` |
 | `--endpoint` | `AUTOMEM_API_URL` | AutoMem HTTP API endpoint (for `existing`/`other`) |
 | `--api-key` | `AUTOMEM_API_KEY` | The server's `AUTOMEM_API_TOKEN` |
-| `--clients` | `AUTOMEM_CLIENTS` | Agents to wire after deploy: `codex,claude-code,cursor,openclaw,hermes` |
+| `--clients` | `AUTOMEM_CLIENTS` | Agents to wire after deploy: `codex,claude-code,cursor,openclaw,hermes,grok` |
 | `--no-agent-install` | `AUTOMEM_NO_AGENT_INSTALL=1` | Provision the endpoint only; skip agents |
 | `--yes` / `-y` | `AUTOMEM_YES=1` | Apply the reviewed plan without prompting |
 | `--dry-run` | `AUTOMEM_DRY_RUN=1` | Print the plan, write nothing |
@@ -154,7 +151,7 @@ curl -i "https://your-automem-url/recall?limit=1" \
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Railway guided setup does not complete | The CLI flow could not finish in this environment | Choose **Other** and paste the endpoint + key for an existing AutoMem deployment |
-| `Authenticated recall probe failed with HTTP 401` | The key was rejected. `/health` skips the token check, so only the authenticated recall probe returns this. On a fresh InstaPods or Railway deploy the wait step runs the same probe, so a rejected key shows there as "`<endpoint>` isn't responding yet" after the wait | Re-check the key the provider issued; provide it without a `Bearer` prefix |
+| `Authenticated recall probe failed with HTTP 401` | The key was rejected. `/health` skips the token check, so only the authenticated recall probe returns this. On a fresh InstaPods or Railway deploy the installer retries the probe. A persistent failure ends with "AutoMem deployed, but `<endpoint>` isn't ready yet." Follow the printed retry command to use that deployment | Re-check the key the provider issued; provide it without a `Bearer` prefix |
 | You already run AutoMem on Railway | Railway (guided) creates a fresh deployment in this release | Choose **Other** and paste the existing endpoint + key |
 
 ---
@@ -169,4 +166,4 @@ curl -i "https://your-automem-url/recall?limit=1" \
 
 ## Release scope
 
-The installer behavior on this page is validated against [mcp-automem 0.16.0](https://github.com/verygoodplugins/mcp-automem/tree/9a0bbf754dd31db524da25638b0e97907e32ff37). The health-response vocabulary is validated against [AutoMem 0.16.2](https://github.com/verygoodplugins/automem/blob/5df0b83eb37a34b1206f89bf5d52190fe5a6ccdb/automem/api/health.py).
+The installer behavior on this page is validated against [mcp-automem 0.21.0](https://github.com/verygoodplugins/mcp-automem/tree/371bbefa84935daced05c380583f017fc7fd6e98). The health-response vocabulary is validated against [AutoMem 0.18.0](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/api/health.py).

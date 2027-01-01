@@ -6,18 +6,20 @@ sidebar:
 ---
 
 :::note[Source files]
-- [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/index.ts) — Entry point: mode detection, CLI routing, and stdio server startup
-- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/mcp-surface.ts) — MCP tool definitions, request handlers, and `createAutoMemMcpServer()`
-- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/automem-client.ts) — HTTP client, including the client-side argument checks for each tool mode
-- [src/recall-memory.ts](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/src/recall-memory.ts) — MCP recall response budgeting and formatting
-- [server.json](https://github.com/verygoodplugins/mcp-automem/blob/1f9daefc758d6a66fe96711de815d5f2c3dbb601/server.json) — MCP server manifest
+- [src/index.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/index.ts) — Entry point: mode detection, CLI routing, and stdio server startup
+- [src/mcp-surface.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/mcp-surface.ts) — MCP tool definitions, request handlers, and `createAutoMemMcpServer()`
+- [src/automem-client.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/automem-client.ts) — HTTP client, including the client-side argument checks for each tool mode
+- [src/recall-memory.ts](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/src/recall-memory.ts) — MCP recall response budgeting and formatting
+- [server.json](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/server.json) — MCP server manifest
 
-Line numbers on this page refer to mcp-automem 0.17.0.
+Line numbers on this page refer to mcp-automem 0.21.0.
 :::
 
-The AutoMem system is accessible through two interfaces: the **HTTP API** (direct REST calls to the AutoMem server) and the **MCP tools** (JSON-RPC calls through the local MCP server, `mcp-automem`). Both interfaces reach the same backend but differ in transport, parameter style, and what they expose to callers.
+The AutoMem system is accessible through two interfaces: the **HTTP API** (direct REST calls to the AutoMem server) and the **MCP tools** (JSON-RPC calls through the local `mcp-automem` package or the [remote bridge](/docs/architecture/mcp-bridge/)). Both interfaces reach the same backend but differ in transport, parameter style, and what they expose to callers.
 
-For the HTTP API reference, see [Memory Operations](/docs/reference/api/memory-operations/), [Recall Operations](/docs/reference/api/recall-operations/), and related pages. For MCP setup, see [MCP Integration](/docs/platforms/claude-desktop/).
+For the HTTP API reference, see [Memory Operations](/docs/reference/api/memory-operations/), [Recall Operations](/docs/reference/api/recall-operations/), and related pages. For MCP setup, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
+
+From AutoMem v0.18.0 the remote bridge uses the npm package for all six tools. With a [read-only OAuth grant](/docs/architecture/mcp-bridge/#oauth-sign-in), the client can discover and call only `recall_memory` and `check_database_health`. The process lifecycle below applies to Local mode.
 
 ---
 
@@ -78,17 +80,17 @@ The local MCP server (`mcp-automem`) operates as a thin translation layer. Each 
 The `mcp-automem` package (`src/index.ts`) serves two purposes from a single entry point:
 
 1. **Server Mode**: When launched without arguments, it becomes an MCP server communicating over stdio
-2. **CLI Mode**: When launched with commands (`setup`, `cursor`, `recall`, etc.), it executes utility functions and exits
+2. **CLI Mode**: When launched with commands (`install`, its alias `setup`, `cursor`, `recall`, etc.), it executes utility functions and exits
 
 Mode detection occurs immediately at startup:
 
 ```typescript
-// src/index.ts lines 30-31
+// src/index.ts lines 44-45
 const command = (process.argv[2] || '').toLowerCase();
 const isServerMode = command.length === 0;
 ```
 
-In server mode the entry point goes on to rebind the console and start the stdio server. In CLI mode it runs the matching command handler and exits; an unrecognized command prints an error and exits with code 1 (`src/index.ts` lines 407-411).
+In server mode the entry point goes on to rebind the console and start the stdio server. In CLI mode it runs the matching command handler and exits; an unrecognized command prints an error and exits with code 1 (`src/index.ts` lines 472-476).
 
 This allows a single npm package to serve as both an interactive MCP server for AI platforms and a command-line toolkit for configuration management.
 
@@ -97,7 +99,7 @@ This allows a single npm package to serve as both an interactive MCP server for 
 In server mode, all MCP communication occurs over `stdin`/`stdout` using the `StdioServerTransport` from `@modelcontextprotocol/sdk`. `console.log`, `console.info`, `console.debug`, and `console.warn` are rebound to `console.error`, which writes to `stderr`, to keep logging off the JSON-RPC channel:
 
 ```typescript
-// src/index.ts lines 78-84 (server mode only)
+// src/index.ts lines 95-101 (server mode only)
 if (isServerMode) {
   const logToStderr = (...args: unknown[]) => console.error(...args);
   console.log = logToStderr;
@@ -111,13 +113,13 @@ if (isServerMode) {
 
 | Stage | Lines | Description |
 |-------|-------|-------------|
-| Entry | 1–28 | Shebang, imports, `isInteractiveTerminal()` helper |
-| Mode Detection | 30–84 | Determine server vs CLI mode, decide whether to silence the dotenv banner, and redirect logging in server mode |
-| Startup Helpers | 86–125 | Load `.env`, set the optional process title, define `installStdioErrorGuards()`, read the package version |
-| CLI Routing | 127–411 | Print help, execute CLI commands and exit, reject unknown commands |
-| Configuration | 413–433 | Resolve the API URL and key, create `AutoMemClient` |
-| Server Setup | 435–439 | Build the server with `createAutoMemMcpServer()` (tools and handlers live in `src/mcp-surface.ts`) |
-| Main Loop | 441–496 | `main()`: install stdio guards, create `StdioServerTransport`, register shutdown triggers, connect |
+| Entry | 1–42 | Shebang, imports, `isInteractiveTerminal()` helper |
+| Mode Detection | 44–101 | Determine server vs CLI mode, decide whether to silence the dotenv banner, and redirect logging in server mode |
+| Startup Helpers | 103–150 | Load `.env`, set the optional process title, define `installStdioErrorGuards()`, read the package version |
+| CLI Routing | 152–476 | Print help, execute CLI commands and exit, reject unknown commands |
+| Configuration | 478–546 | Resolve the API URL and key, create `AutoMemClient` |
+| Server Setup | 548–552 | Build the server with `createAutoMemMcpServer()` (tools and handlers live in `src/mcp-surface.ts`) |
+| Main Loop | 554–609 | `main()`: install stdio guards, create `StdioServerTransport`, register shutdown triggers, connect |
 
 ### Error Resilience
 
@@ -126,7 +128,7 @@ The server guards against two classes of failures:
 **Broken pipe errors** — When the AI platform terminates the connection unexpectedly:
 
 ```typescript
-// src/index.ts lines 102-112
+// src/index.ts lines 127-137
 function installStdioErrorGuards() {
   const handler = (error: unknown) => {
     const err = error as { code?: string } | undefined;
@@ -140,7 +142,7 @@ function installStdioErrorGuards() {
 }
 ```
 
-**Tool execution errors** — All tool handlers are wrapped in try-catch (`src/mcp-surface.ts` lines 1041-1320), returning MCP error responses rather than crashing the server.
+**Tool execution errors** — All tool handlers are wrapped in try-catch (`src/mcp-surface.ts` lines 896-1180), returning MCP error responses rather than crashing the server.
 
 ---
 
@@ -205,6 +207,10 @@ MCP tool annotations provide semantic hints to AI platforms about tool behavior:
 ---
 
 ## Side-by-Side Tool Reference
+
+Download the [OpenAPI description](/openapi.json) to generate an HTTP client. Set the server URL to your AutoMem deployment, for example `http://localhost:8001`.
+
+Some MCP arguments combine several HTTP calls or control how the client formats results. For example, `supersedes_memory_id` tells the client to replace a memory, and `exhaustive` selects tag enumeration. The HTTP API exposes the underlying operations separately.
 
 ### store_memory vs POST /memory
 
@@ -318,7 +324,7 @@ In batch mode the client only checks that each item's `content` is non-empty. Th
 | `limit`, `offset` | integer | No | Enumeration mode: page size and offset used for this response |
 
 :::note[More published recall parameters]
-The table above is a subset. The published `inputSchema` also carries `per_query_limit`, `sort`, `format`, `exclude_tags`, `auto_decompose`, `current_only`, `state_mode`, `state_debug`, `recency_bias`, `scope_fallback`, `min_score`, `adaptive_floor`, `active_path`, `context_tags`, `context_types`, and `priority_ids`. In ranked mode they are forwarded to the HTTP API and documented in [Recall Operations](/docs/reference/api/recall-operations/).
+The table above is a subset. The published `inputSchema` also carries `per_query_limit`, `sort`, `format`, `exclude_tags`, `auto_decompose`, `current_only`, `state_mode`, `state_debug`, `recency_bias`, `scope_fallback`, `min_score`, `adaptive_floor`, `active_path`, `context_tags`, `context_types`, and `priority_ids`. The package uses `format` to render the response. The ranked search parameters go to the API and are documented in [Recall Operations](/docs/reference/api/recall-operations/).
 :::
 
 **Response shaping and backend-owned recall:**
@@ -480,8 +486,9 @@ Bulk-by-tag mode calls `DELETE /memory/by-tag?tags=...` instead.
 | `backend` | string | Yes | Backend type (always `"automem"`) |
 | `statistics` | object | No | Database statistics (memory counts, etc.) |
 | `error` | string | No | Error message if `status` is `"error"` |
+| `warning` | string | No | Local client warning when the endpoint in use may differ from the one configured |
 
-**Difference from GET /health:** `check_database_health` calls `GET /health` and repackages the response rather than trimming it. The service fields (`falkordb`, `qdrant`, `graph`, `memory_count`, `vector_count`, `sync_status`, `vector_dimensions`, `enrichment` with its queue counters, and `timestamp`) move under `statistics`, and `backend` is added. The package leaves out `original_text_index` and `embedding`, which `/health` returns from v0.17.0. If the status is `degraded` and nothing listed explains it, call `/health` directly. Any status other than `healthy` or `degraded` becomes `error`, and a failed request returns `status: "error"` with the error message and an empty `statistics` object. The text block is a summary that leaves out the enrichment queue counters and vector dimensions. Call `/health` directly for monitoring dashboards that poll without an MCP client.
+**Difference from GET /health:** `check_database_health` calls `GET /health` and repackages the response rather than trimming it. The service fields (`falkordb`, `qdrant`, `graph`, `memory_count`, `vector_count`, `sync_status`, `vector_dimensions`, `enrichment` with its queue counters, and `timestamp`) move under `statistics`, and `backend` is added. The package leaves out `original_text_index`, `embedding` and the optional `mcp_url`. If the status is `degraded` and nothing listed explains it, call `/health` directly. Any status other than `healthy` or `degraded` becomes `error`, and a failed request returns `status: "error"` with the error message and an empty `statistics` object. The text block is a summary that leaves out the enrichment queue counters and vector dimensions. Call `/health` directly for monitoring dashboards that poll without an MCP client.
 
 **HTTP API equivalent:**
 
@@ -498,7 +505,7 @@ MCP tool handlers return dual-representation responses conforming to the MCP pro
 1. **`content` array** — Human-readable text (type: `"text"`) for display in chat interfaces
 2. **`structuredContent` object** — Machine-readable data matching the tool's `outputSchema`
 
-Example from `store_memory` in single mode (abridged from `src/mcp-surface.ts` lines 1112-1161):
+Example from `store_memory` in single mode (abridged from `src/mcp-surface.ts` lines 967-1016):
 
 ```typescript
 let responseText = `Memory stored successfully!\n\nMemory ID: ${result.memory_id}`;
@@ -528,13 +535,13 @@ This dual format ensures:
 
 | Scenario | Use HTTP API | Use MCP Tools |
 |----------|-------------|---------------|
-| AI agent integration (Claude, Cursor, etc.) | — | Preferred — native JSON-RPC |
+| AI agent integration (Claude, Grok Build, etc.) | — | Preferred — native JSON-RPC |
 | Custom application or script | Preferred — direct control | — |
 | Bulk operations (migration, reprocessing) | Preferred — no overhead | — |
 | Content size validation before storage | — | Built-in two-tier limits (single mode) |
 | Structured tool output for chat clients | Manual formatting | Built-in `content` + `structuredContent` |
 | Admin operations (reembed, reprocess) | Preferred — admin endpoints | Not available |
-| Health monitoring dashboards | Preferred — full response | Same fields under `statistics`; the text block is a summary |
+| Health monitoring dashboards | Preferred — full response | Selected fields under `statistics`, plus a text summary |
 | Process supervision (stable process title) | — | Supported via the `AUTOMEM_PROCESS_TAG` (or `MCP_PROCESS_TAG`) env var |
 
 :::tip[Prefer MCP for AI agents]
@@ -547,8 +554,8 @@ AI platforms using the MCP protocol get automatic tool discovery, schema validat
 
 The `mcp-automem` server registers tools via the MCP SDK's schema-based routing. Tool definitions and request handlers live in `src/mcp-surface.ts`; `src/index.ts` only builds the server from them through `createAutoMemMcpServer()`.
 
-**`ListToolsRequestSchema` handler (`src/mcp-surface.ts` line 1034):** Returns the complete `tools` array when AI platforms query available tools via MCP introspection, so platforms can discover what tools are available.
+**`ListToolsRequestSchema` handler (`src/mcp-surface.ts` line 889):** Returns the complete `tools` array when AI platforms query available tools via MCP introspection, so platforms can discover what tools are available.
 
-**`CallToolRequestSchema` handler (`src/mcp-surface.ts` lines 1038-1321):** Executes tool logic based on the `name` parameter using a switch-based dispatcher, then delegates to the corresponding `AutoMemClient` method.
+**`CallToolRequestSchema` handler (`src/mcp-surface.ts` lines 893-1181):** Executes tool logic based on the `name` parameter using a switch-based dispatcher, then delegates to the corresponding `AutoMemClient` method.
 
-The `tools` array (`src/mcp-surface.ts` lines 85-1007) contains six static tool definitions with extensive inline documentation in the `description` field. This documentation is directly visible to AI platforms via MCP introspection, informing the model when and how to invoke each tool.
+The `tools` array (`src/mcp-surface.ts` lines 84-862) contains six static tool definitions with extensive inline documentation in the `description` field. This documentation is directly visible to AI platforms via MCP introspection, informing the model when and how to invoke each tool.

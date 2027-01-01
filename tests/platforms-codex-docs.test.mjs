@@ -131,7 +131,7 @@ test('Codex CLI reference lists the real defaults and the --quiet flag', async (
       }),
   );
 
-  assert.deepEqual([...rows.keys()], ['--name', '--dry-run', '--rules', '--quiet']);
+  assert.deepEqual([...rows.keys()], ['--dir', '--endpoint', '--api-key', '--name', '--dry-run', '--rules', '--quiet']);
   assert.equal(rows.get('--rules')[3], '`./AGENTS.md`');
   assert.equal(rows.get('--quiet')[2], 'Suppress output');
   assert.equal(rows.get('--quiet')[3], '`false`');

@@ -24,8 +24,11 @@ test('platform installers overview includes Copilot and current generated output
   assert.match(copilot, /`~\/\.copilot\/instructions\/automem\.instructions\.md` \(VS Code\)/);
   assert.match(copilot, /VS Code: `\.vscode\/mcp\.json` \(manual\)/);
   assert.match(page, /\| `codex` \| .*`~\/\.codex\/config\.toml`.* \(automatic\) \|/);
+  assert.ok(page.includes('~/.hermes/SOUL.md'));
+  assert.ok(page.includes('mcp__automem__*'));
+  assert.ok(page.includes('~/.grok/config.toml'));
   assert.match(page, /"memory"/);
-  assert.match(page, /"args": \["-y", "@verygoodplugins\/mcp-automem"\]/);
+  assert.match(page, /"args": \["-y", "@verygoodplugins\/mcp-automem@latest"\]/);
   assert.match(page, /Cursor can receive `AUTOMEM_API_URL` and `AUTOMEM_API_KEY` from the MCP config `env` block/);
 });
 

@@ -1,13 +1,35 @@
 ---
 title: What's New
-description: Highlights from the latest AutoMem server and MCP client releases.
+description: Highlights from the latest AutoMem server, MCP client and Graph Viewer releases.
 sidebar:
   order: 1
 ---
 
-The latest releases are **AutoMem server 0.17.0** (December 24, 2026) and **mcp-automem 0.19.3** (November 8, 2026). This page lists the highlights, newest server release first, and links to the page that covers each one. If you run your own server, read the [upgrade notes](#upgrade-notes) before you update to 0.17.0.
+The [guided installer](/docs/getting-started/quick-start/) now starts with Docker on your computer. If you already have an AutoMem server, you can connect to it instead. Check [Choose your connection](/docs/getting-started/choose-your-connection/) to see whether you need the API address or the MCP bridge address.
 
-For the complete commit-level history, see the [Changelog](/docs/development/changelog/) and the release notes on [automem](https://github.com/verygoodplugins/automem/releases) and [mcp-automem](https://github.com/verygoodplugins/mcp-automem/releases).
+## mcp-automem 0.21.0 and 0.20.0
+
+Released December 30 and December 26, 2026.
+
+- **Guided setup.** The installer detects your AI tools. With `--yes` and no client list, it configures only the default clients it finds. See [Platform Installers](/docs/cli/platform-installers/).
+- **Remote sign-in.** For a bridge with OAuth enabled, give the installer the HTTPS address ending in `/mcp`. Finish signing in from each client. After a Claude Code OAuth install, the installer can also offer a [Claude.ai connector](/docs/platforms/claude-web/) link.
+- **Grok Build desktop app (formerly Cursor).** The marketplace has separate **AutoMem** and **AutoMem (remote)** plugins. The remote plugin syncs to [Grok Bot](/docs/platforms/grok/#grok-bot). Sign in there too and enter your AutoMem key on the bridge's authorization page. The [desktop app](/docs/platforms/cursor/) and the [Grok Build CLI](/docs/platforms/grok/) have separate installers.
+- **Claude Code.** Choose `automem` for the local MCP server or `automem-remote` for the bridge. Both plugins include hooks and memory commands. To get new versions automatically, [enable auto-update for the marketplace](/docs/platforms/claude-code/#update-the-plugin).
+- **Hermes.** The installer writes memory rules to `SOUL.md` and uses the `mcp__automem__` tool prefix in MCP mode. See [Hermes](/docs/platforms/hermes/).
+
+## AutoMem server 0.18.0
+
+Released December 26, 2026. If you're upgrading from before 0.17.0, check the [upgrade notes](#upgrade-notes) first.
+
+- The [MCP bridge](/docs/architecture/mcp-bridge/) serves the same six tools as the local MCP server. The tools available to each client depend on the access you grant.
+- [Health checks](/docs/reference/api/health/) can report the configured bridge address. [Recall](/docs/core-concepts/recall-tuning/) returns the active score weights, and live recall events now include result IDs.
+- [Consolidation](/docs/core-concepts/consolidation/) dry runs leave decay scores unchanged. Docker Compose now enforces the FalkorDB password when you set one.
+
+## Graph Viewer 0.7.0
+
+Released December 26, 2026. With server 0.18.0, the [Graph Viewer](/docs/graph-viewer/overview/) highlights visible memories returned by a live recall. You can also choose how many memories to load. Nodes with more links appear larger.
+
+For the full history, see the [Changelog](/docs/development/changelog/) and the release notes for [AutoMem](https://github.com/verygoodplugins/automem/releases), [mcp-automem](https://github.com/verygoodplugins/mcp-automem/releases) and [Graph Viewer](https://github.com/verygoodplugins/automem-graph-viewer/releases).
 
 ---
 
@@ -99,7 +121,7 @@ A stability follow-up to the 0.16.0 ranking overhaul:
 
 ## mcp-automem 0.16.0 to 0.19.3
 
-- **More clients:** installers for Grok Build, GitHub Copilot CLI, and VS Code, and a fuller Cursor setup that can install as a plugin. See [Platform Installers](/docs/cli/platform-installers/).
+- **More clients:** installers for the Grok Build CLI, GitHub Copilot CLI, and VS Code, and a fuller Grok Build desktop app (formerly Cursor) setup that can install as a plugin. See [Platform Installers](/docs/cli/platform-installers/).
 - **Easier setup:** the guided installer has clearer steps, finds a local Docker server on a changed port, and recovers when a port is taken. See [Guided Cloud Setup](/docs/cli/guided-cloud-setup/).
 - **Recall responses:** previews of long memories, a size limit on the whole response, and errors that the client can recognize as errors.
 
@@ -159,5 +181,5 @@ Summary-first, token-aware budgeted recall formats keep responses well under the
 ## Next steps
 
 - **Install or upgrade** — [Quick Start](/docs/getting-started/quick-start/) (`curl -fsSL get.automem.ai | sh`).
-- **New platform** — [Hermes Agent](/docs/platforms/hermes/).
+- **Connect another client** — [Platform Installers](/docs/cli/platform-installers/).
 - **Hosted backend** — [Guided Cloud Setup](/docs/cli/guided-cloud-setup/).

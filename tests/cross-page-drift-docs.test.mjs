@@ -75,7 +75,7 @@ test('overview keeps the CHANGELOG-sourced batching figure', async () => {
   const page = await readDoc('overview.md');
 
   // AutoMem's CHANGELOG (v0.6.0, "Embedding Batching (40-50% Cost Reduction)") is the source.
-  assert.match(page, /- \*\*EmbeddingWorker\*\*: Batches requests \(20 items, 2-second timeout\) to reduce API costs by 40-50%\./u);
+  assert.match(page, /- \*\*EmbeddingWorker\*\*: Batches requests \(20 items, 2-second timeout\) to reduce the number of provider calls.*reported 40-50% fewer API calls and less overhead\./u);
 });
 
 test('enrichment temporal links describe the fixed 7-day, 5-memory window', async () => {

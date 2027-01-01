@@ -1,11 +1,15 @@
 ---
-title: Cursor IDE
-description: Add persistent memory to Cursor with AutoMem MCP.
+title: Grok Build desktop app (formerly Cursor)
+description: Connect Grok Build to AutoMem with the marketplace, guided installer or project files, and sync the remote plugin to Grok Bot.
 sidebar:
   order: 2
 ---
 
-Cursor IDE supports two AutoMem integration modes:
+[Cursor is now the Grok Build desktop app](https://grok.com/news/cursor-is-now-grok-build). The installer still uses `--clients cursor` for the desktop app and stores its files under `~/.cursor`. For the `grok` terminal command, see [Grok Build CLI](/docs/platforms/grok/#grok-build).
+
+**Using Grok Bot too?** [Install **AutoMem (remote)** from the marketplace](#install-from-the-marketplace). That plugin syncs to Grok Bot automatically. You'll sign in separately in each app. Use just one installation method to avoid duplicate tools.
+
+For a guided install, choose between two modes:
 
 - **Plugin mode** (default via the guided installer) — copies the AutoMem plugin into `~/.cursor/plugins/local/automem`. Cursor's native plugin system bundles the MCP server, a Cursor-native `sessionStart` recall hook, and the always-on rule. The installer fills in the connection, so there is no `mcp.json` to edit.
 - **Files mode** (via `npx @verygoodplugins/mcp-automem cursor`) — the classic three-component approach: MCP server config (`~/.cursor/mcp.json`), rule file (`.cursor/rules/automem.mdc`), and session-start hook (`.cursor/hooks/automem-session-start.mjs` + `.cursor/hooks.json`).
@@ -20,7 +24,7 @@ Memory storage remains model-judged in both modes — hooks never write memories
 
 This needs `mcp-automem` 0.20.0 or later and a bridge with [OAuth turned on](/docs/getting-started/choose-your-connection/#turn-on-oauth).
 
-1. In Cursor, open **Customize → Automem → memory** and sign in. If you installed with `--cursor-mode files`, open **Settings → Tools & MCPs → memory** instead.
+1. In Grok Build, open **Customize → Automem → memory** and sign in. For the marketplace plugin, choose **AutoMem (remote)** under **Customize** instead. If you installed with `--cursor-mode files`, open **Settings → Tools & MCPs → memory** instead.
 2. On the page that opens, choose **Read and write**, paste your [AutoMem API token](#find-your-api-token) and select **Connect**. With **Read only**, Cursor can't store memories.
 3. Open a new Agent chat and ask: "What do you remember about me?" Approve the `memory` server if Cursor asks.
 
@@ -56,42 +60,53 @@ It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the *
 
 - **Railway:** open the `automem` service, then **Variables**.
 - **Docker, set up by the installer:** look in `~/.automem/server/.env`.
-- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **Downloaded Compose file:** use the key you set in `.env` beside `compose.yaml`. Only the source checkout defaults to `test-token`.
 - **InstaPods:** it is the key in the email you got.
 
 Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
 
 ### If you also have a marketplace copy
 
-**Customize** then lists AutoMem twice. The installer's copy has the **Local** tag and no **Configure** button. Cursor runs the marketplace copy, with the connection from that copy's own form. Keep one of the two.
+In **Customize**, the installer's copy has the **Local** tag and no **Configure** button. The installer can detect a downloaded marketplace copy, but it can't tell whether it's active or remove it for you.
 
-**To keep the installer's copy,** remove the AutoMem entry without the **Local** tag. With an MCP bridge, then [sign in](#mcp-bridge-with-oauth).
+**To keep the installer's copy,** remove the marketplace entry without the **Local** tag. With an MCP bridge, then [sign in](#mcp-bridge-with-oauth).
 
 **To keep the marketplace copy:**
 
-1. Select **Configure** on the marketplace copy and fill in [its form](#the-plugins-form). Do this first. A blank form uses the local connection saved in the installer's copy, which goes away in the next step.
-2. Disable the Local copy in **Customize**, or delete `~/.cursor/plugins/local/automem`.
-3. With an MCP bridge and no token in the form, [sign in](#mcp-bridge-with-oauth).
+1. Select **Configure** and fill in [its form](#the-plugins-form) first. A blank **AutoMem** form can use the installer's saved local connection, which goes away in the next step.
+2. Disable the Local copy in **Customize**. With both copies enabled, the marketplace **AutoMem** can take precedence over the installer's copy. **AutoMem (remote)** can run alongside it and duplicate every tool.
+3. For **AutoMem (remote)** with OAuth, [sign in](#mcp-bridge-with-oauth).
 4. Open a new Agent chat and ask the question again.
 
 ### The plugin's form
 
-Only the marketplace copy has this form. Fill in one pair of fields:
+Each marketplace plugin has its own form. Choose one plugin and fill in its two fields.
 
-| Connection | Field | What to enter |
+| Plugin | Field | What to enter |
 |---|---|---|
-| **MCP bridge** | **Remote MCP URL** | `https://your-mcp-bridge.up.railway.app/mcp`, with your own bridge's address |
-| | **Remote MCP token** | Leave it empty to sign in with OAuth. Fill it only if your bridge has no OAuth |
-| **Local** | **AutoMem API URL** | `http://127.0.0.1:8001` for local Docker, or your server's address without `/mcp` |
+| **AutoMem (remote)** | **Remote MCP URL (required)** | `https://your-mcp-bridge.up.railway.app/mcp`, with your own bridge's address |
+| | **API token (leave blank for OAuth)** | Leave it empty to sign in with OAuth. Fill it only for a bridge without OAuth sign-in |
+| **AutoMem** | **AutoMem API URL** | `http://127.0.0.1:8001` for local Docker, or your server's address without `/mcp` |
 | | **AutoMem API key** | Your [API token](#find-your-api-token) |
 
-When **Remote MCP URL** is filled, Cursor uses the bridge and ignores the API URL and key.
-
-If you see no **Remote MCP URL** field, Cursor still has an older form. Refresh the marketplace, or remove it and add it again. Have your URL and key ready, because removing the plugin can delete what you saved.
+If the catalog lists only one plugin, or a single form has both URL fields, refresh the marketplace. Removing and adding it again can erase saved settings, so have your URL and key ready first.
 
 ---
 
 ## Installation
+
+### Install from the marketplace
+
+1. Open **Settings → Customize → Browse Marketplace** in Grok Build. If AutoMem is missing, use **Add Marketplace** to open **Import Marketplace**. Set **Repository** to `https://github.com/verygoodplugins/mcp-automem` and **Scope** to **User**. Use the full URL. The short GitHub name can give an `[invalid_argument]` error.
+   <img src="/img/docs/grok-build-marketplace.png" width="1200" height="214" loading="lazy" alt="AutoMem and AutoMem (remote) side by side in Grok Build. The remote plugin on the right is already connected." />
+
+2. Choose **AutoMem (remote)** for an [MCP bridge with OAuth](/docs/getting-started/choose-your-connection/#turn-on-oauth). Open **Configure**. Fill in **Remote MCP URL** with your bridge's HTTPS address ending in `/mcp`, even if the form calls it optional. Leave **Remote MCP token** (or **API token**) empty and click **Save**.
+   <img src="/img/docs/grok-build-remote.png" width="560" height="400" loading="lazy" alt="AutoMem (remote) configuration with https://memory.example.com/mcp entered and the token field empty for OAuth" />
+
+3. Under **Customize → AutoMem (remote) → memory**, sign in. On your bridge’s page, choose **Read and write** if you want to save memories. Enter your [API token](#find-your-api-token) and select **Connect**.
+4. Ask a new Agent chat to recall a memory. If you also use Grok Bot, [sign in to the synced plugin there](/docs/platforms/grok/#sign-in-to-the-synced-plugin).
+
+For local Docker or a hosted API without a bridge, choose **AutoMem** instead and enter the [API URL and key](#the-plugins-form). Skip the OAuth steps. Neither marketplace plugin needs a second install from the terminal.
 
 ### Method 1: Guided Installer — Plugin Mode (Recommended)
 
@@ -101,14 +116,14 @@ The guided installer defaults to `--cursor-mode plugin`, which copies the bundle
 npx @verygoodplugins/mcp-automem install
 ```
 
-Answer **Yes** when it asks to install the Cursor plugin. If it doesn't find Cursor, answer **y** to "Connect any other AI tools too?" and pick Cursor from the list. If it finds no tools at all, the list comes up by itself. The installer copies the plugin (MCP server, Cursor-native `sessionStart` recall hook, and always-on rule) from `plugins/automem/`. Re-running the installer replaces the plugin with the current release. The installer refuses to replace a symlink at that path, or a directory there that is not the AutoMem plugin.
+Answer **Yes** when it asks to install the Cursor plugin. If it doesn't find Cursor, answer **y** to "Connect any other AI tools too?" and pick **Grok Build desktop app (formerly Cursor)** from the list. If it finds no tools at all, the list comes up by itself. The installer copies the plugin (MCP server, Cursor-native `sessionStart` recall hook, and always-on rule) from `plugins/automem/`. To update this copy, run `npx @verygoodplugins/mcp-automem@latest install` again. The installer refuses to replace a symlink at that path, or a directory there that is not the AutoMem plugin.
 
 The installer also saves your connection in the plugin. What is left to do is in [Finish setup after the installer](#finish-setup-after-the-installer).
 
-Cursor gets all six tools, `delete_memory` included. The plugin asks Cursor to leave `delete_memory` out, but Cursor 3.36.4 lists and enables it anyway. Switch it off in Cursor if you don't want the model to use it.
+With full access, Cursor gets all six tools, `delete_memory` included. The plugin asks Cursor to leave `delete_memory` out, but Cursor 3.36.4 lists and enables it anyway. Switch it off in Cursor if you don't want the model to use it.
 
 :::note[Avoiding double-registration]
-If the installer finds a file-mode install alongside the plugin (an AutoMem entry in `~/.cursor/mcp.json` or the marked `.cursor/rules/automem.mdc`), it offers to remove the file install to avoid loading AutoMem twice. In a `--yes` run it prints a warning with the uninstall command instead. Remove a project-level `.cursor/mcp.json` AutoMem entry by hand — no installer writes it.
+If the installer finds a file-mode install alongside the plugin (an AutoMem entry in `~/.cursor/mcp.json` or the marked `.cursor/rules/automem.mdc`), it offers to remove the file install to avoid loading AutoMem twice. For a local connection, `--yes` warns instead. When switching to or from a bridge, `--yes` can remove the other installer-managed setup. It flags changed project files for manual cleanup. Remove a project-level `.cursor/mcp.json` AutoMem entry by hand — no installer writes it.
 :::
 
 ### Method 2: Guided Installer — Files Mode
@@ -119,7 +134,7 @@ Pass `--cursor-mode files` to use the classic file-based approach instead:
 npx @verygoodplugins/mcp-automem install --cursor-mode files
 ```
 
-This writes the same files as the standalone `cursor` command (see below). If the AutoMem plugin is already installed, an interactive run offers to remove it; a `--yes` run leaves it and warns.
+This writes the same files as the standalone `cursor` command (see below). If the AutoMem plugin is already installed, an interactive run offers to remove it; a local-only `--yes` run leaves it and warns.
 
 ### Method 3: Standalone CLI Installer — Files Mode
 
@@ -171,7 +186,7 @@ Use Cursor's deeplink URL scheme to install the MCP server in one click:
 cursor://anysphere.cursor-deeplink/mcp/install?name=memory&config=eyJ...
 ```
 
-The base64-encoded config contains your endpoint and API key. Find the current deeplink in the [AutoMem README](https://github.com/verygoodplugins/mcp-automem).
+The link uses the default local URL and empty key fields. Set `AUTOMEM_API_KEY` in the [MCP configuration](#mcp-server-configuration) before using it. Never put a real key in a deeplink. Find the current deeplink in the [AutoMem README](https://github.com/verygoodplugins/mcp-automem).
 
 :::note
 The deeplink only configures `~/.cursor/mcp.json`. You still need to run the CLI installer (Methods 2–3) to add the `.mdc` rule file and session-start hook.
@@ -198,7 +213,7 @@ Manually edit or create `~/.cursor/mcp.json`:
 }
 ```
 
-For local development with the Docker Compose defaults (the token is `test-token` unless you set `AUTOMEM_API_TOKEN`):
+For local development with the source checkout’s Docker Compose defaults (the token is `test-token` unless you set `AUTOMEM_API_TOKEN`):
 
 ```json
 {
@@ -230,7 +245,7 @@ The CLI installer detects the server name and generates the `.mdc` file with the
 
 ## Rule File Structure
 
-After running the installer, `.cursor/rules/automem.mdc` is created with `alwaysApply: true` so Cursor applies the rules to all conversations in the project.
+In files mode, `.cursor/rules/automem.mdc` is created with `alwaysApply: true` so Cursor applies the rules to all conversations in the project.
 
 ### Two-Phase Recall and Three Storage Triggers
 
@@ -376,6 +391,8 @@ The rule file prescribes graceful degradation:
 ## Troubleshooting
 
 ### Tools not available in Cursor
+
+In plugin mode, check [the connection in Customize](#finish-setup-after-the-installer) first. The checks below apply to **files mode**.
 
 1. Check that `~/.cursor/mcp.json` exists and is valid JSON
 2. Restart Cursor after editing `mcp.json`

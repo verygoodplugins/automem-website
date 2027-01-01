@@ -51,7 +51,7 @@ sequenceDiagram
 
     Worker->>Vector: search(embedding, limit=5, threshold=0.8)
     Vector-->>Worker: similar_memories
-    Worker->>Graph: CREATE SIMILAR_TO edges<br/>SET strength = cosine_score
+    Worker->>Graph: CREATE SIMILAR_TO edges<br/>SET score = cosine_score
 
     Worker->>Graph: MATCH memories by type<br/>Detect pattern keywords
     Worker->>Graph: MERGE Pattern node<br/>CREATE EXEMPLIFIES edges
@@ -229,7 +229,7 @@ Creates bidirectional edges between semantically similar memories using Qdrant v
 **Semantic Linking Flow:**
 1. Query Qdrant for the memory's embedding (if available)
 2. Search for similar vectors above the similarity threshold
-3. Create `SIMILAR_TO` edges in FalkorDB with `strength = cosine_score`
+3. Create `SIMILAR_TO` edges in FalkorDB with `score = cosine_score`
 4. Links are bidirectional (both directions created)
 
 **Configuration:**
@@ -237,30 +237,16 @@ Creates bidirectional edges between semantically similar memories using Qdrant v
 - `ENRICHMENT_SIMILARITY_THRESHOLD` — Minimum cosine similarity (default: 0.8)
 
 :::note
-Semantic linking depends on the embedding worker having already generated a vector for the memory. The enrichment worker may query Qdrant using existing embeddings if the new memory's embedding is still pending.
+Semantic linking depends on the embedding worker having already generated a vector for the memory. If the vector is missing when the worker checks Qdrant, it skips semantic links for that run.
 :::
 
 ### Pattern Detection (EXEMPLIFIES)
 
 Discovers recurring themes by analyzing memories of the same type and linking them to shared `Pattern` nodes.
 
-**Pattern Detection Algorithm:**
-1. Load recent memories of the same `type`
-2. Extract key term frequencies (TF-IDF-style counting)
-3. Identify terms appearing in multiple memories above threshold
-4. `MERGE` a `Pattern` node identified by slugified theme name
-5. Create `EXEMPLIFIES` edge from memory to pattern node
+The [pattern detector](https://github.com/verygoodplugins/automem/blob/d8cdaa09a8577a0112b926a04e6376194d4383ab/automem/enrichment/runtime_helpers.py#L109-L192) classifies the content and finds up to ten other memories of that type with confidence above 0.5. If it finds at least three, it counts words of four or more letters across those texts and the current memory, skipping stop words.
 
-**Pattern node properties:**
-- `pattern_id` — Unique identifier (slugified theme)
-- `occurrences` — Counter incremented each time the pattern is detected
-- `first_seen` — Timestamp of first occurrence
-- `last_reinforced` — Timestamp of most recent occurrence
-
-**EXEMPLIFIES relationship properties:**
-- `pattern_type` — Memory type that exemplifies the pattern
-- `confidence` — Detection confidence score
-- `key_terms` — Array of keywords that define the pattern
+The worker merges a `Pattern` node by `type`, records the five most frequent terms in `key_terms` and links the current memory to it with `EXEMPLIFIES`. The node tracks `id`, `content`, `confidence`, `observations`, `created_at` and `updated_at`. Each new link counts once toward `observations`. The edge stores `confidence`, `updated_at` and an `observation_counted` flag.
 
 ---
 

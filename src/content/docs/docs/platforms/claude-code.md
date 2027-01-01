@@ -8,7 +8,7 @@ sidebar:
 Claude Code integration provides persistent memory through a direct MCP connection plus instruction-based memory rules. Hooks prompt recall at session start and observe `store_memory` calls; durable facts are stored by the model per the shared memory policy, not by mechanical capture hooks. CLAUDE.md rules guide when and how to use the memory tools.
 
 :::tip[Plugin is the recommended path again]
-The v0.14 deprecation of the Claude Code **plugin** was **reversed** in June 2026 — the plugin is once again the recommended install path (enable-time config prompts, marketplace updates, atomic uninstall). The `npx @verygoodplugins/mcp-automem claude-code` CLI installer is the supported **settings-level** alternative and the migration/cleanup path for older installs. Nothing is scheduled for removal. See the upstream [DEPRECATION.md](https://github.com/verygoodplugins/mcp-automem/blob/main/DEPRECATION.md).
+The v0.14 deprecation of the Claude Code **plugin** was **reversed** in June 2026 — the plugin is once again the recommended install path (enable-time config prompts, marketplace updates, atomic uninstall). The `npx @verygoodplugins/mcp-automem claude-code` CLI installer is the supported **settings-level** alternative and the migration/cleanup path for older installs. Nothing is scheduled for removal. See the upstream [DEPRECATION.md](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/DEPRECATION.md).
 :::
 
 **Two installation paths:**
@@ -39,7 +39,7 @@ This needs `mcp-automem` 0.20.0 or later and a bridge with [OAuth turned on](/do
 
 It works when Claude Code calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
 
-To use AutoMem in Claude on the web, desktop and phone too, open the link that the installer prints at the end (`mcp-automem` 0.21.0 or later). Claude shows its **Add custom connector** dialog with your bridge filled in. The installer leaves the link out if it finds a connector for that bridge on your account, or if the bridge's address is a local name or an IP address. To add the connector without the installer, see [Connect Claude.ai Web](/docs/platforms/claude-web/#connect-claudeai-web).
+**Also want memory in Claude on the web or your phone?** After an OAuth install, `mcp-automem` 0.21.0 or later can offer a link to [add the Claude connector](/docs/platforms/claude-web/#connect-claudeai-web). It fills in the name and public HTTPS bridge URL. Sign in there separately. The installer skips the link if it detects an existing connector for that bridge, or if the bridge's address is a local name or an IP address.
 
 To move from a local connection to a bridge, run the installer again:
 
@@ -66,7 +66,7 @@ It is the `AUTOMEM_API_TOKEN` of your AutoMem server. The sign-in page and the *
 
 - **Railway:** open the `automem` service, then **Variables**.
 - **Docker, set up by the installer:** look in `~/.automem/server/.env`.
-- **Docker Compose, started by hand:** it is `test-token` unless you set your own.
+- **Downloaded Compose file:** use the key you set in `.env` beside `compose.yaml`. Only the source checkout defaults to `test-token`.
 - **InstaPods:** it is the key in the email you got.
 
 Never put the token in a URL. If you don't know which connection you have, see [Choose Your Connection](/docs/getting-started/choose-your-connection/).
@@ -77,10 +77,23 @@ Never put the token in a URL. If you don't know which connection you have, see [
 
 ### Method 1: Plugin Installation (Recommended)
 
-```bash
+Start `claude` in a terminal and enter these in that session:
+
+```text
 /plugin marketplace add verygoodplugins/mcp-automem
 /plugin install automem@verygoodplugins-mcp-automem
 ```
+
+At the normal shell prompt they fail with `no such file or directory: /plugin`. To stay in the shell, use the guided installer, `npx @verygoodplugins/mcp-automem@latest install`, which installs the plugin and saves your URL and API key. Or run the same two steps by hand:
+
+```bash
+claude plugin marketplace add verygoodplugins/mcp-automem
+claude plugin install automem@verygoodplugins-mcp-automem
+```
+
+The `claude plugin` commands don't ask for your URL and key. Enter them with `/plugin configure automem@verygoodplugins-mcp-automem` in a `claude` session.
+
+**Using Claude Code in the Claude desktop app?** Install the plugin from a terminal in one of these ways, then start a new session in the app. Its local sessions read the same settings, so the plugin loads there too. All of these ways need the `claude` command. If your terminal can't find it, [install Claude Code](https://code.claude.com/docs/en/setup) first. For chats in Claude Desktop, see [Claude Desktop](/docs/platforms/claude-desktop/) instead.
 
 This installs the plugin to `~/.claude/plugins/automem@marketplace-name/` with the following structure:
 
@@ -108,7 +121,7 @@ This installs the plugin to `~/.claude/plugins/automem@marketplace-name/` with t
 The plugin registers three slash commands and configures the MCP server automatically. Its `hooks.json` registers two hooks: SessionStart (the recall prompt) and PostToolUse (tracks `store_memory` calls). `stop-nudge.sh` ships with the plugin, but `hooks.json` does not register a Stop hook.
 
 :::note
-The plugin bundles the MCP server, hooks, and skill. Prefer to manage `~/.claude/settings.json` yourself? Use the CLI installer in Method 2. To move an existing settings-level install onto the plugin, see the [migration guide](https://github.com/verygoodplugins/mcp-automem/blob/main/DEPRECATION.md).
+The plugin bundles the MCP server, hooks, and skill. Prefer to manage `~/.claude/settings.json` yourself? Use the CLI installer in Method 2. To move an existing settings-level install onto the plugin, see the [migration guide](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/DEPRECATION.md).
 :::
 
 ### Update the plugin
@@ -132,7 +145,7 @@ For the remote plugin, put `automem-remote` in the second command. A session tha
 
 `automem` runs a local server. `automem-remote` has the same hooks, skill and commands, but connects to your [MCP bridge](/docs/architecture/mcp-bridge/). It needs `mcp-automem` 0.20.0 or later. The installer sets it up when you pass `--mcp-url`. By hand:
 
-1. In Claude Code, run:
+1. In a `claude` session, not at the shell prompt, run:
 
    ```text
    /plugin marketplace add verygoodplugins/mcp-automem
@@ -182,7 +195,7 @@ This entry is for a local connection. Replace the URL and key with your own, and
 }
 ```
 
-For local development with the Docker Compose defaults (the token is `test-token` unless you set `AUTOMEM_API_TOKEN`):
+For local development with the source checkout’s Docker Compose defaults (the token is `test-token` unless you set `AUTOMEM_API_TOKEN`):
 
 ```json
 {
@@ -236,7 +249,7 @@ It also merges the following into `permissions.allow` (assuming server named `"m
 }
 ```
 
-Pre-authorizing tools prevents Claude Code from asking permission on every tool use.
+These settings-level permissions include deletion for a local server named `memory`. Remove the `delete_memory` line from the allow list if you want Claude to ask first. The guided plugin setup leaves deletion out of its automatic approvals.
 
 #### Step 3: Add memory rules to CLAUDE.md
 
@@ -396,7 +409,7 @@ Store a decision, insight, or pattern:
 
 ## Tagging Strategy
 
-Use bare tags only. Do not add a platform tag (such as `claude-code`) or date tags, and do not author `entity:*:*` tags, which the server injects. The plugin's memory-management skill and `/memory-store` command state the platform-tag and date-tag ban. The `CLAUDE.md` rules template says `automem`, not `project/automem`, and not to author `entity:*:*` tags, and does not mention platform or date tags.
+Use bare tags only. Do not add a platform tag (such as `claude-code`) or date tags, and do not author `entity:*:*` tags, which the server injects. The plugin skill, `/memory-store` command and [Claude Code rules template](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/templates/CLAUDE_MD_MEMORY_RULES.md) all follow this convention.
 
 1. One category tag when applicable: `preference`, `decision`, `pattern`, `bugfix`, `solution`, `milestone`, `deployment`, `build`, or `test`
 2. The bare project slug when the memory is project-specific (omit it when the slug collides with a common topic word)
