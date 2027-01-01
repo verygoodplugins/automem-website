@@ -18,7 +18,7 @@ The ChatGPT desktop app, Codex CLI and the Codex IDE extension [share the same M
 npx @verygoodplugins/mcp-automem@latest install --clients codex
 ```
 
-Restart ChatGPT desktop, then type `/mcp` in a chat to see the connected servers. To check it, ask "What do you remember about me?"
+Restart ChatGPT desktop, then type `/mcp` in a chat to see the connected servers. AutoMem is listed as `memory`. To check it, ask "What do you remember about me?"
 
 The [AutoMem marketplace plugin for ChatGPT desktop](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/plugins/automem/README.md#codex-and-grok-build) adds memory instructions and skills only. It needs a separate MCP connection.
 

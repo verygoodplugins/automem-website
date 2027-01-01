@@ -80,8 +80,11 @@ test('What is AutoMem? is short, plain and leads to Quick Start', async () => {
 test('What is AutoMem? says which apps need the cloud', async () => {
   const page = await readDoc('overview.md');
 
+  const [local, cloud] = page.match(/^\| \*\*Works with\*\* \|(.+)\|$/mu)[1].split('|');
   // ChatGPT desktop shares ~/.codex/config.toml with Codex, so it works with a local server.
-  assert.match(page, /ChatGPT or Claude on the web or your phone/u);
+  assert.match(local, /Claude Desktop and ChatGPT desktop/u);
+  assert.doesNotMatch(local, /web|phone/u);
+  assert.match(cloud, /ChatGPT or Claude on the web or your phone/u);
   assert.match(page, /your AI app still sees/iu);
 });
 
