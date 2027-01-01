@@ -39,7 +39,7 @@ This needs `mcp-automem` 0.20.0 or later and a bridge with [OAuth turned on](/do
 
 It works when Claude Code calls `recall_memory` without an authentication error. An empty answer is fine on a new server.
 
-**Also want memory in Claude on the web or your phone?** After an OAuth install, `mcp-automem` 0.21.0 can offer a link to [add the Claude connector](/docs/platforms/claude-web/#connect-claudeai-web). It fills in the name and public HTTPS bridge URL. Sign in there separately. The installer skips the link if it detects an existing connector for that bridge.
+**Also want memory in Claude on the web or your phone?** After an OAuth install, `mcp-automem` 0.21.0 or later can offer a link to [add the Claude connector](/docs/platforms/claude-web/#connect-claudeai-web). It fills in the name and public HTTPS bridge URL. Sign in there separately. The installer skips the link if it detects an existing connector for that bridge, or if the bridge's address is a local name or an IP address.
 
 To move from a local connection to a bridge, run the installer again:
 
