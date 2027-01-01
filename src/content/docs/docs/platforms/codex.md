@@ -8,7 +8,7 @@ sidebar:
 The guided installer connects Codex on this computer to AutoMem. Run `npx @verygoodplugins/mcp-automem@latest install --clients codex` from your project. The [marketplace plugin](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/plugins/automem/README.md#codex-and-grok-build) adds memory instructions and skills only. You still need a working MCP connection.
 
 The integration consists of two components:
-1. **MCP server configuration** in `~/.codex/config.toml`
+1. **MCP server configuration** in `~/.codex/config.toml`. The [ChatGPT desktop app](/docs/platforms/chatgpt/#chatgpt-desktop) and the Codex IDE extension read the same file
 2. **Memory rules** in `AGENTS.md` (project-specific or global)
 
 ---

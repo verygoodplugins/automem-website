@@ -5,7 +5,7 @@ description: How research on graph retrieval, connected notes and long documents
 
 How do you find a decision when the question names only the problem it solved? AutoMem combines similarity search with explicit links between memories. Four papers explore related ideas. Their experiments evaluate their own systems. For measurements of AutoMem itself, see [Performance Validation](#performance-validation).
 
-For practical deployment guidance, see [Getting Started](/docs/getting-started/introduction/). For system architecture details, see [System Architecture](/docs/architecture/overview/).
+For practical deployment guidance, see [Quick Start](/docs/getting-started/quick-start/). For system architecture details, see [System Architecture](/docs/architecture/overview/).
 
 ## The Problem: Traditional RAG Limitations
 

@@ -168,7 +168,7 @@ test('Docker guide escapes the EMBEDDING_PROVIDER value pipes and lists ollama',
 });
 
 test('every page listing EMBEDDING_PROVIDER values includes ollama', async () => {
-  for (const path of ['overview.md', 'getting-started/docker.md', 'deployment/docker.md']) {
+  for (const path of ['architecture/components.md', 'getting-started/docker.md', 'deployment/docker.md']) {
     const page = await readDoc(path);
     const listings = page.split('\n').filter((line) => /auto[`\\/|, ]+(?:\\?\|)?\s*`?voyage/u.test(line));
 
@@ -292,7 +292,7 @@ test('no enrichment retry statement in the docs is limited to forced jobs', asyn
   const memoryModel = await readDoc('core-concepts/memory-model.md');
   assert.match(memoryModel, /Every job is retried\. Before v0\.17\.0 only jobs from `POST \/enrichment\/reprocess` were/u);
 
-  const overview = await readDoc('overview.md');
+  const overview = await readDoc('architecture/components.md');
   assert.doesNotMatch(overview, /Failed jobs remain in queue with retry tracking/u);
   assert.match(overview, /retried up to `ENRICHMENT_MAX_ATTEMPTS`; after that, `POST \/enrichment\/reprocess` re-queues memories that were not enriched/u);
 
@@ -455,7 +455,7 @@ test('docs spell Google Antigravity consistently', async () => {
   assert.match(page, /UI\["Antigravity UI"\]/u);
   assert.match(page, /^### Tools not appearing in Antigravity$/mu);
 
-  const overview = await readDoc('overview.md');
+  const overview = await readDoc('architecture/components.md');
   assert.match(overview, /AG\["Google Antigravity"\]/u);
   assert.match(overview, /- \*\*\[Google Antigravity\]\(\/docs\/platforms\/antigravity\/\)\*\*/u);
 });

@@ -33,6 +33,8 @@ jobs:
         run: npm run build
         env:
           NODE_OPTIONS: '--max-old-space-size=8192'
+          # For the star count in the header. GitHub limits anonymous requests.
+          GITHUB_TOKEN: ${{ github.token }}
 
       # Must stay between the build and the deploy. If it fails, nothing is
       # deployed. The fingerprint is EmDash's hash of the Cloudflare account and

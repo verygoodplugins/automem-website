@@ -18,7 +18,9 @@ const HOSTS = {
   'Claude Code': EVERY, 'Claude Desktop': EVERY, Codex: EVERY, 'Grok Build desktop (formerly Cursor)': EVERY, 'Grok Build CLI': EVERY,
   'Copilot CLI': EVERY, 'Copilot in VS Code': EVERY, Hermes: EVERY, Antigravity: EVERY,
   'Claude.ai and mobile': ['No', 'Yes', 'Yes', 'Remote, OAuth'],
-  'ChatGPT on the web': ['No', 'Yes', 'No', 'Remote, OAuth'],
+  // OpenAI's docs: the desktop app, Codex CLI and IDE extension share ~/.codex/config.toml.
+  'ChatGPT desktop': EVERY,
+  'ChatGPT on the web and your phone': ['No', 'Yes', 'No', 'Remote, OAuth'],
   'grok.com': ['No', 'Yes', 'No', 'Remote, OAuth'],
   // OAuth confirmed via the automem-remote plugin syncing from Cursor; header auth unverified.
   'Grok Bot': ['Yes', 'Yes', 'Unverified', 'Remote, OAuth'],
@@ -82,9 +84,9 @@ test('the guide and the Grok page document that Grok Bot OAuth is confirmed via 
 test('everything links here, and the old ChatGPT anchor survives', async () => {
   const url = '/docs/getting-started/choose-your-connection/';
   assert.match(await repo('astro.config.mjs'),
-    /quick-start' \},\n\s+\{ label: 'Choose Your Connection', slug: 'docs\/getting-started\/choose-your-connection' \}/u);
+    /label: 'Hosting',\n\s+collapsed: true,\n\s+items: \[\n\s+\{ label: 'Choose Your Connection', slug: 'docs\/getting-started\/choose-your-connection' \}/u);
   assert.ok((await repo('public/llms.txt')).includes(`https://automem.ai${url}`));
-  for (const path of ['getting-started/quick-start.md', 'getting-started/introduction.md', 'overview.md', 'architecture/mcp-bridge.md']) {
+  for (const path of ['getting-started/quick-start.md', 'getting-started/introduction.md', 'overview.md', 'architecture/components.md', 'architecture/mcp-bridge.md']) {
     assert.ok((await readDoc(path)).includes(url), path);
   }
   for (const { path, text } of await listDocs()) assert.doesNotMatch(text, /chatgpt\/#turn-on-oauth/u, path);

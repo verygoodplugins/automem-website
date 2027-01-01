@@ -8,7 +8,7 @@ import { isPinnedSha } from './helpers/source-pins.mjs';
 // published AutoMem and mcp-automem releases.
 const pages = [
   'deployment/railway.md',
-  'overview.md',
+  'architecture/components.md',
   'reference/api/relationships.md',
   'reference/configuration.md',
 ];
@@ -43,7 +43,7 @@ test('relationships source note points associate_memories at src/mcp-surface.ts'
 });
 
 test('overview describes require_api_token as a before_request call, not a decorator', async () => {
-  const page = await readPage('overview.md');
+  const page = await readPage('architecture/components.md');
   assert.doesNotMatch(page, /`require_api_token` decorator/u);
   assert.match(page, /which an `@app\.before_request` hook calls/u);
   assert.match(page, /`X-Admin-Token` \(or `X-Admin-Api-Key`\) header/u);

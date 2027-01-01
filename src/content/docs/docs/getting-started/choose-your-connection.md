@@ -90,7 +90,7 @@ Pick in this order:
 2. **A bridge with OAuth on, and an app that can sign in, means Remote, OAuth.**
 3. **If your app can run the local MCP server, use Local as the fallback.** For a cloud-only app, [turn on OAuth](#turn-on-oauth) or use a header if the app supports one.
 
-Web apps such as ChatGPT, grok.com and Claude.ai can't use Local, so turn on OAuth on your bridge first. Claude.ai can also send a header. An app that can neither sign in nor run `npx`, such as ElevenLabs, needs Remote, header.
+Web and phone apps, such as ChatGPT on the web, grok.com and Claude.ai, can't use Local, so turn on OAuth on your bridge first. Claude.ai can also send a header. An app that can neither sign in nor run `npx`, such as ElevenLabs, needs Remote, header.
 
 Up to `mcp-automem` 0.19, the installer sets up Local only. For a remote mode, add the bridge's `/mcp` URL in the app itself. These pages have the steps: [Claude.ai and Claude Desktop](/docs/platforms/claude-web/), [ChatGPT](/docs/platforms/chatgpt/), [grok.com](/docs/platforms/grok/#remote-mcp-bridge), [ElevenLabs](/docs/platforms/elevenlabs/) and the [Copilot coding agent](/docs/platforms/github-copilot/). For any other app, follow its own documentation for adding a remote MCP server.
 
@@ -113,7 +113,7 @@ npx @verygoodplugins/mcp-automem@latest install --target local
 
 Before `mcp-automem` 0.20.0, the Claude Code plugin doesn't get the token. In Claude Code, run `/plugin configure automem@verygoodplugins-mcp-automem` and enter it as the API key.
 
-Claude on the web, ChatGPT and other cloud apps can't reach an address on your machine. To use those, [deploy AutoMem online](/docs/deployment/railway/) first.
+Claude Desktop and ChatGPT desktop can reach an address on your machine. Claude and ChatGPT on the web or your phone, and other cloud apps, can't. To use those cloud apps, [deploy AutoMem online](/docs/deployment/railway/) first.
 
 ---
 
@@ -182,7 +182,8 @@ The table includes manual connections as well as installer options. Use `cursor`
 | [Claude.ai and mobile](/docs/platforms/claude-web/) | No | Yes | Yes | Remote, OAuth |
 | [Grok Build desktop (formerly Cursor)](/docs/platforms/cursor/) | Yes | Yes | Yes | Remote, OAuth |
 | [Codex](/docs/platforms/codex/) | Yes | Yes | Yes | Remote, OAuth |
-| [ChatGPT on the web](/docs/platforms/chatgpt/) | No | Yes | No | Remote, OAuth |
+| [ChatGPT desktop](/docs/platforms/chatgpt/#chatgpt-desktop) | Yes, shares Codex's settings | Yes | Yes | Remote, OAuth |
+| [ChatGPT on the web and your phone](/docs/platforms/chatgpt/) | No | Yes | No | Remote, OAuth |
 | [Grok Build CLI](/docs/platforms/grok/#grok-build) | Yes | Yes | Yes | Remote, OAuth |
 | [grok.com](/docs/platforms/grok/#remote-mcp-bridge) | No | Yes | No | Remote, OAuth |
 | [Grok Bot](/docs/platforms/grok/#grok-bot) | Yes, public API URL only | Yes, via `automem-remote` plugin | Unverified | Remote, OAuth |
@@ -194,7 +195,7 @@ The table includes manual connections as well as installer options. Use `cursor`
 | [OpenClaw](/docs/platforms/openclaw/) | Yes | Yes | Yes | Local |
 | [ElevenLabs Agents](/docs/platforms/elevenlabs/) | No | No | Yes | Remote, header |
 
-"Unverified" means nobody has confirmed it with AutoMem yet. For OpenClaw and Antigravity, the remote "Yes" comes from the vendor's documentation and has not been run against AutoMem. The AutoMem installer and plugin support only Local for OpenClaw. For Grok Bot, [install AutoMem (remote) in Grok Build desktop](/docs/platforms/cursor/#install-from-the-marketplace). The plugin syncs automatically. [Sign in again in Grok Bot](/docs/platforms/grok/#sign-in-to-the-synced-plugin). The older command-based route ran on the Bot computer, but the new local plugin has not been verified there.
+"Unverified" means nobody has confirmed it with AutoMem yet. For OpenClaw, Antigravity and ChatGPT desktop, the remote "Yes" comes from the vendor's documentation and has not been run against AutoMem. The AutoMem installer and plugin support only Local for OpenClaw. For Grok Bot, [install AutoMem (remote) in Grok Build desktop](/docs/platforms/cursor/#install-from-the-marketplace). The plugin syncs automatically. [Sign in again in Grok Bot](/docs/platforms/grok/#sign-in-to-the-synced-plugin). The older command-based route ran on the Bot computer, but the new local plugin has not been verified there.
 
 "Public API URL only" means the package runs on a cloud machine, so `localhost` there isn't your computer. Give it the public `https://` address of your AutoMem API.
 

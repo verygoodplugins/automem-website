@@ -1,14 +1,33 @@
 ---
 title: ChatGPT
-description: Connect ChatGPT to AutoMem through the remote MCP bridge with OAuth sign-in.
+description: Connect ChatGPT desktop to AutoMem on your computer, or ChatGPT on the web and your phone through the MCP bridge.
 sidebar:
   order: 5
 ---
 
-ChatGPT connects to AutoMem through a **remote MCP bridge** — a separately deployed HTTP service that translates MCP protocol requests to AutoMem API calls. These steps cover a custom MCP server on the web. The [AutoMem marketplace plugin for ChatGPT desktop](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/plugins/automem/README.md#codex-and-grok-build) adds memory instructions and skills only. It needs a separate MCP connection.
+How you connect depends on which ChatGPT you use:
+
+- **ChatGPT desktop** can use AutoMem on your own computer. See [ChatGPT desktop](#chatgpt-desktop).
+- **ChatGPT on the web or your phone** can't reach your computer. It needs AutoMem in the cloud, with a **remote MCP bridge**: a separate service that passes requests to the AutoMem API. The rest of this page covers that setup.
+
+## ChatGPT desktop
+
+The ChatGPT desktop app, Codex CLI and the Codex IDE extension [share the same MCP settings](https://learn.chatgpt.com/docs/extend/mcp), in `~/.codex/config.toml`. Set up Codex and ChatGPT desktop is connected too, even if you don't use Codex itself:
+
+```bash
+npx @verygoodplugins/mcp-automem@latest install --clients codex
+```
+
+Restart ChatGPT desktop, then type `/mcp` in a chat to see the connected servers. AutoMem is listed as `memory`. To check it, ask "What do you remember about me?"
+
+The [AutoMem marketplace plugin for ChatGPT desktop](https://github.com/verygoodplugins/mcp-automem/blob/371bbefa84935daced05c380583f017fc7fd6e98/plugins/automem/README.md#codex-and-grok-build) adds memory instructions and skills only. It needs a separate MCP connection.
+
+## ChatGPT on the web and your phone
+
+**Check your plan before you pay for hosting.** OpenAI lets only some plans add a custom MCP server, and you have to add it on the web, not in the phone app. See [OpenAI's current rules](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
 
 :::note[Needs AutoMem v0.17.0 or later]
-ChatGPT signs in with OAuth, which the bridge supports from [v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0). Update the bridge before you start. Older versions have no safe way to connect ChatGPT, because it has no field for a request header and a token must never go in the URL.
+ChatGPT on the web signs in with OAuth, which the bridge supports from [v0.17.0](https://github.com/verygoodplugins/automem/releases/tag/v0.17.0). Update the bridge before you start. Older versions have no safe way to connect ChatGPT, because it has no field for a request header and a token must never go in the URL.
 :::
 
 ---
@@ -27,8 +46,8 @@ graph TB
     end
 ```
 
-- **Local MCP** (Claude Desktop, Cursor, Claude Code): AI platform → stdio → MCP server → AutoMem API
-- **Remote MCP** (ChatGPT, Claude.ai, ElevenLabs): AI platform → HTTPS → MCP bridge → AutoMem API
+- **Local MCP** (Claude Desktop, ChatGPT desktop, Grok Build desktop, Claude Code): AI platform → stdio → MCP server → AutoMem API
+- **Remote MCP** (ChatGPT on the web, Claude.ai, ElevenLabs): AI platform → HTTPS → MCP bridge → AutoMem API
 
 The MCP bridge is part of the AutoMem server repository (`mcp-sse-server/`), deployed separately from your local tools.
 
@@ -36,7 +55,7 @@ The MCP bridge is part of the AutoMem server repository (`mcp-sse-server/`), dep
 
 ## Prerequisites
 
-1. A deployed AutoMem service (see [deployment guide](/docs/getting-started/introduction/))
+1. A deployed AutoMem service (see [deployment guide](/docs/deployment/railway/))
 2. The MCP bridge deployed and accessible over HTTPS
 3. A ChatGPT account that can add a custom MCP server. OpenAI decides which plans can: see [Developer mode and MCP connectors](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-connectors)
 

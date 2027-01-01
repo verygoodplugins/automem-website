@@ -135,7 +135,7 @@ test('the sidebar and both platform lists link the Grok page', async () => {
   assert.match(introduction, /^- \[Grok Build CLI\]\(\/docs\/platforms\/grok\/#grok-build\)$/mu);
   assert.match(introduction, /\[grok\.com\]\(\/docs\/platforms\/grok\/#remote-mcp-bridge\)/u);
 
-  const overview = await readDoc('overview.md');
+  const overview = await readDoc('architecture/components.md');
   assert.match(overview, /- \*\*\[Grok Build CLI\]\(\/docs\/platforms\/grok\/#grok-build\)\*\*: `~\/\.grok\/config\.toml`/u);
   assert.match(overview, /- \*\*\[grok\.com\]\(\/docs\/platforms\/grok\/#remote-mcp-bridge\)\*\*/u);
 });

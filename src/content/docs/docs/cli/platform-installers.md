@@ -266,7 +266,7 @@ All modes also write an AutoMem rules block to `~/.hermes/SOUL.md`. See the [Her
 
 ## Remote MCP (Cloud Platforms)
 
-For cloud AI platforms that cannot run local processes (ChatGPT, Claude.ai, ElevenLabs), the AutoMem server includes a remote MCP bridge (see [`docs/MCP_SSE.md`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md)).
+For cloud AI platforms that cannot run local processes (ChatGPT on the web, Claude.ai, ElevenLabs), the AutoMem server includes a remote MCP bridge (see [`docs/MCP_SSE.md`](https://github.com/verygoodplugins/automem/blob/060b28054e47e3a667b3563a4fed99484739a370/docs/MCP_SSE.md)).
 
 The bridge exposes AutoMem tools over Streamable HTTP (recommended) with SSE (Server-Sent Events) as a legacy fallback, both compatible with remote MCP clients. Deploy it alongside the AutoMem backend — see [Railway Deployment](/docs/deployment/railway/) for the deployment setup.
 

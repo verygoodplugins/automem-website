@@ -1,6 +1,6 @@
 ---
-title: Introduction
-description: AutoMem is a persistent memory system for AI assistants. Deploy once, remember everywhere.
+title: How the Server and Client Fit Together
+description: AutoMem has two parts, a server that keeps the memories and a client that connects your AI apps to it.
 sidebar:
   order: 1
 ---
@@ -241,14 +241,14 @@ These AI platforms can start the MCP client themselves and talk to it over stdio
 - Claude Desktop (macOS, Windows, Linux)
 - [Grok Build desktop app (formerly Cursor)](/docs/platforms/cursor/)
 - Claude Code
-- OpenAI Codex
+- OpenAI Codex, and [ChatGPT desktop](/docs/platforms/chatgpt/#chatgpt-desktop), which shares its settings
 - [GitHub Copilot](/docs/platforms/github-copilot/)
 - [Grok Build CLI](/docs/platforms/grok/#grok-build)
 - [Google Antigravity](/docs/platforms/antigravity/)
 - OpenClaw
 - [Hermes](/docs/platforms/hermes/) (Nous Research terminal agent — MCP tools, native memory provider, or both)
 
-Cloud AI platforms (ChatGPT, Claude Web/Mobile, [grok.com](/docs/platforms/grok/#remote-mcp-bridge), [Grok Bot](/docs/platforms/grok/#grok-bot), ElevenLabs) connect via a remote MCP bridge deployed alongside the AutoMem server. Grok Bot picks up the **AutoMem (remote)** marketplace plugin from Grok Build desktop and needs its own OAuth sign-in.
+Cloud AI platforms (ChatGPT and Claude on the web or your phone, [grok.com](/docs/platforms/grok/#remote-mcp-bridge), [Grok Bot](/docs/platforms/grok/#grok-bot), ElevenLabs) connect via a remote MCP bridge deployed alongside the AutoMem server. Grok Bot picks up the **AutoMem (remote)** marketplace plugin from Grok Build desktop and needs its own OAuth sign-in.
 
 Most of the platforms in the first list can use the bridge too. [Choose Your Connection](/docs/getting-started/choose-your-connection/) shows what each one supports and which mode to start with.
 

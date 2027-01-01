@@ -21,7 +21,7 @@ const SOURCE_CONTROLLED_BENCHMARK_SURFACES = [
   "src/content/blog/12-benchmarking-honesty/index.md",
   "src/content/docs/docs/core-concepts/consolidation.md",
   "src/content/docs/docs/core-concepts/hybrid-search.md",
-  "src/content/docs/docs/overview.md",
+  "src/content/docs/docs/architecture/components.md",
   "src/content/docs/docs/research.md",
   "src/data/benchmarks.json",
   "src/lib/benchmarks.mjs",
@@ -56,8 +56,8 @@ test("local CMS blog posts have no removed benchmark bundle references", async (
     throw error;
   }
 
-  const { default: Database } = await import("better-sqlite3");
-  const db = new Database(LOCAL_EMDASH_DB, { readonly: true, fileMustExist: true });
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(LOCAL_EMDASH_DB, { readOnly: true });
 
   try {
     const placeholders = CMS_BLOG_SLUGS.map(() => "?").join(", ");
