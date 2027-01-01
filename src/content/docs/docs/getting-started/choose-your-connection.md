@@ -113,7 +113,7 @@ npx @verygoodplugins/mcp-automem@latest install --target local
 
 Before `mcp-automem` 0.20.0, the Claude Code plugin doesn't get the token. In Claude Code, run `/plugin configure automem@verygoodplugins-mcp-automem` and enter it as the API key.
 
-Claude and ChatGPT on the web or your phone, and other cloud apps, can't reach an address on your machine. Claude Desktop and ChatGPT desktop can. To use those, [deploy AutoMem online](/docs/deployment/railway/) first.
+Claude Desktop and ChatGPT desktop can reach an address on your machine. Claude and ChatGPT on the web or your phone, and other cloud apps, can't. To use those cloud apps, [deploy AutoMem online](/docs/deployment/railway/) first.
 
 ---
 
