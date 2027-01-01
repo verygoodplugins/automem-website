@@ -181,24 +181,15 @@ export default defineConfig({
       ],
       sidebar: [
         {
-          label: 'Overview',
-          slug: 'docs/overview',
-        },
-        {
-          label: "What's New",
-          slug: 'docs/whats-new',
-        },
-        {
-          label: 'Getting Started',
+          label: 'Start here',
           items: [
+            { label: 'What is AutoMem?', slug: 'docs/overview' },
             { label: 'Quick Start', slug: 'docs/getting-started/quick-start' },
-            { label: 'Choose Your Connection', slug: 'docs/getting-started/choose-your-connection' },
-            { label: 'Introduction', slug: 'docs/getting-started/introduction' },
-            { label: 'Docker & Local Dev', slug: 'docs/getting-started/docker' },
           ],
         },
         {
-          label: 'Platform Guides',
+          label: 'Your apps',
+          collapsed: true,
           items: [
             { label: 'Claude Desktop', slug: 'docs/platforms/claude-desktop' },
             { label: 'Claude.ai & Mobile', slug: 'docs/platforms/claude-web' },
@@ -206,7 +197,6 @@ export default defineConfig({
             { label: 'Grok Build desktop (Cursor)', slug: 'docs/platforms/cursor' },
             { label: 'ChatGPT', slug: 'docs/platforms/chatgpt' },
             { label: 'OpenAI Codex', slug: 'docs/platforms/codex' },
-
             { label: 'GitHub Copilot', slug: 'docs/platforms/github-copilot' },
             { label: 'Grok Bot, CLI & web', slug: 'docs/platforms/grok' },
             { label: 'ElevenLabs Agents', slug: 'docs/platforms/elevenlabs' },
@@ -216,66 +206,20 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Core Concepts',
+          label: 'Hosting',
+          collapsed: true,
           items: [
-            { label: 'Memory Model', slug: 'docs/core-concepts/memory-model' },
-            { label: 'Relationship Types', slug: 'docs/core-concepts/relationship-types' },
-            { label: 'Hybrid Search', slug: 'docs/core-concepts/hybrid-search' },
-            { label: 'Recall Tuning', slug: 'docs/core-concepts/recall-tuning' },
-            { label: 'Consolidation & Decay', slug: 'docs/core-concepts/consolidation' },
-          ],
-        },
-        {
-          label: 'Architecture',
-          items: [
-            { label: 'System Overview', slug: 'docs/architecture/overview' },
-            { label: 'MCP Bridge', slug: 'docs/architecture/mcp-bridge' },
-            { label: 'Data Stores', slug: 'docs/architecture/data-stores' },
-            { label: 'Enrichment Pipeline', slug: 'docs/architecture/enrichment' },
-            { label: 'Embedding Generation', slug: 'docs/architecture/embeddings' },
-            { label: 'Background Processing', slug: 'docs/architecture/background-processing' },
-          ],
-        },
-        {
-          label: 'API Reference',
-          items: [
-            { label: 'Memory Operations', slug: 'docs/reference/api/memory-operations' },
-            { label: 'Recall Operations', slug: 'docs/reference/api/recall-operations' },
-            { label: 'Relationship Operations', slug: 'docs/reference/api/relationships' },
-            { label: 'Consolidation Operations', slug: 'docs/reference/api/consolidation' },
-            { label: 'Admin Operations', slug: 'docs/reference/api/admin' },
-            { label: 'Health & Analytics', slug: 'docs/reference/api/health' },
-            { label: 'Direct API vs MCP Tools', slug: 'docs/reference/api/direct-vs-mcp' },
-          ],
-        },
-        {
-          label: 'CLI Reference',
-          items: [
-            { label: 'Setup & Installation', slug: 'docs/cli/setup' },
-            { label: 'Platform Installers', slug: 'docs/cli/platform-installers' },
+            { label: 'Choose Your Connection', slug: 'docs/getting-started/choose-your-connection' },
             { label: 'Guided Cloud Setup', slug: 'docs/cli/guided-cloud-setup' },
-            { label: 'Queue Management', slug: 'docs/cli/queue' },
-            { label: 'Configuration Tools', slug: 'docs/cli/config-tools' },
-          ],
-        },
-        {
-          label: 'Configuration',
-          items: [
-            { label: 'Environment Variables', slug: 'docs/getting-started/environment-variables' },
-            { label: 'Configuration Reference', slug: 'docs/reference/configuration' },
-            { label: 'Authentication', slug: 'docs/reference/authentication' },
-          ],
-        },
-        {
-          label: 'Deployment',
-          items: [
             { label: 'InstaPods', slug: 'docs/deployment/instapods' },
             { label: 'Railway', slug: 'docs/deployment/railway' },
-            { label: 'Docker', slug: 'docs/deployment/docker' },
+            { label: 'Docker & Local Dev', slug: 'docs/getting-started/docker' },
+            { label: 'Docker Deployment', slug: 'docs/deployment/docker' },
           ],
         },
         {
-          label: 'Operations',
+          label: 'Keep it running',
+          collapsed: true,
           items: [
             { label: 'Health Monitoring', slug: 'docs/operations/health' },
             { label: 'Backup & Recovery', slug: 'docs/operations/backup' },
@@ -284,15 +228,74 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Best Practices',
+          label: 'Concepts',
+          collapsed: true,
           items: [
+            { label: 'Memory Model', slug: 'docs/core-concepts/memory-model' },
+            { label: 'Relationship Types', slug: 'docs/core-concepts/relationship-types' },
+            { label: 'Hybrid Search', slug: 'docs/core-concepts/hybrid-search' },
+            { label: 'Recall Tuning', slug: 'docs/core-concepts/recall-tuning' },
+            { label: 'Consolidation & Decay', slug: 'docs/core-concepts/consolidation' },
             { label: 'Memory Rules & Patterns', slug: 'docs/best-practices/memory-rules' },
             { label: 'Context Engineering', slug: 'docs/best-practices/context-engineering' },
             { label: 'Custom Integrations', slug: 'docs/best-practices/progressive-disclosure' },
           ],
         },
         {
+          label: 'Reference',
+          collapsed: true,
+          items: [
+            {
+              label: 'API',
+              collapsed: true,
+              items: [
+                { label: 'Memory Operations', slug: 'docs/reference/api/memory-operations' },
+                { label: 'Recall Operations', slug: 'docs/reference/api/recall-operations' },
+                { label: 'Relationship Operations', slug: 'docs/reference/api/relationships' },
+                { label: 'Consolidation Operations', slug: 'docs/reference/api/consolidation' },
+                { label: 'Admin Operations', slug: 'docs/reference/api/admin' },
+                { label: 'Health & Analytics', slug: 'docs/reference/api/health' },
+                { label: 'Direct API vs MCP Tools', slug: 'docs/reference/api/direct-vs-mcp' },
+              ],
+            },
+            {
+              label: 'CLI',
+              collapsed: true,
+              items: [
+                { label: 'Setup & Installation', slug: 'docs/cli/setup' },
+                { label: 'Platform Installers', slug: 'docs/cli/platform-installers' },
+                { label: 'Queue Management', slug: 'docs/cli/queue' },
+                { label: 'Configuration Tools', slug: 'docs/cli/config-tools' },
+              ],
+            },
+            {
+              label: 'Configuration',
+              collapsed: true,
+              items: [
+                { label: 'Environment Variables', slug: 'docs/getting-started/environment-variables' },
+                { label: 'Configuration Reference', slug: 'docs/reference/configuration' },
+                { label: 'Authentication', slug: 'docs/reference/authentication' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'How it works inside',
+          collapsed: true,
+          items: [
+            { label: 'System Overview', slug: 'docs/architecture/overview' },
+            { label: 'Components & Data Flow', slug: 'docs/architecture/components' },
+            { label: 'Server & Client', slug: 'docs/getting-started/introduction' },
+            { label: 'MCP Bridge', slug: 'docs/architecture/mcp-bridge' },
+            { label: 'Data Stores', slug: 'docs/architecture/data-stores' },
+            { label: 'Enrichment Pipeline', slug: 'docs/architecture/enrichment' },
+            { label: 'Embedding Generation', slug: 'docs/architecture/embeddings' },
+            { label: 'Background Processing', slug: 'docs/architecture/background-processing' },
+          ],
+        },
+        {
           label: 'Graph Viewer',
+          collapsed: true,
           items: [
             { label: 'Overview', slug: 'docs/graph-viewer/overview' },
             { label: 'Setup & Configuration', slug: 'docs/graph-viewer/setup' },
@@ -301,17 +304,19 @@ export default defineConfig({
         },
         {
           label: 'Development',
+          collapsed: true,
           items: [
             { label: 'Project Structure', slug: 'docs/development/structure' },
             { label: 'Local Setup', slug: 'docs/development/local-setup' },
             { label: 'Testing', slug: 'docs/development/testing' },
             { label: 'Changelog', slug: 'docs/development/changelog' },
             { label: 'Release Process', slug: 'docs/development/releases' },
+            { label: 'Research & Motivation', slug: 'docs/research' },
           ],
         },
         {
-          label: 'Research & Motivation',
-          slug: 'docs/research',
+          label: "What's New",
+          slug: 'docs/whats-new',
         },
       ],
     }),

@@ -85,9 +85,9 @@ test('the Railway guide tells people with the old service name to keep it', asyn
   assert.match(page, /Name it `automem`, as the template does\./u);
 });
 
-// ChatGPT can't start a local server, and the API doesn't speak MCP.
+// ChatGPT on the web can't start a local server, and the API doesn't speak MCP.
 test('overview diagrams send AI apps through the local server or the bridge', async () => {
-  const page = await readFile(path.join(docsRoot, 'overview.md'), 'utf8');
+  const page = await readFile(path.join(docsRoot, 'architecture/components.md'), 'utf8');
   const [components, position] = mermaidBlocks(page);
 
   assert.match(position, /CGP -->\|[^|]*\| BRIDGE$/mu);

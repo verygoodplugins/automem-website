@@ -83,7 +83,7 @@ test('no docs page or site-wide agent copy mentions Alexa as an integration', as
 });
 
 test('overview keeps OpenClaw as the direct API example without Alexa', async () => {
-  const overview = await read('src/content/docs/docs/overview.md');
+  const overview = await read('src/content/docs/docs/architecture/components.md');
 
   assert.match(
     overview,
@@ -109,5 +109,5 @@ test('MCP bridge page no longer documents an Alexa endpoint', async () => {
 
   const choosing = bridge.match(/## Choosing the Right Integration\n([\s\S]*)$/);
   assert.ok(choosing, 'expected the Choosing the Right Integration section');
-  assert.match(choosing[1], /ChatGPT, Claude\.ai, ElevenLabs, any cloud AI/);
+  assert.match(choosing[1], /ChatGPT on the web or your phone, Claude\.ai, ElevenLabs, any cloud AI/);
 });

@@ -21,7 +21,7 @@ const SOURCE_CONTROLLED_BENCHMARK_SURFACES = [
   "src/content/blog/12-benchmarking-honesty/index.md",
   "src/content/docs/docs/core-concepts/consolidation.md",
   "src/content/docs/docs/core-concepts/hybrid-search.md",
-  "src/content/docs/docs/overview.md",
+  "src/content/docs/docs/architecture/components.md",
   "src/content/docs/docs/research.md",
   "src/data/benchmarks.json",
   "src/lib/benchmarks.mjs",

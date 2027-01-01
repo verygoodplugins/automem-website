@@ -75,10 +75,10 @@
     ".env.example": ["getting-started/environment-variables", "reference/configuration"],
     "docker-compose.yml": ["getting-started/docker", "deployment/docker"],
     "Dockerfile": ["deployment/docker"],
-    "README.md": ["overview", "getting-started/introduction"],
-    "benchmarks/EXPERIMENT_LOG.md": ["site:/benchmarks", "overview", "core-concepts/hybrid-search", "research"],
-    "benchmarks/baselines/**": ["site:/benchmarks", "overview", "core-concepts/hybrid-search", "research"],
-    "benchmarks/postmortems/**": ["site:/benchmarks", "overview", "core-concepts/hybrid-search", "research"],
+    "README.md": ["architecture/components", "getting-started/introduction"],
+    "benchmarks/EXPERIMENT_LOG.md": ["site:/benchmarks", "architecture/components", "core-concepts/hybrid-search", "research"],
+    "benchmarks/baselines/**": ["site:/benchmarks", "architecture/components", "core-concepts/hybrid-search", "research"],
+    "benchmarks/postmortems/**": ["site:/benchmarks", "architecture/components", "core-concepts/hybrid-search", "research"],
     "docs/BENCHMARK_JUDGE_POLICY.md": ["site:/benchmarks", "research", "development/testing"],
     "docs/RAILWAY_DEPLOYMENT.md": ["deployment/railway"],
     "docs/MCP_SSE.md": ["architecture/mcp-bridge", "reference/authentication", "platforms/claude-web", "platforms/chatgpt", "platforms/grok", "platforms/elevenlabs", "platforms/github-copilot", "cli/platform-installers", "deployment/railway", "operations/troubleshooting", "getting-started/choose-your-connection"],
@@ -112,7 +112,7 @@
     "pytest.ini": ["development/testing"],
     "tests/**": ["development/testing"],
 
-    "docs/**": ["overview"]
+    "docs/**": ["architecture/components"]
   },
   "mcp-automem": {
     "src/index.ts": ["reference/api/direct-vs-mcp", "architecture/mcp-bridge", "reference/api/memory-operations", "reference/api/recall-operations", "reference/api/relationships"],
@@ -143,7 +143,7 @@
     "src/cli/templates.ts": ["cli/config-tools"],
     "src/cli/migrate.ts": ["cli/config-tools"],
     "src/cli/uninstall.ts": ["cli/setup", "platforms/grok"],
-    "README.md": ["overview", "getting-started/introduction", "platforms/claude-desktop"],
+    "README.md": ["architecture/components", "getting-started/introduction", "platforms/claude-desktop"],
     "INSTALLATION.md": ["getting-started/quick-start", "cli/setup", "platforms/claude-desktop", "platforms/grok", "getting-started/choose-your-connection"],
     "package.json": ["cli/setup", "getting-started/quick-start", "platforms/claude-desktop", "development/releases"],
     "env.example": ["reference/configuration", "getting-started/environment-variables"],

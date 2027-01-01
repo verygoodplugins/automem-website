@@ -25,7 +25,7 @@ function between(text, startMarker, endMarker) {
 
 // v0.17.0 automem/embedding/runtime_pipeline.py#L97-L178 retries what has no stored vector yet.
 test('overview: the embedding worker retries a failed batch', async () => {
-  const page = await readDoc('overview.md');
+  const page = await readDoc('architecture/components.md');
   const workers = between(page, '**Worker responsibilities:**', '\n---');
   const bullet = workers.split('\n').find((line) => line.startsWith('- **EmbeddingWorker**'));
 
@@ -36,7 +36,7 @@ test('overview: the embedding worker retries a failed batch', async () => {
 });
 
 test('overview: the consolidation scheduler lists five tasks including the disabled-by-default identity task', async () => {
-  const page = await readDoc('overview.md');
+  const page = await readDoc('architecture/components.md');
   const bullet = page.split('\n').find((line) => line.startsWith('- **ConsolidationScheduler**'));
 
   assert.ok(bullet, 'expected the ConsolidationScheduler bullet');
@@ -49,7 +49,7 @@ test('overview: the consolidation scheduler lists five tasks including the disab
 });
 
 test('overview: only auto provider mode falls through to the next provider', async () => {
-  const page = await readDoc('overview.md');
+  const page = await readDoc('architecture/components.md');
   const providers = between(page, '## Embedding Provider Abstraction\n', '### Provider Selection Logic');
 
   assert.match(providers, /Only `EMBEDDING_PROVIDER=auto` \(the default\) falls through to the next provider/u);
@@ -60,7 +60,7 @@ test('overview: only auto provider mode falls through to the next provider', asy
 });
 
 test('overview: PATCH /memory/:id is not drawn as feeding either queue', async () => {
-  const page = await readDoc('overview.md');
+  const page = await readDoc('architecture/components.md');
   const diagram = between(page, '### Worker Coordination Diagram\n\n```mermaid\n', '\n```');
 
   assert.doesNotMatch(diagram, /PatchMem/u);

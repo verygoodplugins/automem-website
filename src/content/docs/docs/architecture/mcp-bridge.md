@@ -632,7 +632,7 @@ You can delete the bridge service to save $2-3/month only if every app you use c
 |---|---|---|
 | AutoMem in Docker on your own machine | Local | The `mcp-automem` npm package |
 | Hosted AutoMem, with Claude Code, Claude Desktop, Grok Build desktop, Codex and other apps that can sign in | Remote, OAuth. Local if the bridge has OAuth off | The MCP bridge, or the npm package for Local |
-| ChatGPT, Claude.ai, ElevenLabs, any cloud AI with remote MCP support (including Grok Bot) | Remote, OAuth. ElevenLabs can't sign in and uses Remote, header | The MCP bridge |
+| ChatGPT on the web or your phone, Claude.ai, ElevenLabs, any cloud AI with remote MCP support (including Grok Bot) | Remote, OAuth. ElevenLabs can't sign in and uses Remote, header | The MCP bridge |
 | Unattended runs, such as CI | Local, or Remote, header | The npm package, or the MCP bridge |
 
 [Choose Your Connection](/docs/getting-started/choose-your-connection/) explains the modes and lists [what each host supports](/docs/getting-started/choose-your-connection/#what-each-host-supports).

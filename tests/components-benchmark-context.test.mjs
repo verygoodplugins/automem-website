@@ -4,7 +4,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const overviewPath = fileURLToPath(
-  new URL('../src/content/docs/docs/overview.md', import.meta.url),
+  new URL('../src/content/docs/docs/architecture/components.md', import.meta.url),
 );
 
 test('overview frames internal benchmark figures as baselines, not cross-system claims', async () => {
