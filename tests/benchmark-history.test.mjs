@@ -20,6 +20,9 @@ test('reject private exports, untrusted links and broken ancestry before writing
     d => d.events[0].refs[0][1] = 'https://example.org/private',
     d => d.lineages[0].steps[0].parent = 'missing',
     d => d.lineages.pop(),
+    d => d.events.find(e => e.id === 'parallel').metrics.pop(),
+    d => d.events.find(e => e.id === 'batch').metrics[0][2] = 'unknown',
+    d => d.events.find(e => e.id === 'amb').metrics.reverse(),
   ]) {
     const input = structuredClone(data);
     change(input);

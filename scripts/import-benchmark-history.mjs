@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 
+const charts = JSON.parse(readFileSync(new URL('../src/data/benchmark-series.json', import.meta.url), 'utf8'));
+
 export function snapshot({events, lineages, ...extra}) {
   assert.deepEqual(Object.keys(extra), [], 'Expected a public export without lab data');
   const ids = new Set(events.map(e => e.id));
@@ -22,6 +24,20 @@ export function snapshot({events, lineages, ...extra}) {
     assert(['merged', 'open', 'measured', 'stopped'].includes(e.status));
     assert(e.refs.length && e.related.every(id => ids.has(id)));
     assert(i === 0 || events[i - 1].date <= e.date);
+  }
+  for (const [key, chart] of Object.entries(charts)) {
+    for (const [index, {id, label}] of chart.rows.entries()) {
+      const metrics = events.find(e => e.id === id)?.metrics ?? [];
+      for (const name of key === 'answers' ? [label, 'Recall@5'] : [label]) {
+        const matches = metrics.filter(m => m[0] === name);
+        assert.equal(matches.length, 1, 'Expected one ' + id + ' metric named ' + name);
+        if (key === 'beam') assert.equal(metrics[index][0], label, 'Keep BEAM intervals aligned');
+        const [, a, b] = matches[0];
+        const numeric = /^\d+(?:,\d{3})*(?:\.\d+)?(?:%| ms| s|\/[1-9]\d*(?:,\d{3})*)?$/;
+        assert.match(b, numeric);
+        if (key !== 'answers' && key !== 'beam') assert.match(a, numeric);
+      }
+    }
   }
   for (const family of lineages) {
     check(family, 'id title caption steps unit');

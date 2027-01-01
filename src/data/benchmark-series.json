@@ -1,0 +1,10 @@
+{
+  "graph": {"title": "Graph evidence found", "bounds": [0, 100], "rows": [{"id": "gateway", "label": "Evidence hits"}, {"id": "paths", "label": "Named subsystem"}, {"id": "authored", "label": "Complete evidence"}]},
+  "answers": {"title": "LongMemEval-S · answers / recall@5", "bounds": [84, 100], "rows": [{"id": "lme-april", "label": "Answer accuracy"}, {"id": "lme-may", "label": "Answer accuracy"}, {"id": "lme-june", "label": "Answer accuracy"}, {"id": "post-merge-baseline", "label": "Answer accuracy"}]},
+  "core": {"title": "LoCoMo full · diagnostic", "bounds": [78, 79], "rows": [{"id": "prefix", "label": "LoCoMo full diagnostic"}, {"id": "original", "label": "Full diagnostic"}]},
+  "recall": {"title": "LoCoMo mini · diagnostic", "bounds": [80, 92], "rows": [{"id": "rerank", "label": "Without judge"}, {"id": "keywords", "label": "Diagnostic rate"}, {"id": "parallel", "label": "Mini diagnostic"}]},
+  "lifecycle": {"title": "Time saved vs. each control", "bounds": [0, 100], "rows": [{"id": "batch", "label": "Decay pass"}, {"id": "custom", "label": "Full replay"}]},
+  "mcp": {"title": "Write calls per history", "unit": "", "bounds": [2, 6], "rows": [{"id": "inline-tool", "label": "Pilot write calls", "divisor": 2}, {"id": "adoption", "label": "MCP writes per group", "divisor": 2}, {"id": "guidance", "label": "MCP writes", "divisor": 4}]},
+  "latency": {"title": "Latency · % of control", "bounds": [0, 120], "rows": [{"id": "parallel", "label": "Median time"}, {"id": "inline-scan", "label": "Full scan"}, {"id": "metadata", "label": "Full median"}]},
+  "beam": {"title": "BEAM · rubric score", "bounds": [50, 75], "rows": [{"id": "amb", "label": "BEAM 100K"}, {"id": "amb", "label": "BEAM 500K"}, {"id": "amb", "label": "BEAM 1M"}, {"id": "amb", "label": "BEAM 10M"}]}
+}

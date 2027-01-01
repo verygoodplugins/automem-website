@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import charts from '../data/benchmark-series.json';
 import history from '../data/benchmark-history.json';
 import '../styles/benchmark-history.css';
 
@@ -36,30 +37,21 @@ const number = (raw: string) => {
   const [a, b] = raw.replaceAll(',', '').split('/').map(parseFloat);
   return b ? a / b * 100 : a;
 };
-type Series = { title: string; bounds: [number, number]; rows: [string, number, number?][]; unit?: string };
-const series: Record<string, Series> = {
-  graph: { title: 'Graph evidence found', bounds: [0, 100], rows: [['gateway', 0], ['paths', 0], ['authored', 0]] },
-  answers: { title: 'LongMemEval-S · answers / recall@5', bounds: [84, 100],
-    rows: [['lme-april', 0], ['lme-may', 0], ['lme-june', 0], ['post-merge-baseline', 0]] },
-  core: { title: 'LoCoMo full · diagnostic', bounds: [78, 79], rows: [['prefix', 0], ['original', 0]] },
-  recall: { title: 'LoCoMo mini · diagnostic', bounds: [80, 92], rows: [['rerank', 0], ['keywords', 1], ['parallel', 2]] },
-  lifecycle: { title: 'Replay time saved', bounds: [0, 100], rows: [['batch', 0], ['custom', 0]] },
-  mcp: { title: 'Write calls per history', unit: '', bounds: [2, 6], rows: [['inline-tool', 0, 2], ['adoption', 3, 2], ['guidance', 1, 4]] },
-  latency: { title: 'Latency · % of control', bounds: [0, 120], rows: [['parallel', 0], ['inline-scan', 1], ['metadata', 1]] },
-  beam: { title: 'BEAM · rubric score', bounds: [50, 75], rows: [['amb', 0], ['amb', 1], ['amb', 2], ['amb', 3]] },
-};
+type Series = { title: string; bounds: number[]; rows: {id: string; label: string; divisor?: number}[]; unit?: string };
+const series: Record<string, Series> = charts;
 function measurements(key: string) {
-  return series[key].rows.map(([id, index, divisor = 1]) => {
+  return series[key].rows.map(({id, label, divisor = 1}) => {
     const e = event(id);
-    const metrics = e.metrics!;
-    const [label, before, after] = metrics[index];
+    const metric = (name: string) => e.metrics!.find(m => m[0] === name)!;
+    const [, before, after] = metric(label);
     const a = before ? number(before) / divisor : 0;
     const b = number(after!) / divisor;
-    const values = key === 'answers' ? [b, number(metrics[1][2]!)] :
+    const values = key === 'answers' ? [b, number(metric('Recall@5')[2]!)] :
       key === 'lifecycle' ? [100 * (1 - b / a)] : key === 'latency' ? [100, 100 * b / a] :
       before ? [a, b] : [b];
     const result = values.map(v => Number(v.toFixed(2)) + (series[key].unit ?? '%')).join(key === 'answers' ? ' / ' : ' → ');
-    return { e, values, label: key === 'beam' ? label! : e.title, result };
+    const title = key === 'lifecycle' ? label + ' · ' + e.title : key === 'beam' ? label : e.title;
+    return { e, values, label: title, result };
   });
 }
 type Pick = (e: Event, step?: Step) => void;
@@ -275,7 +267,7 @@ export default function BenchmarkHistory() {
   function switchMode(next: Mode) {
     if (next === mode) return;
     if (next === 'Scores') {
-      scores(Object.keys(series).find(k => series[k].rows.some(([id]) => id === selected.id)) ?? selected.lane);
+      scores(Object.keys(series).find(k => series[k].rows.some(({id}) => id === selected.id)) ?? selected.lane);
     } else {
       if (next === 'Branches' && !open.includes(selected.lane)) expand([...open, selected.lane]);
       pick(selected, undefined, next);
@@ -312,7 +304,10 @@ export default function BenchmarkHistory() {
       <p className="p-4">No documented lineage for this milestone.</p>)}
     <div className="bh-flex bh-nav">
       <strong>{status[state]} · {lanes[selected.lane]} · {date(details?.date ?? selected.date)}</strong>
-      {!tracing && family && <button onClick={() => switchMode('Trace lineage')}>Trace {family.steps.length} steps ↗</button>}
+      {!tracing && family && <button onClick={() => {
+        switchMode('Trace lineage');
+        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.bh-tree [aria-pressed=true]')?.focus());
+      }}>Trace {family.steps.length} steps ↗</button>}
       <div>
         <button aria-label="Previous experiment" disabled={position <= 0} onClick={() => move(-1)}>←</button>
         {position + 1} / {sequence.length}
@@ -325,7 +320,9 @@ export default function BenchmarkHistory() {
         <p>{details?.why ?? selected.why}</p>
         <small>{details ? family?.caption : selected.scope}</small>
         <div className="bh-links">{(details?.refs ?? selected.refs).map(([label,url]) =>
-          <a key={url} href={url === 'https://automem.ai/benchmarks/' ? '#results' : url}>{label}</a>)}</div>
+          <a key={url} href={url === 'https://automem.ai/benchmarks/' ? '#results' : url}>
+            {label === 'Core log' && url.includes('#') ? 'Core log ' + url.split('#')[1].replaceAll('L', '') : label}
+          </a>)}</div>
       </div>
       {metrics?.length ? <table>
         <caption className="sr-only">{selected.title}</caption>
