@@ -3,7 +3,9 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 import SetupPicker from '../SetupPicker.astro';
 import MemoryTrace from '../MemoryTrace.astro';
 
-const isQuickStart = Astro.locals.starlightRoute.entry.id === 'docs/getting-started/quick-start';
+const { id } = Astro.locals.starlightRoute.entry;
+const isQuickStart = id === 'docs/getting-started/quick-start';
+const isOverview = id === 'docs/overview';
 ---
 
 <Default>
@@ -18,6 +20,14 @@ const isQuickStart = Astro.locals.starlightRoute.entry.id === 'docs/getting-star
     </aside>
   </>}
   <slot />
+  {isOverview && (
+    <script is:inline>
+      // The technical overview moved to its own page. Saved links to its sections follow it there.
+      if (location.hash.length > 1 && !document.getElementById(location.hash.slice(1))) {
+        location.replace('/docs/architecture/components/' + location.hash);
+      }
+    </script>
+  )}
 </Default>
 
 <script>
